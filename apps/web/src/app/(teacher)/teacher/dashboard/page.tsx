@@ -6,7 +6,11 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { useT } from "@/i18n";
-import { groupConsecutiveBookings, formatDurationI18n } from "@/lib/booking-grouping";
+import {
+  groupConsecutiveBookings,
+  formatDurationI18n,
+  getGroupAttendance,
+} from "@/lib/booking-grouping";
 import { getIsraelToday, getIsraelTomorrow } from "@/lib/time";
 import {
   AlertTriangle,
@@ -105,12 +109,9 @@ export default function TeacherDashboard() {
     () =>
       groupConsecutiveBookings(
         bookings.filter(
-          (b) =>
-            b.status === "approved" &&
-            hasLessonEnded(b.date, b.end_time) &&
-            b.attendance === null
+          (b) => b.status === "approved" && hasLessonEnded(b.date, b.end_time)
         )
-      ),
+      ).filter((g) => getGroupAttendance(g) === null),
     [bookings]
   );
 

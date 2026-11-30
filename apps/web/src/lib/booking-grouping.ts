@@ -119,6 +119,19 @@ export interface BookingGroup<T extends BookingLike = BookingLike> {
   gcal_event_id?: string | null;
 }
 
+/**
+ * Attendance of a whole lesson. A value is returned only when every slot has
+ * it; a partially marked lesson counts as unmarked (null).
+ */
+export function getGroupAttendance(
+  group: BookingGroup
+): "attended" | "no_show" | null {
+  const first = group.bookings[0]?.attendance ?? null;
+  return group.bookings.every((b) => (b.attendance ?? null) === first)
+    ? first
+    : null;
+}
+
 export function groupConsecutiveBookings<T extends BookingLike>(
   bookings: T[]
 ): BookingGroup<T>[] {

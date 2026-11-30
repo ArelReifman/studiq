@@ -835,6 +835,51 @@ export const bookingRoutes = new Hono()
     }
   )
 
+  // ── Teacher: mark attendance for a whole lesson (all its 30-min slots) ──────
+  // All-or-nothing, so a lesson can never be saved half-marked.
+  // Pass attendance: null to unset. Must be defined BEFORE /:id.
+  .patch(
+    "/batch-attendance",
+    requireRole("teacher"),
+    zValidator(
+      "json",
+      z.object({
+        ids: z.array(z.string().uuid()).min(1),
+        attendance: z.enum(["attended", "no_show"]).nullable(),
+      })
+    ),
+    async (c) => {
+      const teacherId = c.get("userId");
+      const { ids, attendance } = c.req.valid("json");
+
+      const NOT_MARKABLE = new Error("not markable");
+      try {
+        const updated = await db.transaction(async (tx) => {
+          const rows = await tx
+            .update(lessonBookings)
+            .set({ attendance, updated_at: new Date() })
+            .where(
+              and(
+                inArray(lessonBookings.id, ids),
+                eq(lessonBookings.teacher_id, teacherId),
+                inArray(lessonBookings.status, ["approved", "cancel_requested"])
+              )
+            )
+            .returning();
+          // Throwing rolls the whole update back.
+          if (rows.length !== ids.length) throw NOT_MARKABLE;
+          return rows;
+        });
+        return c.json(updated);
+      } catch (err) {
+        if (err === NOT_MARKABLE) {
+          return c.json({ error: "Booking not found or not markable" }, 404);
+        }
+        throw err;
+      }
+    }
+  )
+
   // ── Teacher: create an approved lesson for a student ────────────────────────
   // Teacher-initiated lessons bypass the availability slot system (availability_id=null)
   // and are inserted directly as "approved" — no pending → approval step needed.
