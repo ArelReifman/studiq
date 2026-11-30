@@ -44,6 +44,50 @@ function addMinutes(hhmm: string, min: number): string {
 }
 
 /**
+ * Minimum rest gap around every active lesson. A student cannot book a lesson
+ * that starts less than this many minutes after another lesson ends, or ends
+ * less than this many minutes before another one starts. Applies to student
+ * bookings only; teacher-created lessons are not restricted.
+ */
+const LESSON_BUFFER_MIN = 30;
+
+/** Minutes → HH:MM, clamped to a valid Postgres time within the same day. */
+function minToTimeClamped(min: number): string {
+  const clamped = Math.min(Math.max(min, 0), 23 * 60 + 59);
+  const h = Math.floor(clamped / 60);
+  const m = clamped % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+/**
+ * True when the teacher has an active lesson on `date` that overlaps
+ * [start, end] widened by LESSON_BUFFER_MIN on both sides.
+ */
+async function hasConflictWithBuffer(
+  teacherId: string,
+  date: string,
+  start: string,
+  end: string
+): Promise<boolean> {
+  const bufferedStart = minToTimeClamped(timeToMin(start) - LESSON_BUFFER_MIN);
+  const bufferedEnd = minToTimeClamped(timeToMin(end) + LESSON_BUFFER_MIN);
+  const [conflict] = await db
+    .select({ id: lessonBookings.id })
+    .from(lessonBookings)
+    .where(
+      and(
+        eq(lessonBookings.teacher_id, teacherId),
+        eq(lessonBookings.date, date),
+        inArray(lessonBookings.status, ["approved", "pending", "cancel_requested"]),
+        lt(lessonBookings.start_time, bufferedEnd),
+        gt(lessonBookings.end_time, bufferedStart)
+      )
+    )
+    .limit(1);
+  return !!conflict;
+}
+
+/**
  * Returns true when `studentId` has an ACTIVE enrollment in `courseId`.
  * Used only by the student booking routes to gate an explicit course_id;
  * never called when course_id is omitted, so the no-course path runs no
@@ -206,6 +250,8 @@ export const bookingRoutes = new Hono()
       // Also hide today's slots whose start_time has already passed in Israel
       // time — otherwise a student loading the page at 14:00 still sees an
       // 11:30 slot they can't actually take.
+      // Each booking also blocks LESSON_BUFFER_MIN before and after it, so the
+      // teacher always gets a rest gap between lessons.
       const visible = slots.filter(
         (s) =>
           s.date != null &&
@@ -213,8 +259,8 @@ export const bookingRoutes = new Hono()
           !activeBookings.some(
             (b) =>
               b.date === s.date &&
-              timeToMin(b.start_time) < timeToMin(s.end_time) &&
-              timeToMin(b.end_time) > timeToMin(s.start_time)
+              timeToMin(b.start_time) - LESSON_BUFFER_MIN < timeToMin(s.end_time) &&
+              timeToMin(b.end_time) + LESSON_BUFFER_MIN > timeToMin(s.start_time)
           )
       );
       return c.json(visible);
@@ -280,6 +326,14 @@ export const bookingRoutes = new Hono()
 
     if (existing) {
       return c.json({ error: "This slot is already taken" }, 409);
+    }
+
+    // Same time-overlap + rest-buffer guard as /batch, so this route can't be
+    // used to book right up against another lesson.
+    if (
+      await hasConflictWithBuffer(student.teacher_id, slot.date, slot.start_time, slot.end_time)
+    ) {
+      return c.json({ error: "Too close to another lesson" }, 409);
     }
 
     const [booking] = await db
@@ -581,23 +635,10 @@ export const bookingRoutes = new Hono()
     // Backend guard: reject if the teacher already has an active booking that
     // overlaps the requested time span — covers both availability-based bookings
     // AND teacher-created lessons (availability_id=null) that the old
-    // availability_id-only IN-query couldn't detect.
-    const [conflict] = await db
-      .select({ id: lessonBookings.id })
-      .from(lessonBookings)
-      .where(
-        and(
-          eq(lessonBookings.teacher_id, student.teacher_id),
-          eq(lessonBookings.date, date),
-          inArray(lessonBookings.status, ["approved", "pending", "cancel_requested"]),
-          lt(lessonBookings.start_time, lessonEnd),
-          gt(lessonBookings.end_time, lessonStart)
-        )
-      )
-      .limit(1);
-
-    if (conflict) {
-      return c.json({ error: "One or more slots are already taken" }, 409);
+    // availability_id-only IN-query couldn't detect. The span is widened by
+    // LESSON_BUFFER_MIN on each side to enforce the rest gap between lessons.
+    if (await hasConflictWithBuffer(student.teacher_id, date, lessonStart, lessonEnd)) {
+      return c.json({ error: "One or more slots are already taken or too close to another lesson" }, 409);
     }
 
     const created = await db
