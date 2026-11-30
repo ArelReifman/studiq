@@ -28,7 +28,8 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/auth/callback") ||
     pathname.startsWith("/auth/set-password") ||
     pathname.startsWith("/auth/pending") ||
-    pathname.startsWith("/forgot-password");
+    pathname.startsWith("/forgot-password") ||
+    pathname === "/privacy";
 
   // Redirect unauthenticated users to login
   if (!isAuthenticated && !isPublicRoute) {
