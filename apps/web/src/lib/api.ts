@@ -40,6 +40,42 @@ class ApiClient {
     this.token = token;
   }
 
+  /**
+   * The freshest JWT available. supabase.auth.getSession() transparently
+   * refreshes an expired session, so a device that was idle for hours still
+   * sends a valid token. Falls back to the token set via setToken().
+   */
+  private async currentToken(): Promise<string | null> {
+    // Logged out (clearAuth → setToken(null)): send no token at all. Logout
+    // doesn't call supabase.auth.signOut(), so the Supabase session may still
+    // exist and must not resurrect a logged-out user.
+    if (!this.token || typeof window === "undefined") return this.token;
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (token) {
+        this.token = token;
+        return token;
+      }
+    } catch {
+      // fall through to the cached token
+    }
+    return this.token;
+  }
+
+  /** Force a session refresh. Returns the new JWT, or null if the session is gone. */
+  private async refreshToken(): Promise<string | null> {
+    if (!this.token) return null;
+    try {
+      const { data } = await supabase.auth.refreshSession();
+      const token = data.session?.access_token ?? null;
+      if (token) this.token = token;
+      return token;
+    } catch {
+      return null;
+    }
+  }
+
   private async request<T>(
     path: string,
     options: RequestInit = {}
@@ -50,24 +86,38 @@ class ApiClient {
       ...(options.headers as Record<string, string>),
     };
 
-    if (this.token) {
-      headers["Authorization"] = `Bearer ${this.token}`;
-    }
+    const send = async (token: string | null): Promise<Response> => {
+      const h = { ...headers };
+      if (token) h["Authorization"] = `Bearer ${token}`;
+      try {
+        return await fetch(`${API_URL}${path}`, { ...options, headers: h, credentials: "include" });
+      } catch {
+        throw new Error(
+          `Cannot reach the API (${API_URL}). Start the backend (e.g. pnpm dev from the repo root) and set DATABASE_URL so the API can start.`
+        );
+      }
+    };
 
-    let res: Response;
-    try {
-      res = await fetch(`${API_URL}${path}`, { ...options, headers, credentials: "include" });
-    } catch {
-      throw new Error(
-        `Cannot reach the API (${API_URL}). Start the backend (e.g. pnpm dev from the repo root) and set DATABASE_URL so the API can start.`
-      );
+    // Credential endpoints (login, register, …): a 401 there means "wrong
+    // credentials", not "session expired". Everything else — including
+    // /auth/google/* — needs a live session.
+    const isCredentialEndpoint =
+      path.startsWith("/auth/") && !path.startsWith("/auth/google");
+
+    let res = await send(await this.currentToken());
+
+    // The JWT persisted in localStorage may have expired while the device was
+    // idle (phone/iPad reopened hours later). Refresh once and retry before
+    // concluding the session is dead.
+    if (res.status === 401 && !isCredentialEndpoint && typeof window !== "undefined") {
+      const fresh = await this.refreshToken();
+      if (fresh) res = await send(fresh);
     }
 
     if (!res.ok) {
-      // If token expired, force re-login so the user doesn't get silent failures.
-      // Skip auth endpoints — a 401 there means "wrong credentials", not "session expired".
-      const isAuthEndpoint = path.startsWith("/auth/");
-      if (res.status === 401 && !isAuthEndpoint && typeof window !== "undefined") {
+      // Still 401 after a refresh → the session really is gone; force re-login
+      // so the user doesn't get silent failures.
+      if (res.status === 401 && !isCredentialEndpoint && typeof window !== "undefined") {
         const { useAuthStore } = await import("@/store/auth");
         useAuthStore.getState().clearAuth();
         window.location.href = "/login";

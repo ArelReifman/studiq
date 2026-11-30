@@ -40,8 +40,17 @@ async function refreshAccessToken(teacherId: string, refreshToken: string): Prom
   return data.access_token;
 }
 
-/** Returns the access token for a teacher, refreshing it if needed. Null if no token. */
-async function getAccessToken(teacherId: string): Promise<string | null> {
+/** Refresh this long before Google's stated expiry so a token never dies mid-request. */
+const EXPIRY_SKEW_MS = 60_000;
+
+/**
+ * Returns the access token for a teacher, refreshing it if it is expired or
+ * about to expire (or unconditionally when `forceRefresh`). Null if no token.
+ */
+async function getAccessToken(
+  teacherId: string,
+  forceRefresh = false
+): Promise<string | null> {
   const [tokens] = await db
     .select()
     .from(teacherGoogleTokens)
@@ -50,10 +59,37 @@ async function getAccessToken(teacherId: string): Promise<string | null> {
 
   if (!tokens) return null;
 
-  if (new Date(tokens.expires_at) <= new Date()) {
+  if (forceRefresh || new Date(tokens.expires_at).getTime() - EXPIRY_SKEW_MS <= Date.now()) {
     return refreshAccessToken(teacherId, tokens.refresh_token);
   }
   return tokens.access_token;
+}
+
+/**
+ * fetch() against the Google Calendar API with the teacher's token. If Google
+ * answers 401 (token revoked early, clock skew, …) it forces one refresh and
+ * retries once. Returns null when the teacher has no Google connection.
+ */
+async function googleFetch(
+  teacherId: string,
+  url: string,
+  init: RequestInit = {}
+): Promise<Response | null> {
+  const send = (token: string) =>
+    fetch(url, {
+      ...init,
+      headers: { ...(init.headers as Record<string, string>), Authorization: `Bearer ${token}` },
+    });
+
+  const accessToken = await getAccessToken(teacherId);
+  if (!accessToken) return null;
+
+  const res = await send(accessToken);
+  if (res.status !== 401) return res;
+
+  const fresh = await getAccessToken(teacherId, true);
+  if (!fresh) return res;
+  return send(fresh);
 }
 
 /**
@@ -113,9 +149,6 @@ export async function createCalendarEvent(booking: {
   /** Teacher's full_name for the student-facing description line. */
   teacher_name?: string;
 }): Promise<string | null> {
-  const accessToken = await getAccessToken(booking.teacher_id);
-  if (!accessToken) return null;
-
   const [studentProfile] = await db
     .select({ email: profiles.email, full_name: profiles.full_name })
     .from(profiles)
@@ -145,17 +178,16 @@ export async function createCalendarEvent(booking: {
     colorId: "2", // Sage
   };
 
-  const res = await fetch(
+  const res = await googleFetch(
+    booking.teacher_id,
     "https://www.googleapis.com/calendar/v3/calendars/primary/events?sendUpdates=all",
     {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(event),
     }
   );
+  if (!res) return null;
 
   if (!res.ok) {
     console.error("[GoogleCalendar] Failed to create event:", await res.text());
@@ -182,17 +214,12 @@ export async function updateCalendarEvent(
     end_time: string;
   }
 ): Promise<boolean> {
-  const accessToken = await getAccessToken(teacherId);
-  if (!accessToken) return false;
-
-  const res = await fetch(
+  const res = await googleFetch(
+    teacherId,
     `https://www.googleapis.com/calendar/v3/calendars/primary/events/${gcalEventId}?sendUpdates=all`,
     {
       method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         summary: patch.summary,
         description: patch.description,
@@ -201,6 +228,7 @@ export async function updateCalendarEvent(
       }),
     }
   );
+  if (!res) return false;
 
   if (!res.ok && res.status !== 404 && res.status !== 410) {
     console.error(`[GoogleCalendar] Failed to update event ${gcalEventId}:`, await res.text());
@@ -213,18 +241,14 @@ export async function deleteCalendarEvent(
   teacherId: string,
   gcalEventId: string
 ): Promise<void> {
-  const accessToken = await getAccessToken(teacherId);
-  if (!accessToken) return;
-
   // sendUpdates=all → Google emails the student a cancellation notice and
   // removes the event from their calendar if they had accepted the invite.
-  const res = await fetch(
+  const res = await googleFetch(
+    teacherId,
     `https://www.googleapis.com/calendar/v3/calendars/primary/events/${gcalEventId}?sendUpdates=all`,
-    {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${accessToken}` },
-    }
+    { method: "DELETE" }
   );
+  if (!res) return;
 
   if (!res.ok && res.status !== 404 && res.status !== 410) {
     console.error("[GoogleCalendar] Failed to delete event:", await res.text());
