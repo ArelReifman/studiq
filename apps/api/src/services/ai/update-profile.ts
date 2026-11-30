@@ -90,12 +90,16 @@ export async function updateStudentProfile(
 
   if (!profile || !studentRow) return;
 
+  const courseId = lessonRow?.course_id ?? null;
+
   const allItems = [...hw, ...todos];
   const completedCount = allItems.filter((i) => i.status === "completed").length;
   const failedCount = allItems.filter((i) => i.status === "failed").length;
   const totalCount = allItems.length;
 
-  // Collect topics from failed items via difficulty_reports
+  // Collect topics from failed items via difficulty_reports. Filtered by
+  // this lesson's course (when it has one) so a course's weak-topics signal
+  // doesn't pull in unrelated topics from the student's other courses.
   const failedIds = [...hw, ...todos]
     .filter((i) => i.status === "failed")
     .map((i) => i.id);
@@ -105,7 +109,14 @@ export async function updateStudentProfile(
     const reports = await db
       .select({ topic_tags: difficultyReports.topic_tags })
       .from(difficultyReports)
-      .where(eq(difficultyReports.student_id, studentId));
+      .where(
+        courseId
+          ? and(
+              eq(difficultyReports.student_id, studentId),
+              eq(difficultyReports.course_id, courseId)
+            )
+          : eq(difficultyReports.student_id, studentId)
+      );
 
     failedTopics = Array.from(
       new Set(reports.flatMap((r) => r.topic_tags))
@@ -174,8 +185,6 @@ export async function updateStudentProfile(
         updated_at: new Date(),
       })
       .where(eq(studentAiProfiles.student_id, studentId));
-
-    const courseId = lessonRow?.course_id ?? null;
 
     // Additive: also keep a per-course profile alongside the global row
     // above, for the teacher's per-course view. Course-less lessons have

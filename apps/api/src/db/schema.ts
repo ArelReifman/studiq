@@ -518,6 +518,13 @@ export const difficultyReports = pgTable(
       .references(() => teachers.id),
     source_type: difficultySourceEnum("source_type").notNull(),
     source_id: uuid("source_id").notNull(),
+    // Stamped from the triggering lesson at insert time — nullable so
+    // existing rows and legacy course-less lessons are unaffected. Lets the
+    // AI profile generator filter "weak topics" signal per course instead of
+    // pulling the student's entire cross-course history.
+    course_id: uuid("course_id").references(() => courses.id, {
+      onDelete: "set null",
+    }),
     topic_tags: text("topic_tags").array().notNull().default([]),
     description: text("description"),
     reviewed: boolean("reviewed").notNull().default(false),
@@ -530,6 +537,7 @@ export const difficultyReports = pgTable(
     index("idx_difficulty_reports_student_id").on(t.student_id),
     index("idx_difficulty_reports_teacher_id").on(t.teacher_id),
     index("idx_difficulty_reports_reviewed").on(t.reviewed),
+    index("idx_difficulty_reports_course_id").on(t.course_id),
   ]
 );
 

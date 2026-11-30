@@ -9,6 +9,7 @@ import {
   students,
   studentAiProfiles,
   profiles,
+  lessonSessions,
 } from "../db/schema.js";
 import { authMiddleware, requireRole } from "../middleware/auth.js";
 import { tagDifficulty } from "../services/ai/tag-difficulty.js";
@@ -141,7 +142,16 @@ export const homeworkRoutes = new Hono()
 
         if (!student) return c.json({ error: "Student not found" }, 500);
 
-        // 2. Create difficulty report immediately
+        // 2. Resolve this item's lesson's course, so the difficulty report
+        // can be filtered by course later (weak-topics signal for the AI
+        // profile) instead of mixing across the student's whole history.
+        const [lesson] = await db
+          .select({ course_id: lessonSessions.course_id })
+          .from(lessonSessions)
+          .where(eq(lessonSessions.id, updated.lesson_id))
+          .limit(1);
+
+        // 3. Create difficulty report immediately
         const [report] = await db
           .insert(difficultyReports)
           .values({
@@ -149,6 +159,7 @@ export const homeworkRoutes = new Hono()
             teacher_id: student.teacher_id,
             source_type: "homework",
             source_id: itemId,
+            course_id: lesson?.course_id ?? null,
             topic_tags: [],
             description: `Failed: ${updated.title}`,
           })
@@ -156,7 +167,7 @@ export const homeworkRoutes = new Hono()
 
         difficultyReport = report;
 
-        // 3. Tag difficulty with AI (async — don't block response)
+        // 4. Tag difficulty with AI (async — don't block response)
         if (report) {
           tagDifficulty(report.id, updated.title, updated.description ?? "")
             .then(async (tags) => {
