@@ -168,3 +168,60 @@ describe("30-minute rest buffer around lessons", () => {
     expect(res.status).toBe(409);
   });
 });
+
+describe("Students can't book lessons ending after 20:30", () => {
+  /** Seeds 30-min slots from 19:00 to 21:30 on `date`; returns start→id. */
+  async function seedEvening(date: string): Promise<Map<string, string>> {
+    const ids = new Map<string, string>();
+    const times = ["19:00", "19:30", "20:00", "20:30", "21:00", "21:30"];
+    for (let i = 0; i < times.length - 1; i++) {
+      const id = randomUUID();
+      await testDb.insert(teacherAvailability).values({
+        id,
+        teacher_id: TEACHER_ID,
+        date,
+        start_time: times[i]!,
+        end_time: times[i + 1]!,
+        is_active: true,
+      });
+      ids.set(times[i]!, id);
+    }
+    return ids;
+  }
+
+  it("available-slots hides slots ending after 20:30", async () => {
+    const date = nextDate();
+    await seedEvening(date);
+
+    const starts = await availableStarts(date);
+    expect(starts).toEqual(["19:00", "19:30", "20:00"]);
+  });
+
+  it("batch: 19:30–20:30 → 201", async () => {
+    const date = nextDate();
+    const ids = await seedEvening(date);
+
+    const res = await batch([ids.get("19:30"), ids.get("20:00")]);
+    expect(res.status).toBe(201);
+  });
+
+  it("batch: 20:00–21:00 → 400", async () => {
+    const date = nextDate();
+    const ids = await seedEvening(date);
+
+    const res = await batch([ids.get("20:00"), ids.get("20:30")]);
+    expect(res.status).toBe(400);
+  });
+
+  it("single POST: slot ending after 20:30 → 400", async () => {
+    const date = nextDate();
+    const ids = await seedEvening(date);
+
+    const res = await bookingRoutes.request("/", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ availability_id: ids.get("20:30") }),
+    });
+    expect(res.status).toBe(400);
+  });
+});
