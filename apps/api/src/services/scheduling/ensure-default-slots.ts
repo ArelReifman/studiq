@@ -6,13 +6,13 @@ import { getIsraelToday } from "../../lib/time.js";
 /**
  * Default availability policy.
  *
- * Sunday–Thursday, 11:00–20:00, 30-minute slots.
+ * Sunday–Thursday, 11:00–20:30, 30-minute slots.
  * Friday + Saturday are intentionally left out so the teacher can open them
  * manually on a per-date basis.
  */
 const DEFAULT_DAYS = new Set([0, 1, 2, 3, 4]); // 0=Sun ... 4=Thu
 const DEFAULT_START = "11:00";
-const DEFAULT_END = "20:00";
+const DEFAULT_END = "20:30";
 const DEFAULT_SLOT_MINUTES = 30;
 const WEEKS_AHEAD = 4;
 
@@ -44,7 +44,7 @@ function minToTime(min: number): string {
  *
  * This is intentionally finer-grained than a date-level skip so that days
  * with one custom or booked slot still get the rest of the day filled in
- * with the standard 11:00–20:00 grid.
+ * with the standard 11:00–20:30 grid.
  *
  * Called lazily from the read paths (GET /availability and /available-slots)
  * so new teachers and rolling time windows fill themselves without a cron.

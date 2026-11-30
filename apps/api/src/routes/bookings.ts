@@ -51,6 +51,17 @@ function addMinutes(hhmm: string, min: number): string {
  */
 const LESSON_BUFFER_MIN = 30;
 
+/**
+ * Hard cap for student bookings: no lesson may end after this time.
+ * Teacher-created lessons and manually added slots are not restricted, but
+ * slots past the cap are never offered to students.
+ */
+const STUDENT_LATEST_END = "20:30";
+
+function endsAfterStudentCap(endTime: string): boolean {
+  return timeToMin(endTime) > timeToMin(STUDENT_LATEST_END);
+}
+
 /** Minutes → HH:MM, clamped to a valid Postgres time within the same day. */
 function minToTimeClamped(min: number): string {
   const clamped = Math.min(Math.max(min, 0), 23 * 60 + 59);
@@ -256,6 +267,7 @@ export const bookingRoutes = new Hono()
         (s) =>
           s.date != null &&
           !isSlotInPastIsrael(s.date, s.start_time) &&
+          !endsAfterStudentCap(s.end_time) &&
           !activeBookings.some(
             (b) =>
               b.date === s.date &&
@@ -306,6 +318,10 @@ export const bookingRoutes = new Hono()
     // Block past — in Israel time. Includes today's already-passed slots.
     if (isSlotInPastIsrael(slot.date, slot.start_time)) {
       return c.json({ error: "This time has already passed" }, 400);
+    }
+
+    if (endsAfterStudentCap(slot.end_time)) {
+      return c.json({ error: `Lessons must end by ${STUDENT_LATEST_END}` }, 400);
     }
 
     // Block double-booking on the same slot (any non-final status)
@@ -631,6 +647,10 @@ export const bookingRoutes = new Hono()
 
     const lessonStart = sorted[0]!.start_time;
     const lessonEnd   = sorted[sorted.length - 1]!.end_time;
+
+    if (endsAfterStudentCap(lessonEnd)) {
+      return c.json({ error: `Lessons must end by ${STUDENT_LATEST_END}` }, 400);
+    }
 
     // Backend guard: reject if the teacher already has an active booking that
     // overlaps the requested time span — covers both availability-based bookings
