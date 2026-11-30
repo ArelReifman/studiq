@@ -93,9 +93,14 @@ export default function TeacherSchedulePage() {
     else if (gcal === "error") setGcalBanner("error");
   }, [searchParams]);
 
-  const { data: gcalStatus } = useQuery<{ connected: boolean }>({
+  const { data: gcalStatus, isPending: gcalStatusPending } = useQuery<{ connected: boolean }>({
     queryKey: ["gcal-status"],
     queryFn: () => api.get("/auth/google/status"),
+    // Re-check whenever the teacher comes back to the app (phone/iPad reopened
+    // after hours) so a stale answer never sticks on screen.
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchOnMount: true,
   });
 
   const disconnectGcalMutation = useMutation({
@@ -337,7 +342,7 @@ export default function TeacherSchedulePage() {
             <Plus size={14} />
             {t("teacher.scheduleLesson")}
           </button>
-          {gcalStatus?.connected ? (
+          {gcalStatusPending ? null : gcalStatus?.connected ? (
             <>
               <span className="flex items-center gap-1.5 text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-1.5">
                 <CheckCircle2 size={14} />
