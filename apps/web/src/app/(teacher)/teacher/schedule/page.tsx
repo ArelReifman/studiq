@@ -8,7 +8,7 @@ import { useT, useLocaleStore } from "@/i18n";
 import { Card } from "@/components/ui/card";
 import { Calendar, TimeSlotGrid, type TimeSlot } from "@/components/calendar/calendar";
 import { Plus, CalendarCheck, MessageSquare, X, CalendarDays, CheckCircle2, AlertCircle, Pencil } from "lucide-react";
-import { groupConsecutiveBookings, formatDurationI18n, type BookingGroup } from "@/lib/booking-grouping";
+import { groupConsecutiveBookings, formatDurationI18n, getGroupAttendance, type BookingGroup } from "@/lib/booking-grouping";
 import { LessonFormModal, type EditableGroup } from "@/components/teacher/LessonFormModal";
 import { getIsraelToday } from "@/lib/time";
 
@@ -155,33 +155,30 @@ export default function TeacherSchedulePage() {
   // Lessons still missing attendance stay visible regardless of age, so a
   // forgotten lesson from months ago doesn't vanish from the list while
   // still counting against the dashboard's "action required" badge.
-  const recentPast = useMemo(() => {
+  // Filtering happens on whole lessons (after grouping), never on single slots.
+  const recentPastGroups = useMemo(() => {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - 30);
     const cutoffStr = cutoff.toISOString().split("T")[0]!;
-    return bookings.filter(
+    const ended = bookings.filter(
       (b) =>
         (b.status === "approved" || b.status === "cancel_requested") &&
-        (b.date >= cutoffStr || b.attendance === null) &&
         hasLessonEnded(b.date, b.end_time)
     );
-  }, [bookings]);
-
-  const recentPastGroups = useMemo(
-    () =>
-      groupConsecutiveBookings(recentPast).sort((a, b) => {
+    return groupConsecutiveBookings(ended)
+      .filter((g) => g.date >= cutoffStr || getGroupAttendance(g) === null)
+      .sort((a, b) => {
         // Groups still missing attendance always sort first, so a forgotten
         // lesson never gets buried past page 1 by newer already-marked ones.
-        const aNeeds = a.bookings.some((x) => x.attendance === null);
-        const bNeeds = b.bookings.some((x) => x.attendance === null);
+        const aNeeds = getGroupAttendance(a) === null;
+        const bNeeds = getGroupAttendance(b) === null;
         if (aNeeds !== bNeeds) return aNeeds ? -1 : 1;
         // Most recent first (latest start time wins).
         return b.date === a.date
           ? b.start_time.localeCompare(a.start_time)
           : b.date.localeCompare(a.date);
-      }),
-    [recentPast]
-  );
+      });
+  }, [bookings]);
 
   const UPCOMING_PAGE = 5;
   const visibleUpcoming = showAllUpcoming
@@ -291,8 +288,7 @@ export default function TeacherSchedulePage() {
     },
   });
   // Marks the whole grouped lesson (1+ slots) as attended / no_show / unset.
-  // Each row is updated independently — backend keeps them in sync since the
-  // teacher always marks a group as one unit.
+  // The backend updates all rows in one transaction.
   const markAttendanceMutation = useMutation({
     mutationFn: async ({
       ids,
@@ -301,11 +297,7 @@ export default function TeacherSchedulePage() {
       ids: string[];
       attendance: Attendance;
     }) => {
-      await Promise.all(
-        ids.map((id) =>
-          api.patch(`/bookings/${id}/attendance`, { attendance })
-        )
-      );
+      await api.patch("/bookings/batch-attendance", { ids, attendance });
     },
     onError: (e: Error) => setError(e.message),
     onSuccess: () => {
@@ -736,10 +728,7 @@ export default function TeacherSchedulePage() {
 
           <div className="space-y-2">
             {visiblePast.map((g) => {
-              // All bookings in a group are marked together, so the first
-              // booking's attendance is canonical for the whole group.
-              const attendance =
-                (g.bookings[0]?.attendance as Attendance) ?? null;
+              const attendance = getGroupAttendance(g);
               return (
                 <div
                   key={g.key}
