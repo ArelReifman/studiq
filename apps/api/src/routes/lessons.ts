@@ -11,7 +11,9 @@ import {
   studentCourses,
   difficultyReports,
   teacherAiFeedback,
+  courses,
 } from "../db/schema.js";
+import { findVisibleTopic } from "../lib/topic-visibility.js";
 import { authMiddleware, requireRole } from "../middleware/auth.js";
 import { generateLesson } from "../services/ai/generate-lesson.js";
 import { resolveTopic } from "../services/ai/resolve-topic.js";
@@ -232,6 +234,26 @@ export const lessonRoutes = new Hono()
         .limit(1);
 
       if (!student) return c.json({ error: "Student not found" }, 404);
+
+      // A topic must be one this student can see: a course topic or their
+      // own personal topic, in the given course and owned by this teacher.
+      // Never another student's personal topic.
+      if (topic_id) {
+        const topic = await findVisibleTopic(
+          topic_id,
+          course_id ?? null,
+          student_id
+        );
+        if (!topic) return c.json({ error: "Topic not found" }, 404);
+        const [ownedCourse] = await db
+          .select({ id: courses.id })
+          .from(courses)
+          .where(
+            and(eq(courses.id, topic.course_id), eq(courses.teacher_id, teacherId))
+          )
+          .limit(1);
+        if (!ownedCourse) return c.json({ error: "Topic not found" }, 404);
+      }
 
       // Idempotency guard: one ACTIVE lesson per (student, course, topic).
       // When the topic is specified and an active lesson already exists for it,

@@ -276,7 +276,12 @@ export interface TopicStats {
 
 export interface LearningMapTopic {
   id: string;
+  /** Display name: the student's custom name when the teacher set one. */
   name: string;
+  /** Teacher view only: true for a topic that exists only for this student. */
+  is_personal?: boolean;
+  /** Teacher view only: the course name when `name` is a custom name, else null. */
+  original_name?: string | null;
   description: string | null;
   order_index: number;
   parent_topic_id: string | null;

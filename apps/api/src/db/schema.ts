@@ -307,6 +307,13 @@ export const courseTopics = pgTable(
     // NULL. Lets the teacher say "topic 1 should be solid by week 4 even
     // though the exam is later" so urgency reflects mid-semester quizzes.
     target_date: date("target_date"),
+    // NULL → a course (syllabus) topic every student in the course sees.
+    // Set → a personal topic that exists ONLY on this student's map
+    // (migration 034). Every read of a course's topics must go through
+    // lib/topic-visibility.ts so it never leaks to another student.
+    student_id: uuid("student_id").references(() => students.id, {
+      onDelete: "cascade",
+    }),
     created_at: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -314,6 +321,29 @@ export const courseTopics = pgTable(
   (t) => [
     index("idx_course_topics_course_id").on(t.course_id),
     index("idx_course_topics_parent_id").on(t.parent_topic_id),
+    index("idx_course_topics_course_student").on(t.course_id, t.student_id),
+  ]
+);
+
+// Per-student display name for a COURSE topic (migration 034). No row → the
+// course name. Server-only table (RLS on, no policies, no grants).
+export const studentTopicNames = pgTable(
+  "student_topic_names",
+  {
+    student_id: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    topic_id: uuid("topic_id")
+      .notNull()
+      .references(() => courseTopics.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    updated_at: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("student_topic_names_pkey").on(t.student_id, t.topic_id),
+    index("idx_stn_topic_id").on(t.topic_id),
   ]
 );
 

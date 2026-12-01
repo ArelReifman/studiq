@@ -19,6 +19,8 @@ progress; it only renders what the API returns.
 |--------|-------|-----------------|----------|
 | **Course** | `courses` | Root of the map; holds default `exam_date` | `course_id` |
 | **Topic** | `course_topics` | Node in the map; hierarchical (`parent_topic_id`), with `prerequisite_topic_ids`, `is_locked`, `target_date` | `topic_id` |
+| **Personal topic** | `course_topics` with `student_id` set | A topic that exists on ONE student's map only — see §1a | `topic_id`, `student_id` |
+| **Topic name override** | `student_topic_names` | Per-(student, course topic) display name — see §1a | `student_id`, `topic_id` |
 | **Topic lock override** | `student_topic_locks` | Per-(student, topic) override of `course_topics.is_locked` — see §6a | `student_id`, `topic_id` |
 | **Lesson session** | `lesson_sessions` | Learning content tied to a topic; `status ∈ active | completed | archived`; carries `topic_id`, `course_id` | `lesson_id` |
 | **Task** (homework / todo) | `homework_items`, `todo_items` | Unit of progress; `status ∈ pending | completed | failed`; belongs to a `lesson_id` | `lesson_id` |
@@ -30,6 +32,37 @@ progress; it only renders what the API returns.
 > "calendar booking" (`bookings`). Only the former is counted by the map. The
 > Hebrew word "שיעור" is overloaded across both — keep the UI labels distinct
 > ("שיעור חדש" for content, "קביעת פגישה" for calendar).
+
+### 1a. Personal topics and per-student names (migration 034)
+
+The teacher can add a topic or subtopic for one student, and rename a course
+topic for one student, without changing the syllabus.
+
+- **Visibility rule.** `course_topics.student_id IS NULL` is a course topic
+  (syllabus). `student_id = S` is S's personal topic. Any read of a course's
+  topics must go through `apps/api/src/lib/topic-visibility.ts`
+  (`topicsVisibleTo`, `findVisibleTopic`). A query filtered only by
+  `course_id` leaks personal topics.
+- **Where each surface stands.**
+  - The learning map shows course topics + this student's personal topics,
+    with this student's custom names applied.
+  - `GET /courses/:id` and `/:id/tree` return the syllabus only. With
+    `?student_id=` (a student the teacher owns) they add that student's
+    topics and names.
+  - Syllabus routes (`PATCH`/`DELETE /courses/:id/topics/:topicId`) never touch a
+    personal topic. Personal topics are managed through
+    `POST|PATCH|DELETE /students/:id/topics[/:topicId]`, and names through
+    `PUT /students/:id/topic-name`.
+- **Order.** At each level, course topics by `order_index`, then personal
+  topics by `created_at`.
+- **Attachments.** A lesson, lock override or AI topic pick may use a personal
+  topic only for its own student. A learning resource on a personal topic must
+  carry that same `student_id`. A course topic can't have a personal parent or
+  prerequisite.
+- **Markers.** `is_personal` / `original_name` are returned on the teacher's
+  view of the map only. The student's response has neither.
+- **Deletion.** Deleting a personal topic deletes its personal subtopics and
+  its resources. Its lessons stay, with `topic_id = NULL`.
 
 ---
 

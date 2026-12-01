@@ -7,7 +7,6 @@ import {
   learningResources,
   students,
   courses,
-  courseTopics,
 } from "../db/schema.js";
 
 /**
@@ -27,6 +26,7 @@ async function verifyStudentOwnership(
 }
 import { authMiddleware, requireRole } from "../middleware/auth.js";
 import { createAdminSupabase } from "../lib/supabase.js";
+import { findVisibleTopic } from "../lib/topic-visibility.js";
 import { uuidParamSchema } from "../lib/validators.js";
 
 // Mirrors apps/api/src/routes/upload.ts limits so the new endpoint can't
@@ -143,19 +143,16 @@ export const learningResourcesRoutes = new Hono()
       .limit(1);
     if (!course) return c.json({ error: "Course not found" }, 404);
 
-    // Optional topic — must belong to the same course.
+    // Optional topic — must belong to the same course. A personal topic
+    // accepts only resources scoped to its own student, so its materials
+    // can never reach another student (see lib/topic-visibility.ts).
     let topicId: string | null = null;
     if (typeof topicIdRaw === "string" && topicIdRaw) {
-      const [t] = await db
-        .select({ id: courseTopics.id })
-        .from(courseTopics)
-        .where(
-          and(
-            eq(courseTopics.id, topicIdRaw),
-            eq(courseTopics.course_id, courseId)
-          )
-        )
-        .limit(1);
+      const t = await findVisibleTopic(
+        topicIdRaw,
+        courseId,
+        typeof studentIdRaw === "string" && studentIdRaw ? studentIdRaw : null
+      );
       if (!t) return c.json({ error: "Topic not found in course" }, 404);
       topicId = t.id;
     }
@@ -253,16 +250,10 @@ export const learningResourcesRoutes = new Hono()
       if (!course) return c.json({ error: "Course not found" }, 404);
 
       if (topic_id) {
-        const [t] = await db
-          .select({ id: courseTopics.id })
-          .from(courseTopics)
-          .where(
-            and(
-              eq(courseTopics.id, topic_id),
-              eq(courseTopics.course_id, course_id)
-            )
-          )
-          .limit(1);
+      // A personal topic accepts only resources scoped to its own student,
+      // so its materials can never reach another student (see
+      // lib/topic-visibility.ts). A course-wide resource → course topics only.
+        const t = await findVisibleTopic(topic_id, course_id, student_id ?? null);
         if (!t) return c.json({ error: "Topic not found in course" }, 404);
       }
 
@@ -332,16 +323,14 @@ export const learningResourcesRoutes = new Hono()
 
       let topicId: string | null = null;
       if (body.topic_id) {
-        const [t] = await db
-          .select({ id: courseTopics.id })
-          .from(courseTopics)
-          .where(
-            and(
-              eq(courseTopics.id, body.topic_id),
-              eq(courseTopics.course_id, body.course_id)
-            )
-          )
-          .limit(1);
+      // A personal topic accepts only resources scoped to its own student,
+      // so its materials can never reach another student (see
+      // lib/topic-visibility.ts). A course-wide resource → course topics only.
+        const t = await findVisibleTopic(
+          body.topic_id,
+          body.course_id,
+          body.student_id ?? null
+        );
         if (!t) return c.json({ error: "Topic not found in course" }, 404);
         topicId = t.id;
       }

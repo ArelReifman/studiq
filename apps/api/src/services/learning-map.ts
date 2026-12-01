@@ -9,6 +9,7 @@ import {
   studentCourseExamDates,
   studentTopicLocks,
 } from "../db/schema.js";
+import { getTopicNameOverrides, topicsVisibleTo } from "../lib/topic-visibility.js";
 import type { LearningMap, LearningMapTopic, TopicStats, TopicStatus } from "@studiq/types";
 
 export function computeStatus(s: {
@@ -40,10 +41,17 @@ export function computeStatus(s: {
  * generation) can reuse the same mastery computation instead of
  * re-implementing it. Returns null when the course or its topics don't
  * exist, mirroring the route's 404 cases.
+ *
+ * Personal topics (migration 034): the map holds the course topics plus
+ * THIS student's personal topics only, and a course topic shows this
+ * student's custom name when the teacher set one. `forTeacher` adds
+ * `is_personal` / `original_name` so the teacher's view can mark them; the
+ * student's response never carries them.
  */
 export async function getLearningMap(
   courseId: string,
-  studentId: string
+  studentId: string,
+  opts: { forTeacher?: boolean } = {}
 ): Promise<LearningMap | null> {
   const [courseRows, overrideRows, topics, lessons, lockOverrideRows] =
     await Promise.all([
@@ -66,7 +74,12 @@ export async function getLearningMap(
           )
         )
         .limit(1),
-      db.select().from(courseTopics).where(eq(courseTopics.course_id, courseId)),
+      db
+        .select()
+        .from(courseTopics)
+        .where(
+          and(eq(courseTopics.course_id, courseId), topicsVisibleTo(studentId))
+        ),
       db
         .select({
           id: lessonSessions.id,
@@ -119,7 +132,7 @@ export async function getLearningMap(
 
   const lessonIds = lessons.map((l) => l.id);
 
-  const [hw, td] = await Promise.all([
+  const [hw, td, nameOverrides] = await Promise.all([
     lessonIds.length
       ? db
           .select({
@@ -140,6 +153,10 @@ export async function getLearningMap(
           .from(todoItems)
           .where(inArray(todoItems.lesson_id, lessonIds))
       : Promise.resolve([]),
+    getTopicNameOverrides(
+      studentId,
+      topics.filter((t) => t.student_id === null).map((t) => t.id)
+    ),
   ]);
 
   const statsByTopic = new Map<string, TopicStats>();
@@ -251,9 +268,16 @@ export async function getLearningMap(
     const effective_deadline =
       t.target_date ??
       (effectiveExamDate ? effectiveExamDate.toISOString().slice(0, 10) : null);
+    const customName = nameOverrides.get(t.id);
     return {
       id: t.id,
-      name: t.name,
+      name: customName ?? t.name,
+      ...(opts.forTeacher
+        ? {
+            is_personal: t.student_id !== null,
+            original_name: customName !== undefined ? t.name : null,
+          }
+        : {}),
       description: t.description,
       order_index: t.order_index,
       parent_topic_id: t.parent_topic_id,
@@ -279,8 +303,19 @@ export async function getLearningMap(
     }
   }
 
+  // Course topics keep their syllabus order; this student's personal topics
+  // follow them at the same level, oldest first (new ones go at the end).
+  const rowById = new Map(topics.map((t) => [t.id, t]));
   const sortTree = (arr: LearningMapTopic[]) => {
-    arr.sort((a, b) => a.order_index - b.order_index);
+    arr.sort((a, b) => {
+      const ra = rowById.get(a.id)!;
+      const rb = rowById.get(b.id)!;
+      const pa = ra.student_id !== null ? 1 : 0;
+      const pb = rb.student_id !== null ? 1 : 0;
+      if (pa !== pb) return pa - pb;
+      if (pa === 1) return ra.created_at.getTime() - rb.created_at.getTime();
+      return a.order_index - b.order_index;
+    });
     for (const c of arr) sortTree(c.children);
   };
   sortTree(roots);

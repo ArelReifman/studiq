@@ -23,6 +23,7 @@ import {
   courseTopics,
   lessonSessions,
 } from "../../db/schema.js";
+import { findVisibleTopic, topicsVisibleTo } from "../../lib/topic-visibility.js";
 
 export type ResolveTopicResult =
   | { ok: true; courseId: string; topicId: string | null }
@@ -62,19 +63,12 @@ export async function resolveTopic(
 
   if (!courseId) return { ok: false, reason: "no_course" };
 
-  // 2. Explicit topic_id wins — but it must belong to the resolved course.
-  //    A mismatch is a caller error (400), not a silent fallback.
+  // 2. Explicit topic_id wins — but it must belong to the resolved course
+  //    and be visible to THIS student (a course topic or their own personal
+  //    topic, never another student's). A mismatch is a caller error (400),
+  //    not a silent fallback.
   if (opts.explicitTopicId) {
-    const [t] = await db
-      .select({ id: courseTopics.id })
-      .from(courseTopics)
-      .where(
-        and(
-          eq(courseTopics.id, opts.explicitTopicId),
-          eq(courseTopics.course_id, courseId)
-        )
-      )
-      .limit(1);
+    const t = await findVisibleTopic(opts.explicitTopicId, courseId, studentId);
     if (!t) return { ok: false, reason: "topic_mismatch" };
     return { ok: true, courseId, topicId: t.id };
   }
@@ -90,7 +84,8 @@ export async function resolveTopic(
     .where(
       and(
         eq(courseTopics.course_id, courseId),
-        eq(courseTopics.is_locked, false)
+        eq(courseTopics.is_locked, false),
+        topicsVisibleTo(studentId)
       )
     )
     .orderBy(asc(courseTopics.order_index));
