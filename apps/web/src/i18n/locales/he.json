@@ -684,5 +684,24 @@
   "resources.invalidFileType": "סוג הקובץ לא נתמך. מותר: PDF, JPG, PNG, WebP.",
   "resources.fileTooLarge": "הקובץ גדול מדי (מקסימום 50MB).",
   "resources.titleRequired": "יש להזין כותרת",
-  "resources.fileRequired": "יש לבחור קובץ"
+  "resources.fileRequired": "יש לבחור קובץ",
+
+  "personalTopics.add": "נושא אישי",
+  "personalTopics.addHint": "רק לתלמיד הזה, בלי לשנות את הקורס",
+  "personalTopics.addTitle": "נושא אישי חדש",
+  "personalTopics.renameTitle": "שינוי שם הנושא",
+  "personalTopics.onlyFor": "יופיע רק אצל {name}. הסילבוס של הקורס לא משתנה.",
+  "personalTopics.onlyForStudent": "יופיע רק אצל התלמיד הזה. הסילבוס של הקורס לא משתנה.",
+  "personalTopics.nameLabel": "שם הנושא",
+  "personalTopics.parentLabel": "מיקום",
+  "personalTopics.noParent": "נושא ראשי (בסוף המפה)",
+  "personalTopics.addSubmit": "הוספה",
+  "personalTopics.badge": "אישי",
+  "personalTopics.customNameBadge": "שם מותאם",
+  "personalTopics.originalName": "השם בקורס: {name}",
+  "personalTopics.restoreName": "החזרה לשם המקורי",
+  "personalTopics.rename": "שינוי שם לתלמיד הזה",
+  "personalTopics.delete": "מחיקת הנושא האישי",
+  "personalTopics.deleteConfirm": "למחוק את הנושא האישי \"{name}\"? גם תתי-הנושאים האישיים שלו והחומרים שצורפו אליו יימחקו. שיעורים קיימים יישארו, בלי נושא.",
+  "personalTopics.error": "השמירה נכשלה. נסה שוב."
 }

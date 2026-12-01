@@ -79,9 +79,11 @@ export function CreateLessonModal({
         ]
       : filteredCourses;
 
+  // The topics THIS student sees: the syllabus plus their personal topics,
+  // with their custom names. The server scopes it to this student only.
   const { data: courseDetail } = useQuery<CourseWithTopics>({
-    queryKey: ["courses", courseId],
-    queryFn: () => api.get(`/courses/${courseId}`),
+    queryKey: ["courses", courseId, { student_id: studentId }],
+    queryFn: () => api.get(`/courses/${courseId}?student_id=${studentId}`),
     enabled: !!courseId,
   });
 

@@ -7,11 +7,12 @@ import Link from "next/link";
 import { ArrowLeft, CalendarDays, Check, X, Pencil } from "lucide-react";
 import { api } from "@/lib/api";
 import { LearningMapView } from "@/components/learning-map/learning-map-view";
+import { PersonalTopicDialog } from "@/components/learning-map/personal-topic-dialog";
 import { LearningMapSkeleton } from "@/components/learning-map/learning-map-skeleton";
 import { LearningMapHero } from "@/components/learning-map/learning-map-hero";
 import { CreateLessonModal } from "@/components/teacher/create-lesson-modal";
 import { useT } from "@/i18n";
-import type { LearningMap } from "@studiq/types";
+import type { LearningMap, LearningMapTopic } from "@studiq/types";
 
 interface Course {
   id: string;
@@ -65,6 +66,62 @@ export default function TeacherLearningMapPage() {
       ),
     enabled: !!effectiveCourseId,
   });
+
+  // ── Personal topics (exist only for this student) ──────────────────────
+  // Every write here changes only this student's map, so the change signal
+  // goes to this student alone. Lesson titles can change with a rename and
+  // a deleted topic takes its materials with it, so those refresh too.
+  const [topicDialog, setTopicDialog] = useState<
+    { mode: "add" } | { mode: "edit"; topic: LearningMapTopic } | null
+  >(null);
+  const refreshAfterTopicChange = () => {
+    qc.invalidateQueries({ queryKey: ["learning-map"] });
+    qc.invalidateQueries({ queryKey: ["lessons"] });
+    qc.invalidateQueries({ queryKey: ["courses"] });
+    qc.invalidateQueries({ queryKey: ["learning-resources"] });
+  };
+  const addTopic = useMutation({
+    meta: { notify: { studentId: id } },
+    mutationFn: (v: { name: string; parentId: string | null }) =>
+      api.post(`/students/${id}/topics`, {
+        course_id: effectiveCourseId,
+        name: v.name,
+        parent_topic_id: v.parentId,
+      }),
+    onSuccess: () => {
+      refreshAfterTopicChange();
+      setTopicDialog(null);
+    },
+  });
+  const renameTopic = useMutation({
+    meta: { notify: { studentId: id } },
+    mutationFn: (v: { topic: LearningMapTopic; name: string | null }) =>
+      v.topic.is_personal
+        ? api.patch(`/students/${id}/topics/${v.topic.id}`, { name: v.name })
+        : api.put(`/students/${id}/topic-name`, {
+            topic_id: v.topic.id,
+            name: v.name,
+          }),
+    onSuccess: () => {
+      refreshAfterTopicChange();
+      setTopicDialog(null);
+    },
+  });
+  const deleteTopic = useMutation({
+    meta: { notify: { studentId: id } },
+    mutationFn: (topicId: string) =>
+      api.delete(`/students/${id}/topics/${topicId}`),
+    onSuccess: refreshAfterTopicChange,
+  });
+  const topicMutationPending = addTopic.isPending || renameTopic.isPending;
+  const topicMutationError = addTopic.isError || renameTopic.isError;
+  const openTopicDialog = (
+    d: { mode: "add" } | { mode: "edit"; topic: LearningMapTopic }
+  ) => {
+    addTopic.reset();
+    renameTopic.reset();
+    setTopicDialog(d);
+  };
 
   // Manual lock toggle on a course topic. Optimistic update so the card
   // flips state instantly; on error we re-fetch to recover.
@@ -164,8 +221,40 @@ export default function TeacherLearningMapPage() {
             onToggleLock={(topicId, nextLocked) =>
               toggleLock.mutate({ topicId, nextLocked })
             }
+            topicActions={{
+              onAdd: () => openTopicDialog({ mode: "add" }),
+              onEdit: (topic) => openTopicDialog({ mode: "edit", topic }),
+              onDelete: (topic) => {
+                if (
+                  confirm(t("personalTopics.deleteConfirm", { name: topic.name }))
+                )
+                  deleteTopic.mutate(topic.id);
+              },
+            }}
           />
         </div>
+      )}
+
+      {topicDialog && map && (
+        <PersonalTopicDialog
+          mode={topicDialog.mode}
+          topic={topicDialog.mode === "edit" ? topicDialog.topic : undefined}
+          rootTopics={map.topics}
+          studentName={student?.full_name ?? null}
+          pending={topicMutationPending}
+          error={topicMutationError}
+          onSubmit={({ name, parentId }) =>
+            topicDialog.mode === "add"
+              ? addTopic.mutate({ name, parentId })
+              : renameTopic.mutate({ topic: topicDialog.topic, name })
+          }
+          onRestore={
+            topicDialog.mode === "edit"
+              ? () => renameTopic.mutate({ topic: topicDialog.topic, name: null })
+              : undefined
+          }
+          onClose={() => setTopicDialog(null)}
+        />
       )}
 
       {lessonModal.open && (
