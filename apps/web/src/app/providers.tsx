@@ -50,8 +50,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
             // was causing visible loading flashes for nothing.
             refetchOnWindowFocus: false,
             refetchOnReconnect: true,
-            // Refetch on mount only if the query is actually stale.
-            refetchOnMount: false,
+            // Refetch on mount only if the query is stale: invalidated, or
+            // older than staleTime. Must stay `true` — with `false` a query
+            // invalidated while its page was closed is never refetched.
+            // Cached data still renders immediately; the refetch runs in the
+            // background without flipping isLoading.
+            refetchOnMount: true,
           },
           mutations: {
             retry: 0,
