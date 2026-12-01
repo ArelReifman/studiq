@@ -22,6 +22,7 @@ import {
   courses,
   courseTopics,
   studentTopicNames,
+  studentTopicOrder,
   lessonBookings,
 } from "../db/schema.js";
 import {
@@ -42,6 +43,28 @@ async function ownsStudent(teacherId: string, studentId: string) {
     .select({ id: students.id })
     .from(students)
     .where(and(eq(students.id, studentId), eq(students.teacher_id, teacherId)))
+    .limit(1);
+  return !!row;
+}
+
+/** The course is this teacher's and active for this student. */
+async function isActiveTeacherCourse(
+  teacherId: string,
+  studentId: string,
+  courseId: string
+) {
+  const [row] = await db
+    .select({ id: studentCourses.course_id })
+    .from(studentCourses)
+    .innerJoin(courses, eq(courses.id, studentCourses.course_id))
+    .where(
+      and(
+        eq(studentCourses.student_id, studentId),
+        eq(studentCourses.course_id, courseId),
+        eq(studentCourses.is_active, true),
+        eq(courses.teacher_id, teacherId)
+      )
+    )
     .limit(1);
   return !!row;
 }
@@ -1003,6 +1026,109 @@ export const studentRoutes = new Hono()
         name: effective,
         original_name: effective === topic.name ? null : topic.name,
       });
+    }
+  )
+
+  // PUT /students/:id/topic-order — reorder topics on THIS student's map
+  // only (migration 035). The syllabus order never changes from here.
+  //
+  // Body: { course_id, parent_topic_id, topic_ids } where topic_ids is the
+  // new order of ALL siblings at that level (the top-level topics when
+  // parent_topic_id is null, else that parent's subtopics), exactly as this
+  // student sees them. Anything else (a missing or extra id, another
+  // student's personal topic, a topic from another level) is rejected.
+  .put(
+    "/:id/topic-order",
+    zValidator("param", uuidParamSchema),
+    zValidator(
+      "json",
+      z.object({
+        course_id: z.string().uuid(),
+        parent_topic_id: z.string().uuid().nullable(),
+        topic_ids: z.array(z.string().uuid()).min(1).max(500),
+      })
+    ),
+    async (c) => {
+      const teacherId = c.get("userId");
+      const studentId = c.req.valid("param").id;
+      const { course_id, parent_topic_id, topic_ids } = c.req.valid("json");
+
+      if (!(await ownsStudent(teacherId, studentId)))
+        return c.json({ error: "Student not found" }, 404);
+      if (!(await isActiveTeacherCourse(teacherId, studentId, course_id)))
+        return c.json({ error: "Course not found" }, 404);
+
+      const siblings = await db
+        .select({ id: courseTopics.id })
+        .from(courseTopics)
+        .where(
+          and(
+            eq(courseTopics.course_id, course_id),
+            topicsVisibleTo(studentId),
+            parent_topic_id
+              ? eq(courseTopics.parent_topic_id, parent_topic_id)
+              : isNull(courseTopics.parent_topic_id)
+          )
+        );
+      const siblingIds = new Set(siblings.map((r) => r.id));
+      const given = new Set(topic_ids);
+      const sameSet =
+        given.size === topic_ids.length &&
+        given.size === siblingIds.size &&
+        topic_ids.every((tid) => siblingIds.has(tid));
+      if (!sameSet)
+        return c.json({ error: "topic_ids must list every topic at that level" }, 400);
+
+      await db.transaction(async (tx) => {
+        for (const [position, topic_id] of topic_ids.entries()) {
+          await tx
+            .insert(studentTopicOrder)
+            .values({ student_id: studentId, topic_id, position })
+            .onConflictDoUpdate({
+              target: [studentTopicOrder.student_id, studentTopicOrder.topic_id],
+              set: { position, updated_at: new Date() },
+            });
+        }
+      });
+      return c.json({ ok: true });
+    }
+  )
+
+  // DELETE /students/:id/topic-order?course_id= — back to the course order
+  // for this student in this course. Other students and courses untouched.
+  .delete(
+    "/:id/topic-order",
+    zValidator("param", uuidParamSchema),
+    zValidator("query", z.object({ course_id: z.string().uuid() })),
+    async (c) => {
+      const teacherId = c.get("userId");
+      const studentId = c.req.valid("param").id;
+      const { course_id } = c.req.valid("query");
+
+      if (!(await ownsStudent(teacherId, studentId)))
+        return c.json({ error: "Student not found" }, 404);
+      const [course] = await db
+        .select({ id: courses.id })
+        .from(courses)
+        .where(and(eq(courses.id, course_id), eq(courses.teacher_id, teacherId)))
+        .limit(1);
+      if (!course) return c.json({ error: "Course not found" }, 404);
+
+      await db
+        .delete(studentTopicOrder)
+        .where(
+          and(
+            eq(studentTopicOrder.student_id, studentId),
+            inArray(
+              studentTopicOrder.topic_id,
+              db
+                .select({ id: courseTopics.id })
+                .from(courseTopics)
+                .where(eq(courseTopics.course_id, course_id))
+            )
+          )
+        );
+      return c.json({ ok: true });
     }
   )
 

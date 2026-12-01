@@ -9,7 +9,12 @@ import {
   studentCourseExamDates,
   studentTopicLocks,
 } from "../db/schema.js";
-import { getTopicNameOverrides, topicsVisibleTo } from "../lib/topic-visibility.js";
+import {
+  getTopicNameOverrides,
+  getTopicPositions,
+  topicComparator,
+  topicsVisibleTo,
+} from "../lib/topic-visibility.js";
 import type { LearningMap, LearningMapTopic, TopicStats, TopicStatus } from "@studiq/types";
 
 export function computeStatus(s: {
@@ -132,7 +137,7 @@ export async function getLearningMap(
 
   const lessonIds = lessons.map((l) => l.id);
 
-  const [hw, td, nameOverrides] = await Promise.all([
+  const [hw, td, nameOverrides, positions] = await Promise.all([
     lessonIds.length
       ? db
           .select({
@@ -156,6 +161,10 @@ export async function getLearningMap(
     getTopicNameOverrides(
       studentId,
       topics.filter((t) => t.student_id === null).map((t) => t.id)
+    ),
+    getTopicPositions(
+      studentId,
+      topics.map((t) => t.id)
     ),
   ]);
 
@@ -303,19 +312,13 @@ export async function getLearningMap(
     }
   }
 
-  // Course topics keep their syllabus order; this student's personal topics
-  // follow them at the same level, oldest first (new ones go at the end).
+  // This student's own order first (topics the teacher placed for them),
+  // then course topics in syllabus order, then personal topics oldest first.
+  // Without a custom order this is the syllabus order. See topicComparator.
   const rowById = new Map(topics.map((t) => [t.id, t]));
+  const compare = topicComparator(positions);
   const sortTree = (arr: LearningMapTopic[]) => {
-    arr.sort((a, b) => {
-      const ra = rowById.get(a.id)!;
-      const rb = rowById.get(b.id)!;
-      const pa = ra.student_id !== null ? 1 : 0;
-      const pb = rb.student_id !== null ? 1 : 0;
-      if (pa !== pb) return pa - pb;
-      if (pa === 1) return ra.created_at.getTime() - rb.created_at.getTime();
-      return a.order_index - b.order_index;
-    });
+    arr.sort((a, b) => compare(rowById.get(a.id)!, rowById.get(b.id)!));
     for (const c of arr) sortTree(c.children);
   };
   sortTree(roots);
@@ -372,6 +375,8 @@ export async function getLearningMap(
     student_id: studentId,
     topics: roots,
     overall,
+    // Teacher view only: whether "back to the course order" applies.
+    ...(opts.forTeacher ? { has_custom_order: positions.size > 0 } : {}),
   } satisfies LearningMap;
 }
 

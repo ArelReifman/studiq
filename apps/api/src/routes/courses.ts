@@ -10,6 +10,8 @@ import { uuidParamSchema, courseTopicParamSchema } from "../lib/validators.js";
 import {
   findVisibleTopic,
   getTopicNameOverrides,
+  getTopicPositions,
+  topicComparator,
   topicsVisibleTo,
 } from "../lib/topic-visibility.js";
 
@@ -39,29 +41,13 @@ const topicSchema = z.object({
 
 const topicUpdateSchema = topicSchema.partial();
 
-/** Course topics by order_index, then personal topics oldest first —
- *  the same order the learning map uses. */
-function topicOrder(
-  a: typeof courseTopics.$inferSelect,
-  b: typeof courseTopics.$inferSelect
-) {
-  const pa = a.student_id !== null ? 1 : 0;
-  const pb = b.student_id !== null ? 1 : 0;
-  if (pa !== pb) return pa - pb;
-  if (pa === 1) return a.created_at.getTime() - b.created_at.getTime();
-  return a.order_index - b.order_index;
-}
-
-/** Build a 2-level tree from a flat list of topics */
+/** Build a 2-level tree from a flat list of topics that is already in
+ *  display order (loadCourseTopics sorts it). */
 function buildTree(flat: typeof courseTopics.$inferSelect[]) {
-  const parents = flat
-    .filter((t) => t.parent_topic_id === null)
-    .sort(topicOrder);
+  const parents = flat.filter((t) => t.parent_topic_id === null);
   return parents.map((p) => ({
     ...p,
-    children: flat
-      .filter((t) => t.parent_topic_id === p.id)
-      .sort(topicOrder),
+    children: flat.filter((t) => t.parent_topic_id === p.id),
   }));
 }
 
@@ -99,12 +85,19 @@ async function loadCourseTopics(
       )
     )
     .orderBy(asc(courseTopics.order_index), asc(courseTopics.created_at));
-  if (!studentId) return rows;
-  const names = await getTopicNameOverrides(
-    studentId,
-    rows.filter((t) => t.student_id === null).map((t) => t.id)
-  );
-  return [...rows].sort(topicOrder).map((t) => ({
+  if (!studentId) return [...rows].sort(topicComparator());
+  // Same order and names as this student's learning map.
+  const [names, positions] = await Promise.all([
+    getTopicNameOverrides(
+      studentId,
+      rows.filter((t) => t.student_id === null).map((t) => t.id)
+    ),
+    getTopicPositions(
+      studentId,
+      rows.map((t) => t.id)
+    ),
+  ]);
+  return [...rows].sort(topicComparator(positions)).map((t) => ({
     ...t,
     name: names.get(t.id) ?? t.name,
   }));

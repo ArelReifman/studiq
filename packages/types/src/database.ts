@@ -313,6 +313,8 @@ export interface LearningMap {
     struggling: number;
     overall_pct: number;
   };
+  /** Teacher view only: this student has a custom topic order in this course. */
+  has_custom_order?: boolean;
 }
 
 export type LearningResourceVisibility = "teacher_only" | "student_visible";

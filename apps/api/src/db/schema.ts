@@ -325,6 +325,30 @@ export const courseTopics = pgTable(
   ]
 );
 
+// Per-student topic order (migration 035). Positions compare among siblings
+// (same parent) only. A topic with no row goes after the placed ones, in the
+// default order — so a topic added to the syllabus later lands at the end
+// for a student whose order was customised. Server-only table.
+export const studentTopicOrder = pgTable(
+  "student_topic_order",
+  {
+    student_id: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    topic_id: uuid("topic_id")
+      .notNull()
+      .references(() => courseTopics.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    updated_at: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("student_topic_order_pkey").on(t.student_id, t.topic_id),
+    index("idx_sto_topic_id").on(t.topic_id),
+  ]
+);
+
 // Per-student display name for a COURSE topic (migration 034). No row → the
 // course name. Server-only table (RLS on, no policies, no grants).
 export const studentTopicNames = pgTable(
