@@ -684,5 +684,24 @@
   "resources.invalidFileType": "Unsupported file type. Allowed: PDF, JPG, PNG, WebP.",
   "resources.fileTooLarge": "File too large (max 50MB).",
   "resources.titleRequired": "Please enter a title",
-  "resources.fileRequired": "Please select a file"
+  "resources.fileRequired": "Please select a file",
+
+  "personalTopics.add": "Personal topic",
+  "personalTopics.addHint": "Only for this student, the course stays the same",
+  "personalTopics.addTitle": "New personal topic",
+  "personalTopics.renameTitle": "Rename topic",
+  "personalTopics.onlyFor": "Shown only to {name}. The course syllabus doesn't change.",
+  "personalTopics.onlyForStudent": "Shown only to this student. The course syllabus doesn't change.",
+  "personalTopics.nameLabel": "Topic name",
+  "personalTopics.parentLabel": "Placement",
+  "personalTopics.noParent": "Top-level topic (end of the map)",
+  "personalTopics.addSubmit": "Add",
+  "personalTopics.badge": "Personal",
+  "personalTopics.customNameBadge": "Custom name",
+  "personalTopics.originalName": "Course name: {name}",
+  "personalTopics.restoreName": "Restore original name",
+  "personalTopics.rename": "Rename for this student",
+  "personalTopics.delete": "Delete personal topic",
+  "personalTopics.deleteConfirm": "Delete the personal topic \"{name}\"? Its personal subtopics and attached materials are deleted too. Existing lessons stay, without a topic.",
+  "personalTopics.error": "Couldn't save. Try again."
 }

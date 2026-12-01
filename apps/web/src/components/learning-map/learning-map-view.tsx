@@ -12,6 +12,9 @@ import {
   TrendingUp,
   ThumbsUp,
   CalendarClock,
+  Pencil,
+  Trash2,
+  Plus,
 } from "lucide-react";
 import type {
   LearningMap,
@@ -36,6 +39,7 @@ export function LearningMapView({
   onCreateLesson,
   onOpenLesson,
   onToggleLock,
+  topicActions,
 }: {
   role: "teacher" | "student";
   map: LearningMap;
@@ -50,9 +54,16 @@ export function LearningMapView({
    * source of truth; the parent page handles the mutation + invalidation.
    */
   onToggleLock?: (topicId: string, nextLocked: boolean) => void;
+  /**
+   * Teacher-only: per-student topic actions (add a personal topic, rename a
+   * topic for this student, delete a personal topic). Ignored for students,
+   * so the student's map never shows them.
+   */
+  topicActions?: TopicActions;
 }) {
   const t = useT();
   const topics = map.topics;
+  const actions = role === "teacher" ? topicActions : undefined;
 
   const initialId = useMemo(() => {
     const struggling = topics.find((tp) => tp.stats.status === "struggling");
@@ -320,9 +331,24 @@ export function LearningMapView({
                   onCreateLesson={onCreateLesson}
                   onOpenLesson={onOpenLesson}
                   onToggleLock={onToggleLock}
+                  actions={actions}
                 />
               ))}
-              {topics.length === 0 && (
+              {actions && (
+                <button
+                  onClick={actions.onAdd}
+                  className="w-[196px] h-[172px] flex-shrink-0 rounded-lg border-2 border-dashed border-gray-200 hover:border-brand-300 hover:bg-brand-50/40 text-gray-500 hover:text-brand-700 flex flex-col items-center justify-center gap-2 transition-colors"
+                >
+                  <Plus size={18} />
+                  <span className="text-[12px] font-semibold">
+                    {t("personalTopics.add")}
+                  </span>
+                  <span className="text-[10px] text-gray-400 px-4 text-center leading-snug">
+                    {t("personalTopics.addHint")}
+                  </span>
+                </button>
+              )}
+              {topics.length === 0 && !actions && (
                 <div className="text-gray-400 text-sm p-6">
                   {t("map.noTopics")}
                 </div>
@@ -382,7 +408,12 @@ export function LearningMapView({
               {active.children.length > 0 ? (
                 <div className="flex-1 min-h-0 overflow-y-auto">
                   {active.children.map((c) => (
-                    <SubtopicRow key={c.id} topic={c} role={role} />
+                    <SubtopicRow
+                      key={c.id}
+                      topic={c}
+                      role={role}
+                      actions={actions}
+                    />
                   ))}
                 </div>
               ) : (
@@ -425,6 +456,72 @@ export function LearningMapView({
 }
 
 // ─── Sub-components ────────────────────────────────────────────────────────
+
+export interface TopicActions {
+  /** Open the "new personal topic" dialog. */
+  onAdd: () => void;
+  /** Rename for this student only (personal topic or course topic). */
+  onEdit: (topic: LearningMapTopic) => void;
+  /** Delete a personal topic. Never offered for course topics. */
+  onDelete: (topic: LearningMapTopic) => void;
+}
+
+/**
+ * Teacher-only marks and actions on a topic: an "אישי" badge on personal
+ * topics, a "custom name" badge (original name on hover), rename, and
+ * delete for personal topics. Rendered only when `actions` is passed, which
+ * LearningMapView does for the teacher role only.
+ */
+function TopicMarks({
+  topic: tp,
+  actions,
+  className = "",
+}: {
+  topic: LearningMapTopic;
+  actions: TopicActions;
+  className?: string;
+}) {
+  const t = useT();
+  const stop = (fn: () => void) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    fn();
+  };
+  return (
+    <div className={`flex items-center gap-1 flex-wrap ${className}`}>
+      {tp.is_personal && (
+        <span className="text-[9px] font-semibold text-violet-700 bg-violet-50 border border-violet-200 rounded px-1 py-px">
+          {t("personalTopics.badge")}
+        </span>
+      )}
+      {tp.original_name && (
+        <span
+          title={t("personalTopics.originalName", { name: tp.original_name })}
+          className="text-[9px] font-semibold text-sky-700 bg-sky-50 border border-sky-200 rounded px-1 py-px"
+        >
+          {t("personalTopics.customNameBadge")}
+        </span>
+      )}
+      <button
+        onClick={stop(() => actions.onEdit(tp))}
+        title={t("personalTopics.rename")}
+        aria-label={t("personalTopics.rename")}
+        className="text-gray-300 hover:text-gray-600 transition-colors p-0.5 cursor-pointer"
+      >
+        <Pencil size={11} />
+      </button>
+      {tp.is_personal && (
+        <button
+          onClick={stop(() => actions.onDelete(tp))}
+          title={t("personalTopics.delete")}
+          aria-label={t("personalTopics.delete")}
+          className="text-gray-300 hover:text-red-600 transition-colors p-0.5 cursor-pointer"
+        >
+          <Trash2 size={11} />
+        </button>
+      )}
+    </div>
+  );
+}
 
 function Stat({
   icon: Icon,
@@ -494,6 +591,7 @@ function TopicCard({
   onCreateLesson,
   onOpenLesson,
   onToggleLock,
+  actions,
 }: {
   topic: LearningMapTopic;
   active: boolean;
@@ -502,6 +600,7 @@ function TopicCard({
   onCreateLesson?: (id: string) => void;
   onOpenLesson?: (lessonId: string) => void;
   onToggleLock?: (id: string, nextLocked: boolean) => void;
+  actions?: TopicActions;
 }) {
   const t = useT();
   const status = tp.stats.status;
@@ -543,6 +642,9 @@ function TopicCard({
           <div className="text-[12px] font-semibold text-gray-500 leading-tight line-clamp-2 px-0.5">
             {tp.name}
           </div>
+          {actions && (
+            <TopicMarks topic={tp} actions={actions} className="justify-center" />
+          )}
           {!showUnlockButton && (
             <div className="text-[9px] text-gray-400 leading-snug px-0.5 line-clamp-2">
               {t("map.lockedHint")}
@@ -626,7 +728,9 @@ function TopicCard({
       <div className="flex items-center gap-2 flex-1 min-h-0">
         <div className="flex-1 min-w-0">
           <div
-            className={`text-sm font-bold leading-tight line-clamp-3 ${
+            className={`text-sm font-bold leading-tight ${
+              actions ? "line-clamp-2" : "line-clamp-3"
+            } ${
               status === "not_started"
                 ? "text-gray-400"
                 : status === "struggling"
@@ -636,6 +740,9 @@ function TopicCard({
           >
             {tp.name}
           </div>
+          {actions && (
+            <TopicMarks topic={tp} actions={actions} className="mt-1" />
+          )}
           <div className="text-[9px] text-gray-400 mt-1">
             {tp.children.length > 0
               ? t("map.subtopicsCount", { count: tp.children.length })
@@ -759,9 +866,11 @@ function ProgressRing({
 function SubtopicRow({
   topic: tp,
   role,
+  actions,
 }: {
   topic: LearningMapTopic;
   role: "teacher" | "student";
+  actions?: TopicActions;
 }) {
   const t = useT();
   const status = tp.stats.status;
@@ -781,6 +890,9 @@ function SubtopicRow({
       >
         {tp.name}
       </span>
+      {actions && (
+        <TopicMarks topic={tp} actions={actions} className="flex-shrink-0" />
+      )}
       <div className="flex items-center gap-2">
         <div className="w-16 h-1 bg-gray-200 rounded-full overflow-hidden relative">
           <div
