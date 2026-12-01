@@ -703,5 +703,10 @@
   "personalTopics.rename": "Rename for this student",
   "personalTopics.delete": "Delete personal topic",
   "personalTopics.deleteConfirm": "Delete the personal topic \"{name}\"? Its personal subtopics and attached materials are deleted too. Existing lessons stay, without a topic.",
-  "personalTopics.error": "Couldn't save. Try again."
+  "personalTopics.error": "Couldn't save. Try again.",
+
+  "topicOrder.moveEarlier": "Move earlier, for this student only",
+  "topicOrder.moveLater": "Move later, for this student only",
+  "topicOrder.reset": "Back to course order",
+  "topicOrder.resetHint": "Removes this student's custom order in this course. The syllabus doesn't change."
 }

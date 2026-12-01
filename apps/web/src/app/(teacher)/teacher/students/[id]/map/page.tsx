@@ -4,7 +4,14 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, Check, X, Pencil } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Check,
+  X,
+  Pencil,
+  RotateCcw,
+} from "lucide-react";
 import { api } from "@/lib/api";
 import { LearningMapView } from "@/components/learning-map/learning-map-view";
 import { PersonalTopicDialog } from "@/components/learning-map/personal-topic-dialog";
@@ -113,6 +120,41 @@ export default function TeacherLearningMapPage() {
       api.delete(`/students/${id}/topics/${topicId}`),
     onSuccess: refreshAfterTopicChange,
   });
+  // ── Topic order for this student only (syllabus order unchanged) ──────
+  // A move sends the whole sibling list in its new order; the server checks
+  // it is exactly this student's topics at that level.
+  const moveTopic = useMutation({
+    meta: { notify: { studentId: id } },
+    mutationFn: (v: { parentId: string | null; topicIds: string[] }) =>
+      api.put(`/students/${id}/topic-order`, {
+        course_id: effectiveCourseId,
+        parent_topic_id: v.parentId,
+        topic_ids: v.topicIds,
+      }),
+    onSettled: refreshAfterTopicChange,
+  });
+  const resetOrder = useMutation({
+    meta: { notify: { studentId: id } },
+    mutationFn: () =>
+      api.delete(
+        `/students/${id}/topic-order?course_id=${effectiveCourseId}`
+      ),
+    onSettled: refreshAfterTopicChange,
+  });
+  const handleMove = (topic: LearningMapTopic, dir: -1 | 1) => {
+    if (!map || moveTopic.isPending) return;
+    const siblings = topic.parent_topic_id
+      ? (map.topics.find((p) => p.id === topic.parent_topic_id)?.children ??
+        [])
+      : map.topics;
+    const ids = siblings.map((s) => s.id);
+    const from = ids.indexOf(topic.id);
+    const to = from + dir;
+    if (from < 0 || to < 0 || to >= ids.length) return;
+    [ids[from], ids[to]] = [ids[to]!, ids[from]!];
+    moveTopic.mutate({ parentId: topic.parent_topic_id, topicIds: ids });
+  };
+
   const topicMutationPending = addTopic.isPending || renameTopic.isPending;
   const topicMutationError = addTopic.isError || renameTopic.isError;
   const openTopicDialog = (
@@ -176,6 +218,20 @@ export default function TeacherLearningMapPage() {
         topics={map?.topics ?? []}
       />
 
+      {map?.has_custom_order && (
+        <div className="flex justify-end mb-2">
+          <button
+            onClick={() => resetOrder.mutate()}
+            disabled={resetOrder.isPending}
+            title={t("topicOrder.resetHint")}
+            className="inline-flex items-center gap-1.5 text-xs text-gray-600 hover:text-brand-700 bg-white border border-gray-200 hover:border-brand-200 rounded-lg px-3 py-1.5 disabled:opacity-50"
+          >
+            <RotateCcw size={12} />
+            {t("topicOrder.reset")}
+          </button>
+        </div>
+      )}
+
       {courses.length > 1 && (
         <div className="flex justify-end mb-4">
           <select
@@ -224,6 +280,7 @@ export default function TeacherLearningMapPage() {
             topicActions={{
               onAdd: () => openTopicDialog({ mode: "add" }),
               onEdit: (topic) => openTopicDialog({ mode: "edit", topic }),
+              onMove: handleMove,
               onDelete: (topic) => {
                 if (
                   confirm(t("personalTopics.deleteConfirm", { name: topic.name }))
