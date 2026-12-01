@@ -703,5 +703,10 @@
   "personalTopics.rename": "שינוי שם לתלמיד הזה",
   "personalTopics.delete": "מחיקת הנושא האישי",
   "personalTopics.deleteConfirm": "למחוק את הנושא האישי \"{name}\"? גם תתי-הנושאים האישיים שלו והחומרים שצורפו אליו יימחקו. שיעורים קיימים יישארו, בלי נושא.",
-  "personalTopics.error": "השמירה נכשלה. נסה שוב."
+  "personalTopics.error": "השמירה נכשלה. נסה שוב.",
+
+  "topicOrder.moveEarlier": "הזזה אחורה, רק לתלמיד הזה",
+  "topicOrder.moveLater": "הזזה קדימה, רק לתלמיד הזה",
+  "topicOrder.reset": "חזרה לסדר של הקורס",
+  "topicOrder.resetHint": "מבטל את הסדר האישי של התלמיד הזה בקורס הזה. הסילבוס לא משתנה."
 }

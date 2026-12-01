@@ -80,7 +80,8 @@ export function CreateLessonModal({
       : filteredCourses;
 
   // The topics THIS student sees: the syllabus plus their personal topics,
-  // with their custom names. The server scopes it to this student only.
+  // with their custom names, already in THIS student's order (the server
+  // sorts them; don't re-sort by order_index here). Scoped to this student.
   const { data: courseDetail } = useQuery<CourseWithTopics>({
     queryKey: ["courses", courseId, { student_id: studentId }],
     queryFn: () => api.get(`/courses/${courseId}?student_id=${studentId}`),
@@ -113,8 +114,7 @@ export function CreateLessonModal({
     );
     if (isParent) {
       const firstChild = courseDetail.topics
-        .filter((tp) => tp.parent_topic_id === topicId)
-        .sort((a, b) => a.order_index - b.order_index)[0];
+        .filter((tp) => tp.parent_topic_id === topicId)[0];
       if (firstChild) {
         setTopicId(firstChild.id);
       }
@@ -289,8 +289,7 @@ export function CreateLessonModal({
                   const current = topics.find((tp) => tp.id === topicId);
                   if (!current?.parent_topic_id) return null;
                   const siblings = topics
-                    .filter((tp) => tp.parent_topic_id === current.parent_topic_id)
-                    .sort((a, b) => a.order_index - b.order_index);
+                    .filter((tp) => tp.parent_topic_id === current.parent_topic_id);
                   const idx = siblings.findIndex((s) => s.id === current.id);
                   const next = idx >= 0 ? siblings[idx + 1] : undefined;
                   if (!next) return null;
@@ -318,7 +317,6 @@ export function CreateLessonModal({
                   const siblings = current?.parent_topic_id
                     ? topics
                         .filter((tp) => tp.parent_topic_id === current.parent_topic_id)
-                        .sort((a, b) => a.order_index - b.order_index)
                     : [];
                   const idx = current ? siblings.findIndex((s) => s.id === current.id) : -1;
                   const hasNext = idx >= 0 && siblings[idx + 1];
@@ -344,12 +342,10 @@ export function CreateLessonModal({
                   {(() => {
                     const topics = courseDetail?.topics ?? [];
                     const parents = topics
-                      .filter((tp) => !tp.parent_topic_id)
-                      .sort((a, b) => a.order_index - b.order_index);
+                      .filter((tp) => !tp.parent_topic_id);
                     return parents.map((parent) => {
                       const children = topics
-                        .filter((tp) => tp.parent_topic_id === parent.id)
-                        .sort((a, b) => a.order_index - b.order_index);
+                        .filter((tp) => tp.parent_topic_id === parent.id);
                       if (children.length === 0) {
                         return (
                           <option key={parent.id} value={parent.id}>

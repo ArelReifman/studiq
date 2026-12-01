@@ -15,6 +15,10 @@ import {
   Pencil,
   Trash2,
   Plus,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  ChevronDown,
 } from "lucide-react";
 import type {
   LearningMap,
@@ -321,10 +325,11 @@ export function LearningMapView({
               className="flex gap-3 pb-4"
               style={{ width: "max-content" }}
             >
-              {topics.map((tp) => (
+              {topics.map((tp, i) => (
                 <TopicCard
                   key={tp.id}
                   topic={tp}
+                  place={{ index: i, count: topics.length }}
                   active={activeId === tp.id}
                   role={role}
                   onClick={() => !tp.locked && setActiveId(tp.id)}
@@ -407,10 +412,11 @@ export function LearningMapView({
 
               {active.children.length > 0 ? (
                 <div className="flex-1 min-h-0 overflow-y-auto">
-                  {active.children.map((c) => (
+                  {active.children.map((c, i) => (
                     <SubtopicRow
                       key={c.id}
                       topic={c}
+                      place={{ index: i, count: active.children.length }}
                       role={role}
                       actions={actions}
                     />
@@ -464,6 +470,17 @@ export interface TopicActions {
   onEdit: (topic: LearningMapTopic) => void;
   /** Delete a personal topic. Never offered for course topics. */
   onDelete: (topic: LearningMapTopic) => void;
+  /**
+   * Move a topic one place earlier (-1) or later (+1) among its siblings,
+   * on this student's map only. The syllabus order doesn't change.
+   */
+  onMove: (topic: LearningMapTopic, dir: -1 | 1) => void;
+}
+
+/** Where a topic sits among its siblings (for the move arrows). */
+export interface SiblingPlace {
+  index: number;
+  count: number;
 }
 
 /**
@@ -475,10 +492,15 @@ export interface TopicActions {
 function TopicMarks({
   topic: tp,
   actions,
+  place,
+  vertical = false,
   className = "",
 }: {
   topic: LearningMapTopic;
   actions: TopicActions;
+  place: SiblingPlace;
+  /** Subtopic rows stack vertically → up/down arrows instead of start/end. */
+  vertical?: boolean;
   className?: string;
 }) {
   const t = useT();
@@ -509,6 +531,37 @@ function TopicMarks({
       >
         <Pencil size={11} />
       </button>
+      {place.count > 1 && (
+        <>
+          <button
+            onClick={stop(() => actions.onMove(tp, -1))}
+            disabled={place.index === 0}
+            title={t("topicOrder.moveEarlier")}
+            aria-label={t("topicOrder.moveEarlier")}
+            className="text-gray-300 hover:text-gray-600 disabled:opacity-30 disabled:hover:text-gray-300 transition-colors p-0.5 cursor-pointer disabled:cursor-default"
+          >
+            {vertical ? (
+              <ChevronUp size={12} />
+            ) : (
+              // Earlier = the inline-start side: right in Hebrew, left in English.
+              <ChevronLeft size={12} className="rtl:rotate-180" />
+            )}
+          </button>
+          <button
+            onClick={stop(() => actions.onMove(tp, 1))}
+            disabled={place.index === place.count - 1}
+            title={t("topicOrder.moveLater")}
+            aria-label={t("topicOrder.moveLater")}
+            className="text-gray-300 hover:text-gray-600 disabled:opacity-30 disabled:hover:text-gray-300 transition-colors p-0.5 cursor-pointer disabled:cursor-default"
+          >
+            {vertical ? (
+              <ChevronDown size={12} />
+            ) : (
+              <ChevronRight size={12} className="rtl:rotate-180" />
+            )}
+          </button>
+        </>
+      )}
       {tp.is_personal && (
         <button
           onClick={stop(() => actions.onDelete(tp))}
@@ -592,8 +645,10 @@ function TopicCard({
   onOpenLesson,
   onToggleLock,
   actions,
+  place,
 }: {
   topic: LearningMapTopic;
+  place: SiblingPlace;
   active: boolean;
   role: "teacher" | "student";
   onClick: () => void;
@@ -643,7 +698,12 @@ function TopicCard({
             {tp.name}
           </div>
           {actions && (
-            <TopicMarks topic={tp} actions={actions} className="justify-center" />
+            <TopicMarks
+              topic={tp}
+              actions={actions}
+              place={place}
+              className="justify-center"
+            />
           )}
           {!showUnlockButton && (
             <div className="text-[9px] text-gray-400 leading-snug px-0.5 line-clamp-2">
@@ -741,7 +801,7 @@ function TopicCard({
             {tp.name}
           </div>
           {actions && (
-            <TopicMarks topic={tp} actions={actions} className="mt-1" />
+            <TopicMarks topic={tp} actions={actions} place={place} className="mt-1" />
           )}
           <div className="text-[9px] text-gray-400 mt-1">
             {tp.children.length > 0
@@ -867,10 +927,12 @@ function SubtopicRow({
   topic: tp,
   role,
   actions,
+  place,
 }: {
   topic: LearningMapTopic;
   role: "teacher" | "student";
   actions?: TopicActions;
+  place: SiblingPlace;
 }) {
   const t = useT();
   const status = tp.stats.status;
@@ -891,7 +953,13 @@ function SubtopicRow({
         {tp.name}
       </span>
       {actions && (
-        <TopicMarks topic={tp} actions={actions} className="flex-shrink-0" />
+        <TopicMarks
+          topic={tp}
+          actions={actions}
+          place={place}
+          vertical
+          className="flex-shrink-0"
+        />
       )}
       <div className="flex items-center gap-2">
         <div className="w-16 h-1 bg-gray-200 rounded-full overflow-hidden relative">
