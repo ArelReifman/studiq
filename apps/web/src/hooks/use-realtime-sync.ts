@@ -1,8 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { api } from "@/lib/api";
+import {
+  CHANGE_EVENT,
+  changeChannelName,
+  setChangeSendChannel,
+} from "@/lib/change-signal";
 import { useAuthStore } from "@/store/auth";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
@@ -233,4 +239,65 @@ export function useRealtimeSync() {
       channelRef.current = null;
     };
   }, [user?.id, token, qc]);
+
+  // ─── Change signal (Broadcast) ─────────────────────────────────────────
+  // Covers teacher edits on tables the student can't get postgres_changes
+  // for (see lib/change-signal.ts). Deliberately a SEPARATE channel from
+  // "realtime-sync" above, so a failure here can never take down the
+  // existing table listeners.
+  const hasToken = !!token;
+  const isStudent = user?.role === "student";
+  const { data: studentTeacher } = useQuery<{ teacher_id: string | null }>({
+    queryKey: ["profile-teacher", user?.id],
+    queryFn: () => api.get("/profile/teacher"),
+    enabled: !!user && hasToken && isStudent,
+    staleTime: Infinity,
+    retry: false,
+  });
+  const signalTeacherId =
+    user?.role === "teacher" ? user.id : studentTeacher?.teacher_id ?? null;
+
+  useEffect(() => {
+    if (!user || !hasToken || !signalTeacherId) return;
+
+    // Coalesce a burst of signals (e.g. a topic swap = 2 writes) into one
+    // refetch wave. Only screens currently mounted refetch; everything else
+    // is just marked stale and refetches when opened (refetchOnMount).
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const refetchShownData = () => {
+      if (timer !== null) return;
+      timer = setTimeout(() => {
+        timer = null;
+        qc.invalidateQueries({
+          refetchType: "active",
+          // The channel id itself never changes because of a signal.
+          predicate: (q) => q.queryKey[0] !== "profile-teacher",
+        });
+      }, 500);
+    };
+
+    let subscribedOnce = false;
+    const channel = supabase
+      .channel(changeChannelName(signalTeacherId), {
+        config: { broadcast: { self: false } },
+      })
+      .on("broadcast", { event: CHANGE_EVENT }, refetchShownData)
+      .subscribe((status) => {
+        if (status !== "SUBSCRIBED") return;
+        // On a RE-connect (phone back from background, network blip) catch
+        // up on any signal missed while offline. Skip the first connect:
+        // the page just loaded its data.
+        if (subscribedOnce) refetchShownData();
+        subscribedOnce = true;
+      });
+
+    // Only the teacher sends; for students notifyChange() stays a no-op.
+    if (user.role === "teacher") setChangeSendChannel(channel);
+
+    return () => {
+      if (timer !== null) clearTimeout(timer);
+      if (user.role === "teacher") setChangeSendChannel(null);
+      void supabase.removeChannel(channel);
+    };
+  }, [user?.id, user?.role, hasToken, signalTeacherId, qc]);
 }

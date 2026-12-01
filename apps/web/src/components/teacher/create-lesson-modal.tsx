@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { X, Plus, Trash2, Upload, FileText } from "lucide-react";
 import { api } from "@/lib/api";
+import { notifyChange } from "@/lib/change-signal";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
 import type { Course, CourseWithTopics, LessonSession } from "@studiq/types";
@@ -219,6 +220,8 @@ export function CreateLessonModal({
       try {
         await api.post("/lessons/create", payload);
         invalidateAfterCreate();
+        // Direct api call, not a useMutation — signal students explicitly.
+        notifyChange();
       } catch (err) {
         window.alert((err as Error).message);
       }
