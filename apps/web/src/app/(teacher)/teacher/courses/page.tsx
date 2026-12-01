@@ -27,6 +27,9 @@ export default function CoursesPage() {
       // Deleting a course unenrolls students from it and clears any map state.
       qc.invalidateQueries({ queryKey: ["students"] });
       qc.invalidateQueries({ queryKey: ["learning-map"] });
+      // Lessons lose their course link and the course's resources are deleted.
+      qc.invalidateQueries({ queryKey: ["lessons"] });
+      qc.invalidateQueries({ queryKey: ["learning-resources"] });
     },
   });
 

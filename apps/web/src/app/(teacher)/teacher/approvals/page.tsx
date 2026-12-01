@@ -104,6 +104,8 @@ export default function ApprovalsPage() {
     onSettled: (_d, _e, id) => setActionState((s) => ({ ...s, [id]: undefined })),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["approvals-registrations"] });
+      // Sidebar badge counts pending registrations.
+      qc.invalidateQueries({ queryKey: ["approvals-count"] });
       // Approving a registration adds a new student → refresh roster lists.
       qc.invalidateQueries({ queryKey: ["students"] });
     },
@@ -115,6 +117,7 @@ export default function ApprovalsPage() {
     onSettled: (_d, _e, id) => setActionState((s) => ({ ...s, [id]: undefined })),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["approvals-registrations"] });
+      qc.invalidateQueries({ queryKey: ["approvals-count"] });
       qc.invalidateQueries({ queryKey: ["students"] });
     },
   });
@@ -242,6 +245,9 @@ export default function ApprovalsPage() {
       qc.invalidateQueries({ queryKey: ["my-availability"] });
       qc.invalidateQueries({ queryKey: ["booking-slots"] });
       qc.invalidateQueries({ queryKey: ["my-bookings-as-teacher"] });
+      // Sidebar badge and the dashboard's lesson list.
+      qc.invalidateQueries({ queryKey: ["approvals-count"] });
+      qc.invalidateQueries({ queryKey: ["bookings", "requests"] });
     },
   });
 

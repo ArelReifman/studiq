@@ -262,6 +262,8 @@ export default function TeacherSchedulePage() {
     onError: (e: Error) => setError(e.message),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-availability"] });
+      // Slots students can book are derived from availability.
+      qc.invalidateQueries({ queryKey: ["booking-slots"] });
     },
   });
 
@@ -270,6 +272,7 @@ export default function TeacherSchedulePage() {
     onError: (e: Error) => setError(e.message),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-availability"] });
+      qc.invalidateQueries({ queryKey: ["booking-slots"] });
     },
   });
 
@@ -285,6 +288,10 @@ export default function TeacherSchedulePage() {
       qc.invalidateQueries({ queryKey: ["bookings", "requests"] });
       qc.invalidateQueries({ queryKey: ["my-availability"] });
       qc.invalidateQueries({ queryKey: ["booking-slots"] });
+      // Cancelling a pending or cancel-requested lesson removes it from the
+      // approvals list and the sidebar badge.
+      qc.invalidateQueries({ queryKey: ["approvals-bookings"] });
+      qc.invalidateQueries({ queryKey: ["approvals-count"] });
     },
   });
   // Marks the whole grouped lesson (1+ slots) as attended / no_show / unset.
