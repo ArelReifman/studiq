@@ -1,9 +1,14 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  MutationCache,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { api } from "@/lib/api";
+import { notifyChange } from "@/lib/change-signal";
 import { useAuthStore } from "@/store/auth";
 
 function TokenRefreshWatcher() {
@@ -34,6 +39,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
+        // After any successful teacher write, tell the teacher's students
+        // (and the teacher's other tabs) to refetch what they're showing.
+        // notifyChange() never throws and returns nothing, so it can't turn
+        // a successful mutation into a failed one. No-op for students.
+        mutationCache: new MutationCache({
+          onSuccess: () => {
+            notifyChange();
+          },
+        }),
         defaultOptions: {
           queries: {
             // Realtime subscriptions invalidate the cache when data

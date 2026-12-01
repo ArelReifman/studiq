@@ -106,6 +106,22 @@ export const profileRoutes = new Hono()
     );
   })
 
+  // GET /profile/teacher — the logged-in student's teacher id. Read-only and
+  // scoped to the caller. The web client uses it to subscribe to the
+  // teacher's Realtime change-signal channel, so the student's open screens
+  // refresh when the teacher edits something.
+  .get("/teacher", requireRole("student"), async (c) => {
+    const userId = c.get("userId");
+    const [row] = await db
+      .select({ teacher_id: students.teacher_id })
+      .from(students)
+      .where(eq(students.id, userId))
+      .limit(1);
+
+    if (!row) return c.json({ error: "Student not found" }, 404);
+    return c.json({ teacher_id: row.teacher_id });
+  })
+
   // PATCH /profile — update full_name / email / password
   .patch("/", zValidator("json", updateSchema), async (c) => {
     const userId = c.get("userId");

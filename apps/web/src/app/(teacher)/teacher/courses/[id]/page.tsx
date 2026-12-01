@@ -9,6 +9,7 @@ import {
   Pencil, Check, X, CalendarDays,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { notifyChange } from "@/lib/change-signal";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
 import type { CourseWithTopics, CourseTopic } from "@studiq/types";
@@ -196,6 +197,8 @@ export default function CourseDetailPage() {
         setNewChild((prev) => ({ ...prev, [parentId]: "" }));
         qc.invalidateQueries({ queryKey: ["courses", courseId] });
         qc.invalidateQueries({ queryKey: ["learning-map"] });
+        // Direct api call, not a useMutation — signal students explicitly.
+        notifyChange();
       });
   }
 
