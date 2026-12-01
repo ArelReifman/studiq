@@ -161,6 +161,7 @@ export function CreateLessonModal({
   // fail and trigger a rollback delete, so an early close would be unsafe.
   // The staged `uploading` flag drives the "creating" → "uploading" label.
   const createMutation = useMutation({
+    meta: { notify: { studentId } },
     mutationFn: async () => {
       const lesson = await api.post<{ id: string }>(
         "/lessons/create",
@@ -220,8 +221,8 @@ export function CreateLessonModal({
       try {
         await api.post("/lessons/create", payload);
         invalidateAfterCreate();
-        // Direct api call, not a useMutation — signal students explicitly.
-        notifyChange();
+        // Direct api call, not a useMutation — signal the student explicitly.
+        notifyChange({ studentId });
       } catch (err) {
         window.alert((err as Error).message);
       }

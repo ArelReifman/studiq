@@ -61,6 +61,7 @@ export default function CourseDetailPage() {
   const [courseExamDate, setCourseExamDate] = useState("");
 
   const saveCourse = useMutation({
+    meta: { notify: { courseId } },
     mutationFn: () =>
       api.patch(`/courses/${courseId}`, {
         name: courseName.trim(),
@@ -83,6 +84,7 @@ export default function CourseDetailPage() {
 
   // ── patch / delete topics ─────────────────────────────────────────────────
   const patchTopic = useMutation({
+    meta: { notify: { courseId } },
     mutationFn: (args: { id: string; body: Record<string, unknown> }) =>
       api.patch(`/courses/${courseId}/topics/${args.id}`, args.body),
     onSuccess: () => {
@@ -115,6 +117,7 @@ export default function CourseDetailPage() {
   // the new order_index values. This assigns fresh, distinct values that
   // correctly separate the two topics and self-heals legacy data over time.
   const swapTopics = useMutation({
+    meta: { notify: { courseId } },
     mutationFn: (args: {
       a: { id: string; newOrderIndex: number };
       b: { id: string; newOrderIndex: number };
@@ -135,6 +138,7 @@ export default function CourseDetailPage() {
   });
 
   const deleteTopic = useMutation({
+    meta: { notify: { courseId } },
     mutationFn: (topicId: string) =>
       api.delete(`/courses/${courseId}/topics/${topicId}`),
     onSuccess: () => {
@@ -166,6 +170,7 @@ export default function CourseDetailPage() {
   // ── add parent topic ──────────────────────────────────────────────────────
   const [newParent, setNewParent] = useState("");
   const addParent = useMutation({
+    meta: { notify: { courseId } },
     mutationFn: () =>
       api.post(`/courses/${courseId}/topics`, {
         name: newParent.trim(),
@@ -197,8 +202,8 @@ export default function CourseDetailPage() {
         setNewChild((prev) => ({ ...prev, [parentId]: "" }));
         qc.invalidateQueries({ queryKey: ["courses", courseId] });
         qc.invalidateQueries({ queryKey: ["learning-map"] });
-        // Direct api call, not a useMutation — signal students explicitly.
-        notifyChange();
+        // Direct api call, not a useMutation — signal the course explicitly.
+        notifyChange({ courseId });
       });
   }
 

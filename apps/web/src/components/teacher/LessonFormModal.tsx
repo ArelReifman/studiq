@@ -367,6 +367,7 @@ export function LessonFormModal({
   // a clear alert — the form is gone (modal already closed), so the user
   // has to reopen it; that trade-off is acceptable for the rare error path.
   const createMutation = useMutation({
+    // No meta.notify → "all": the lesson takes a slot every student sees.
     mutationFn: () =>
       api.post("/bookings/teacher-lesson", {
         student_id: studentId,
@@ -454,6 +455,7 @@ export function LessonFormModal({
   });
 
   const editMutation = useMutation({
+    // No meta.notify → "all": the lesson takes a slot every student sees.
     mutationFn: () =>
       api.patch("/bookings/teacher-lesson", {
         booking_ids: existingGroup!.ids,

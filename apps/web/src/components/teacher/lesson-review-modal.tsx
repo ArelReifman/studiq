@@ -92,6 +92,7 @@ export function LessonReviewModal({ lesson, onClose }: LessonReviewModalProps) {
   };
 
   const submit = useMutation({
+    meta: { notify: { studentId: lesson.student_id } },
     mutationFn: () =>
       api.patch(`/lessons/${lesson.id}/review`, {
         teacher_decision: decision,
@@ -113,6 +114,7 @@ export function LessonReviewModal({ lesson, onClose }: LessonReviewModalProps) {
   // The backend reads the anchor from `retry_of_lesson_id`, enforces the
   // teacher_decision=repeat precondition and the duplicate-active guard.
   const retry = useMutation({
+    meta: { notify: { studentId: lesson.student_id } },
     mutationFn: () =>
       api.post("/lessons/generate", {
         student_id: lesson.student_id,
