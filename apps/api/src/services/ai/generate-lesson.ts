@@ -17,6 +17,10 @@ import {
 } from "../../db/schema.js";
 import { callClaudeTool, type ToolInputSchema } from "./claude.js";
 import {
+  getTopicNameOverrides,
+  topicsVisibleTo,
+} from "../../lib/topic-visibility.js";
+import {
   buildLessonGenerationPrompt,
   buildRetryChecklistPrompt,
   truncate,
@@ -151,6 +155,7 @@ export interface GenerateLessonOpts {
  */
 async function fetchLearningMapContext(
   teacherId: string,
+  studentId: string,
   opts: GenerateLessonOpts
 ) {
   const [courseRow, topicRow, resources] = await Promise.all([
@@ -168,7 +173,9 @@ async function fetchLearningMapContext(
             prerequisite_topic_ids: courseTopics.prerequisite_topic_ids,
           })
           .from(courseTopics)
-          .where(eq(courseTopics.id, opts.topicId))
+          .where(
+            and(eq(courseTopics.id, opts.topicId), topicsVisibleTo(studentId))
+          )
           .limit(1)
           .then((r) => r[0])
       : Promise.resolve(undefined),
@@ -206,13 +213,20 @@ async function fetchLearningMapContext(
     const prereqRows = await db
       .select({ name: courseTopics.name })
       .from(courseTopics)
-      .where(inArray(courseTopics.id, prereqIds));
+      .where(
+        and(inArray(courseTopics.id, prereqIds), topicsVisibleTo(studentId))
+      );
     prerequisiteNames = prereqRows.map((r) => r.name);
   }
 
+  // The prompt uses the name this student sees (custom name if any).
+  const customName = opts.topicId
+    ? (await getTopicNameOverrides(studentId, [opts.topicId])).get(opts.topicId)
+    : undefined;
+
   return {
     courseName: courseRow.name,
-    topicName: topicRow?.name ?? null,
+    topicName: customName ?? topicRow?.name ?? null,
     topicDescription: topicRow?.description ?? null,
     prerequisiteNames,
     resources: resources.map((r) => ({
@@ -454,7 +468,7 @@ export async function generateLesson(
 
   // 1b. Learning Map context — only when the caller anchored the lesson.
   const learningMap = opts
-    ? await fetchLearningMapContext(teacherId, opts)
+    ? await fetchLearningMapContext(teacherId, studentId, opts)
     : null;
 
   // 1c. Retry clone (duplicate predecessor content + checklist-only AI call)

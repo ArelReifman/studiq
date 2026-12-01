@@ -97,7 +97,11 @@ export const learningMapRoutes = new Hono()
       }
     }
 
-    const map = await getLearningMap(courseId, studentId);
+    // Personal-topic markers (is_personal / original_name) are for the
+    // teacher's view only; the student's map looks like any other map.
+    const map = await getLearningMap(courseId, studentId, {
+      forTeacher: role === "teacher",
+    });
     if (!map) return c.json({ error: "Course not found" }, 404);
 
     return c.json(map);

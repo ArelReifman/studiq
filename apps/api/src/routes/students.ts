@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
-import { eq, and, sql, desc, gte, inArray } from "drizzle-orm";
+import { eq, and, sql, desc, gte, inArray, isNull } from "drizzle-orm";
 import { createClient } from "@supabase/supabase-js";
 import { db } from "../db/client.js";
 import {
@@ -21,11 +21,62 @@ import {
   studentCourses,
   courses,
   courseTopics,
+  studentTopicNames,
   lessonBookings,
 } from "../db/schema.js";
+import {
+  getTopicNameOverrides,
+  topicsVisibleTo,
+} from "../lib/topic-visibility.js";
 import { getIsraelToday } from "../lib/time.js";
 import { authMiddleware, requireRole } from "../middleware/auth.js";
 import { uuidParamSchema, courseIdQuerySchema } from "../lib/validators.js";
+
+const studentTopicParamSchema = z.object({
+  id: z.string().uuid(),
+  topicId: z.string().uuid(),
+});
+
+async function ownsStudent(teacherId: string, studentId: string) {
+  const [row] = await db
+    .select({ id: students.id })
+    .from(students)
+    .where(and(eq(students.id, studentId), eq(students.teacher_id, teacherId)))
+    .limit(1);
+  return !!row;
+}
+
+/**
+ * When a topic's name changes for one student, rewrite the auto-generated
+ * titles ("<topic name> — YYYY-MM-DD") of THAT student's lessons on it, the
+ * same way PATCH /courses/:id/topics/:topicId does for the whole course.
+ * Titles the teacher typed by hand don't start with the exact prefix and
+ * stay as they are.
+ */
+async function renameLessonTitlePrefix(
+  studentId: string,
+  topicId: string,
+  oldName: string,
+  newName: string
+) {
+  if (oldName === newName) return;
+  const oldPrefix = `${oldName} — `;
+  const newPrefix = `${newName} — `;
+  await db
+    .update(lessonSessions)
+    .set({
+      // Explicit ::int — an untyped parameter makes Postgres pick the
+      // regex form of substring, which returns NULL.
+      title: sql`${newPrefix} || substr(${lessonSessions.title}, ${oldPrefix.length + 1}::int)`,
+    })
+    .where(
+      and(
+        eq(lessonSessions.student_id, studentId),
+        eq(lessonSessions.topic_id, topicId),
+        sql`left(${lessonSessions.title}, ${oldPrefix.length}::int) = ${oldPrefix}`
+      )
+    );
+}
 
 const inviteSchema = z.object({
   full_name: z.string().min(1),
@@ -682,7 +733,12 @@ export const studentRoutes = new Hono()
         .from(courseTopics)
         .innerJoin(courses, eq(courses.id, courseTopics.course_id))
         .where(
-          and(eq(courseTopics.id, topic_id), eq(courses.teacher_id, teacherId))
+          and(
+            eq(courseTopics.id, topic_id),
+            eq(courses.teacher_id, teacherId),
+            // A course topic or this student's own personal topic only.
+            topicsVisibleTo(studentId)
+          )
         )
         .limit(1);
       if (!topicOwner) return c.json({ error: "Topic not found" }, 404);
@@ -714,6 +770,239 @@ export const studentRoutes = new Hono()
         });
 
       return c.json({ is_locked });
+    }
+  )
+
+  // ─── Personal topics (migration 034) ──────────────────────────────────
+  // A personal topic is a course_topics row with student_id set: it exists
+  // only on that student's learning map, never in the syllabus or on
+  // another student's map (lib/topic-visibility.ts). Every route below
+  // checks that the teacher owns the student, and only ever touches topics
+  // whose student_id is THIS student.
+
+  // POST /students/:id/topics — add a topic (or a subtopic, with
+  // parent_topic_id) to this student's map only. It goes after everything
+  // at its level, and starts unlocked: the teacher created it for this
+  // student on purpose.
+  .post(
+    "/:id/topics",
+    zValidator("param", uuidParamSchema),
+    zValidator(
+      "json",
+      z.object({
+        course_id: z.string().uuid(),
+        name: z.string().trim().min(1).max(120),
+        parent_topic_id: z.string().uuid().nullable().optional(),
+      })
+    ),
+    async (c) => {
+      const teacherId = c.get("userId");
+      const studentId = c.req.valid("param").id;
+      const { course_id, name, parent_topic_id } = c.req.valid("json");
+
+      if (!(await ownsStudent(teacherId, studentId)))
+        return c.json({ error: "Student not found" }, 404);
+
+      // The course must be the teacher's AND active for this student.
+      const [enrolled] = await db
+        .select({ id: studentCourses.course_id })
+        .from(studentCourses)
+        .innerJoin(courses, eq(courses.id, studentCourses.course_id))
+        .where(
+          and(
+            eq(studentCourses.student_id, studentId),
+            eq(studentCourses.course_id, course_id),
+            eq(studentCourses.is_active, true),
+            eq(courses.teacher_id, teacherId)
+          )
+        )
+        .limit(1);
+      if (!enrolled) return c.json({ error: "Course not found" }, 404);
+
+      // A parent must be a top-level topic this student sees (a course
+      // topic or their own personal one) in the same course. The map is two
+      // levels deep: root topics and their subtopics.
+      if (parent_topic_id) {
+        const [parent] = await db
+          .select({ parent_topic_id: courseTopics.parent_topic_id })
+          .from(courseTopics)
+          .where(
+            and(
+              eq(courseTopics.id, parent_topic_id),
+              eq(courseTopics.course_id, course_id),
+              topicsVisibleTo(studentId)
+            )
+          )
+          .limit(1);
+        if (!parent || parent.parent_topic_id !== null)
+          return c.json({ error: "Parent topic not found" }, 404);
+      }
+
+      const [orderRow] = await db
+        .select({
+          maxOrder: sql<number>`coalesce(max(${courseTopics.order_index}), -1)`,
+        })
+        .from(courseTopics)
+        .where(
+          and(eq(courseTopics.course_id, course_id), topicsVisibleTo(studentId))
+        );
+
+      const [topic] = await db
+        .insert(courseTopics)
+        .values({
+          course_id,
+          student_id: studentId,
+          name,
+          parent_topic_id: parent_topic_id ?? null,
+          order_index: Number(orderRow?.maxOrder ?? -1) + 1,
+          is_locked: false,
+        })
+        .returning();
+      return c.json(topic, 201);
+    }
+  )
+
+  // PATCH /students/:id/topics/:topicId — rename one of this student's
+  // personal topics. Course topics are renamed per student through
+  // PUT /:id/topic-name instead, so the syllabus never changes from here.
+  .patch(
+    "/:id/topics/:topicId",
+    zValidator("param", studentTopicParamSchema),
+    zValidator("json", z.object({ name: z.string().trim().min(1).max(120) })),
+    async (c) => {
+      const teacherId = c.get("userId");
+      const { id: studentId, topicId } = c.req.valid("param");
+      const { name } = c.req.valid("json");
+
+      if (!(await ownsStudent(teacherId, studentId)))
+        return c.json({ error: "Student not found" }, 404);
+
+      const [previous] = await db
+        .select({ name: courseTopics.name })
+        .from(courseTopics)
+        .where(
+          and(eq(courseTopics.id, topicId), eq(courseTopics.student_id, studentId))
+        )
+        .limit(1);
+      if (!previous) return c.json({ error: "Topic not found" }, 404);
+
+      const [updated] = await db
+        .update(courseTopics)
+        .set({ name })
+        .where(
+          and(eq(courseTopics.id, topicId), eq(courseTopics.student_id, studentId))
+        )
+        .returning();
+
+      await renameLessonTitlePrefix(studentId, topicId, previous.name, name);
+      return c.json(updated);
+    }
+  )
+
+  // DELETE /students/:id/topics/:topicId — delete one of this student's
+  // personal topics, together with its personal subtopics. Lessons on them
+  // stay, without a topic (lesson_sessions.topic_id is ON DELETE SET NULL);
+  // materials attached to them are deleted (ON DELETE CASCADE).
+  .delete(
+    "/:id/topics/:topicId",
+    zValidator("param", studentTopicParamSchema),
+    async (c) => {
+      const teacherId = c.get("userId");
+      const { id: studentId, topicId } = c.req.valid("param");
+
+      if (!(await ownsStudent(teacherId, studentId)))
+        return c.json({ error: "Student not found" }, 404);
+
+      const [deleted] = await db.transaction(async (tx) => {
+        await tx
+          .delete(courseTopics)
+          .where(
+            and(
+              eq(courseTopics.parent_topic_id, topicId),
+              eq(courseTopics.student_id, studentId)
+            )
+          );
+        return tx
+          .delete(courseTopics)
+          .where(
+            and(
+              eq(courseTopics.id, topicId),
+              eq(courseTopics.student_id, studentId)
+            )
+          )
+          .returning({ id: courseTopics.id });
+      });
+      if (!deleted) return c.json({ error: "Topic not found" }, 404);
+      return c.json({ message: "Topic deleted" });
+    }
+  )
+
+  // PUT /students/:id/topic-name — show a COURSE topic under a different
+  // name on this student's map only. name: null restores the course name.
+  .put(
+    "/:id/topic-name",
+    zValidator("param", uuidParamSchema),
+    zValidator(
+      "json",
+      z.object({
+        topic_id: z.string().uuid(),
+        name: z.string().trim().min(1).max(120).nullable(),
+      })
+    ),
+    async (c) => {
+      const teacherId = c.get("userId");
+      const studentId = c.req.valid("param").id;
+      const { topic_id, name } = c.req.valid("json");
+
+      if (!(await ownsStudent(teacherId, studentId)))
+        return c.json({ error: "Student not found" }, 404);
+
+      // Course topics only, in a course this teacher owns. A personal
+      // topic is renamed directly (PATCH /:id/topics/:topicId).
+      const [topic] = await db
+        .select({ name: courseTopics.name })
+        .from(courseTopics)
+        .innerJoin(courses, eq(courses.id, courseTopics.course_id))
+        .where(
+          and(
+            eq(courseTopics.id, topic_id),
+            isNull(courseTopics.student_id),
+            eq(courses.teacher_id, teacherId)
+          )
+        )
+        .limit(1);
+      if (!topic) return c.json({ error: "Topic not found" }, 404);
+
+      const current =
+        (await getTopicNameOverrides(studentId, [topic_id])).get(topic_id) ??
+        topic.name;
+
+      // Same as the course name → no override needed.
+      if (name === null || name === topic.name) {
+        await db
+          .delete(studentTopicNames)
+          .where(
+            and(
+              eq(studentTopicNames.student_id, studentId),
+              eq(studentTopicNames.topic_id, topic_id)
+            )
+          );
+      } else {
+        await db
+          .insert(studentTopicNames)
+          .values({ student_id: studentId, topic_id, name })
+          .onConflictDoUpdate({
+            target: [studentTopicNames.student_id, studentTopicNames.topic_id],
+            set: { name, updated_at: new Date() },
+          });
+      }
+
+      const effective = name ?? topic.name;
+      await renameLessonTitlePrefix(studentId, topic_id, current, effective);
+      return c.json({
+        name: effective,
+        original_name: effective === topic.name ? null : topic.name,
+      });
     }
   )
 

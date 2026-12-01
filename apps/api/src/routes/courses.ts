@@ -1,12 +1,17 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
-import { eq, and, asc } from "drizzle-orm";
+import { eq, and, asc, isNull, inArray } from "drizzle-orm";
 import { db } from "../db/client.js";
-import { courses, courseTopics, lessonSessions } from "../db/schema.js";
+import { courses, courseTopics, lessonSessions, students } from "../db/schema.js";
 import { sql } from "drizzle-orm";
 import { authMiddleware, requireRole } from "../middleware/auth.js";
 import { uuidParamSchema, courseTopicParamSchema } from "../lib/validators.js";
+import {
+  findVisibleTopic,
+  getTopicNameOverrides,
+  topicsVisibleTo,
+} from "../lib/topic-visibility.js";
 
 const courseSchema = z.object({
   name: z.string().min(1).max(120),
@@ -34,17 +39,100 @@ const topicSchema = z.object({
 
 const topicUpdateSchema = topicSchema.partial();
 
+/** Course topics by order_index, then personal topics oldest first —
+ *  the same order the learning map uses. */
+function topicOrder(
+  a: typeof courseTopics.$inferSelect,
+  b: typeof courseTopics.$inferSelect
+) {
+  const pa = a.student_id !== null ? 1 : 0;
+  const pb = b.student_id !== null ? 1 : 0;
+  if (pa !== pb) return pa - pb;
+  if (pa === 1) return a.created_at.getTime() - b.created_at.getTime();
+  return a.order_index - b.order_index;
+}
+
 /** Build a 2-level tree from a flat list of topics */
 function buildTree(flat: typeof courseTopics.$inferSelect[]) {
   const parents = flat
     .filter((t) => t.parent_topic_id === null)
-    .sort((a, b) => a.order_index - b.order_index);
+    .sort(topicOrder);
   return parents.map((p) => ({
     ...p,
     children: flat
       .filter((t) => t.parent_topic_id === p.id)
-      .sort((a, b) => a.order_index - b.order_index),
+      .sort(topicOrder),
   }));
+}
+
+/**
+ * GET /courses/:id and /:id/tree return the SYLLABUS (course topics only).
+ * With ?student_id=<a student this teacher owns>, they also include that
+ * student's personal topics and show that student's custom names, so the
+ * create-lesson form opened from the student's map lists what the student
+ * sees. Any other student_id → 404, never another student's topics.
+ */
+const courseTopicsQuerySchema = z.object({
+  student_id: z.string().uuid().optional(),
+});
+
+async function loadCourseTopics(
+  teacherId: string,
+  courseId: string,
+  studentId: string | undefined
+): Promise<typeof courseTopics.$inferSelect[] | "student_not_found"> {
+  if (studentId) {
+    const [owner] = await db
+      .select({ id: students.id })
+      .from(students)
+      .where(and(eq(students.id, studentId), eq(students.teacher_id, teacherId)))
+      .limit(1);
+    if (!owner) return "student_not_found";
+  }
+  const rows = await db
+    .select()
+    .from(courseTopics)
+    .where(
+      and(
+        eq(courseTopics.course_id, courseId),
+        topicsVisibleTo(studentId ?? null)
+      )
+    )
+    .orderBy(asc(courseTopics.order_index), asc(courseTopics.created_at));
+  if (!studentId) return rows;
+  const names = await getTopicNameOverrides(
+    studentId,
+    rows.filter((t) => t.student_id === null).map((t) => t.id)
+  );
+  return [...rows].sort(topicOrder).map((t) => ({
+    ...t,
+    name: names.get(t.id) ?? t.name,
+  }));
+}
+
+/**
+ * A course topic's parent must be a COURSE topic of the same course. A
+ * syllabus topic hanging under one student's personal topic would show up
+ * on every other student's map without its parent.
+ */
+async function isValidCourseParent(courseId: string, parentId: string) {
+  return (await findVisibleTopic(parentId, courseId, null)) !== null;
+}
+
+/** Prerequisites of a course topic must be course topics too. */
+async function arePrereqsCourseTopics(courseId: string, ids: string[]) {
+  if (ids.length === 0) return true;
+  const rows = await db
+    .select({ id: courseTopics.id })
+    .from(courseTopics)
+    .where(
+      and(
+        eq(courseTopics.course_id, courseId),
+        isNull(courseTopics.student_id),
+        inArray(courseTopics.id, ids)
+      )
+    );
+  return rows.length === new Set(ids).size;
 }
 
 export const coursesRoutes = new Hono()
@@ -79,9 +167,10 @@ export const coursesRoutes = new Hono()
   })
 
   // ─── Get one course + flat topics ────────────────────────────────────────
-  .get("/:id", zValidator("param", uuidParamSchema), async (c) => {
+  .get("/:id", zValidator("param", uuidParamSchema), zValidator("query", courseTopicsQuerySchema), async (c) => {
     const teacherId = c.get("userId")!;
     const courseId = c.req.valid("param").id;
+    const studentId = c.req.valid("query").student_id;
     const [course] = await db
       .select()
       .from(courses)
@@ -89,19 +178,18 @@ export const coursesRoutes = new Hono()
       .limit(1);
     if (!course) return c.json({ error: "Course not found" }, 404);
 
-    const topics = await db
-      .select()
-      .from(courseTopics)
-      .where(eq(courseTopics.course_id, courseId))
-      .orderBy(asc(courseTopics.order_index), asc(courseTopics.created_at));
+    const topics = await loadCourseTopics(teacherId, courseId, studentId);
+    if (topics === "student_not_found")
+      return c.json({ error: "Student not found" }, 404);
 
     return c.json({ ...course, topics });
   })
 
   // ─── Get one course as a 2-level tree ─────────────────────────────────────
-  .get("/:id/tree", zValidator("param", uuidParamSchema), async (c) => {
+  .get("/:id/tree", zValidator("param", uuidParamSchema), zValidator("query", courseTopicsQuerySchema), async (c) => {
     const teacherId = c.get("userId")!;
     const courseId = c.req.valid("param").id;
+    const studentId = c.req.valid("query").student_id;
     const [course] = await db
       .select()
       .from(courses)
@@ -109,11 +197,9 @@ export const coursesRoutes = new Hono()
       .limit(1);
     if (!course) return c.json({ error: "Course not found" }, 404);
 
-    const allTopics = await db
-      .select()
-      .from(courseTopics)
-      .where(eq(courseTopics.course_id, courseId))
-      .orderBy(asc(courseTopics.order_index), asc(courseTopics.created_at));
+    const allTopics = await loadCourseTopics(teacherId, courseId, studentId);
+    if (allTopics === "student_not_found")
+      return c.json({ error: "Student not found" }, 404);
 
     return c.json({ ...course, topics: buildTree(allTopics) });
   })
@@ -170,6 +256,14 @@ export const coursesRoutes = new Hono()
       if (!course) return c.json({ error: "Course not found" }, 404);
 
       const body = c.req.valid("json");
+      if (
+        body.parent_topic_id &&
+        !(await isValidCourseParent(courseId, body.parent_topic_id))
+      )
+        return c.json({ error: "Parent topic not found in course" }, 404);
+      if (!(await arePrereqsCourseTopics(courseId, body.prerequisite_topic_ids)))
+        return c.json({ error: "Prerequisite topic not found in course" }, 404);
+
       const [topic] = await db
         .insert(courseTopics)
         .values({
@@ -203,6 +297,16 @@ export const coursesRoutes = new Hono()
       if (!course) return c.json({ error: "Course not found" }, 404);
 
       const body = c.req.valid("json");
+      if (
+        body.parent_topic_id &&
+        !(await isValidCourseParent(courseId, body.parent_topic_id))
+      )
+        return c.json({ error: "Parent topic not found in course" }, 404);
+      if (
+        body.prerequisite_topic_ids &&
+        !(await arePrereqsCourseTopics(courseId, body.prerequisite_topic_ids))
+      )
+        return c.json({ error: "Prerequisite topic not found in course" }, 404);
       const newName = body.name?.trim();
 
       // Capture the previous topic name before the update so we can
@@ -214,7 +318,13 @@ export const coursesRoutes = new Hono()
         ? await db
             .select({ name: courseTopics.name })
             .from(courseTopics)
-            .where(eq(courseTopics.id, topicId))
+            .where(
+              and(
+                eq(courseTopics.id, topicId),
+                eq(courseTopics.course_id, courseId),
+                isNull(courseTopics.student_id)
+              )
+            )
             .limit(1)
         : [undefined];
 
@@ -242,7 +352,10 @@ export const coursesRoutes = new Hono()
         .where(
           and(
             eq(courseTopics.id, topicId),
-            eq(courseTopics.course_id, courseId)
+            eq(courseTopics.course_id, courseId),
+            // Syllabus routes edit course topics only. Personal topics are
+            // edited through /students/:id/topics.
+            isNull(courseTopics.student_id)
           )
         )
         .returning();
@@ -287,7 +400,8 @@ export const coursesRoutes = new Hono()
       .where(
         and(
           eq(courseTopics.id, topicId),
-          eq(courseTopics.course_id, courseId)
+          eq(courseTopics.course_id, courseId),
+          isNull(courseTopics.student_id)
         )
       )
       .returning();
