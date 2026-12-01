@@ -13,7 +13,11 @@
  */
 import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { db } from "../db/client.js";
-import { courseTopics, studentTopicNames } from "../db/schema.js";
+import {
+  courseTopics,
+  studentTopicNames,
+  studentTopicOrder,
+} from "../db/schema.js";
 
 /**
  * WHERE fragment for the topics a viewer may see.
@@ -73,4 +77,54 @@ export async function getTopicNameOverrides(
       )
     );
   return new Map(rows.map((r) => [r.topic_id, r.name]));
+}
+
+/** topic_id → this student's position among its siblings (migration 035). */
+export async function getTopicPositions(
+  studentId: string,
+  topicIds: string[]
+): Promise<Map<string, number>> {
+  if (topicIds.length === 0) return new Map();
+  const rows = await db
+    .select({ topic_id: studentTopicOrder.topic_id, position: studentTopicOrder.position })
+    .from(studentTopicOrder)
+    .where(
+      and(
+        eq(studentTopicOrder.student_id, studentId),
+        inArray(studentTopicOrder.topic_id, topicIds)
+      )
+    );
+  return new Map(rows.map((r) => [r.topic_id, r.position]));
+}
+
+type OrderableTopic = {
+  id: string;
+  student_id: string | null;
+  order_index: number;
+  created_at: Date;
+};
+
+/**
+ * The order of sibling topics on one student's map:
+ *   1. topics the teacher placed for this student, by position;
+ *   2. then the rest in the default order: course topics by order_index,
+ *      then personal topics oldest first.
+ * With no positions this is exactly the default (syllabus) order, so a
+ * topic added later always lands at the end for a customised student.
+ */
+export function topicComparator(positions: Map<string, number> = new Map()) {
+  return (a: OrderableTopic, b: OrderableTopic): number => {
+    const pa = positions.get(a.id);
+    const pb = positions.get(b.id);
+    if (pa !== undefined || pb !== undefined) {
+      if (pa === undefined) return 1;
+      if (pb === undefined) return -1;
+      if (pa !== pb) return pa - pb;
+    }
+    const personalA = a.student_id !== null ? 1 : 0;
+    const personalB = b.student_id !== null ? 1 : 0;
+    if (personalA !== personalB) return personalA - personalB;
+    if (personalA === 1) return a.created_at.getTime() - b.created_at.getTime();
+    return a.order_index - b.order_index;
+  };
 }

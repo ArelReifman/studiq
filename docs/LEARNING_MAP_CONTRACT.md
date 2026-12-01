@@ -20,6 +20,7 @@ progress; it only renders what the API returns.
 | **Course** | `courses` | Root of the map; holds default `exam_date` | `course_id` |
 | **Topic** | `course_topics` | Node in the map; hierarchical (`parent_topic_id`), with `prerequisite_topic_ids`, `is_locked`, `target_date` | `topic_id` |
 | **Personal topic** | `course_topics` with `student_id` set | A topic that exists on ONE student's map only — see §1a | `topic_id`, `student_id` |
+| **Topic order override** | `student_topic_order` | Per-(student, topic) position among siblings — see §1a | `student_id`, `topic_id` |
 | **Topic name override** | `student_topic_names` | Per-(student, course topic) display name — see §1a | `student_id`, `topic_id` |
 | **Topic lock override** | `student_topic_locks` | Per-(student, topic) override of `course_topics.is_locked` — see §6a | `student_id`, `topic_id` |
 | **Lesson session** | `lesson_sessions` | Learning content tied to a topic; `status ∈ active | completed | archived`; carries `topic_id`, `course_id` | `lesson_id` |
@@ -53,8 +54,14 @@ topic for one student, without changing the syllabus.
     personal topic. Personal topics are managed through
     `POST|PATCH|DELETE /students/:id/topics[/:topicId]`, and names through
     `PUT /students/:id/topic-name`.
-- **Order.** At each level, course topics by `order_index`, then personal
-  topics by `created_at`.
+- **Order.** At each level: topics the teacher placed for this student
+  (`student_topic_order`, migration 035) by `position`, then the rest:
+  course topics by `order_index`, then personal topics by `created_at`. A
+  topic added to the syllabus later therefore lands at the end for a student
+  with a custom order. The "first root" the zero-activity auto-unlock opens
+  follows this order. `PUT /students/:id/topic-order` sets one level (the
+  full sibling list), `DELETE /students/:id/topic-order?course_id=` resets.
+  The syllabus `order_index` is never changed by these.
 - **Attachments.** A lesson, lock override or AI topic pick may use a personal
   topic only for its own student. A learning resource on a personal topic must
   carry that same `student_id`. A course topic can't have a personal parent or
