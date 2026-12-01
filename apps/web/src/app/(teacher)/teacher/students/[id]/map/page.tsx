@@ -69,6 +69,7 @@ export default function TeacherLearningMapPage() {
   // Manual lock toggle on a course topic. Optimistic update so the card
   // flips state instantly; on error we re-fetch to recover.
   const toggleLock = useMutation({
+    meta: { notify: { studentId: id } },
     mutationFn: ({
       topicId,
       nextLocked,
@@ -221,6 +222,7 @@ function StudentExamDateEditor({
   }, [editing, data]);
 
   const save = useMutation({
+    meta: { notify: { studentId } },
     mutationFn: (exam_date: string | null) =>
       api.put(`/students/${studentId}/exam-date`, {
         course_id: courseId,

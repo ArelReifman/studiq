@@ -73,6 +73,7 @@ export default function StudentsPage() {
   }, [students, search, gradeFilter, courseFilter]);
 
   const inviteMutation = useMutation({
+    meta: { notify: "teacher" },
     mutationFn: () =>
       api.post<{ invite_url: string }>("/students/invite", {
         full_name: inviteName.trim(),

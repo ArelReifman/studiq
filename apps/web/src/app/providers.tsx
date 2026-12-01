@@ -39,13 +39,16 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
-        // After any successful teacher write, tell the teacher's students
-        // (and the teacher's other tabs) to refetch what they're showing.
-        // notifyChange() never throws and returns nothing, so it can't turn
-        // a successful mutation into a failed one. No-op for students.
+        // After any successful teacher write, tell whoever it affects (see
+        // `meta.notify` on the mutation; unannotated → all of the teacher's
+        // students) and the teacher's other tabs to refetch. notifyChange()
+        // never throws and returns nothing, so it can't turn a successful
+        // mutation into a failed one. No-op for students.
         mutationCache: new MutationCache({
-          onSuccess: () => {
-            notifyChange();
+          onSuccess: (_data, _vars, _onMutateResult, mutation) => {
+            const notify = mutation.options.meta?.notify;
+            if (notify === "manual") return;
+            notifyChange(notify ?? "all");
           },
         }),
         defaultOptions: {

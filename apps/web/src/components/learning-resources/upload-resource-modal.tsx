@@ -62,6 +62,7 @@ export function UploadResourceModal({
   }, [defaultTopicId]);
 
   const upload = useMutation({
+    meta: { notify: studentId ? { studentId } : { courseId } },
     mutationFn: () => {
       if (!file) throw new Error(t("resources.fileRequired"));
       return learningResourcesApi.upload(file, {

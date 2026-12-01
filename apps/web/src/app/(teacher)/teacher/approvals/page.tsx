@@ -93,6 +93,9 @@ export default function ApprovalsPage() {
 
   // ── Registration approval ─────────────────────────────────────
   const approveReg = useMutation({
+    // A pending registrant has no app session listening yet; only the
+    // teacher's roster changes.
+    meta: { notify: "teacher" },
     mutationFn: (id: string) => {
       const inputs = rowInputs[id] ?? {};
       return api.post(`/approvals/${id}/approve`, {
@@ -112,6 +115,7 @@ export default function ApprovalsPage() {
   });
 
   const rejectReg = useMutation({
+    meta: { notify: "teacher" },
     mutationFn: (id: string) => api.post(`/approvals/${id}/reject`, {}),
     onMutate: (id) => setActionState((s) => ({ ...s, [id]: "reject" })),
     onSettled: (_d, _e, id) => setActionState((s) => ({ ...s, [id]: undefined })),
@@ -133,6 +137,8 @@ export default function ApprovalsPage() {
   // combinations (reject, confirm-cancellation, keep-lesson) keep the
   // previous behavior — the action-state spinner is the only optimistic
   // touch, and the real cache updates land on `onSuccess` after refetch.
+  // No meta.notify → "all": approving/rejecting/cancelling changes which
+  // slots every student sees as free.
   const respondBookingGroup = useMutation({
     mutationFn: async ({
       ids,

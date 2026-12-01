@@ -105,6 +105,7 @@ export default function StudentDetailPage() {
   });
 
   const addCourse = useMutation({
+    meta: { notify: { studentId: id } },
     mutationFn: (course_id: string) =>
       api.post(`/students/${id}/courses`, { course_id }),
     onSuccess: () => {
@@ -137,6 +138,7 @@ export default function StudentDetailPage() {
   // structured 409 body — specifically `futureCount` — which the shared
   // client's error helper folds into a plain Error.message and loses.
   const archiveCourse = useMutation({
+    meta: { notify: { studentId: id } },
     mutationFn: async ({ courseId, force }: { courseId: string; force: boolean }) => {
       const token = useAuthStore.getState().token;
       const apiUrl = process.env["NEXT_PUBLIC_API_URL"] ?? "/api";
@@ -200,12 +202,14 @@ export default function StudentDetailPage() {
   });
 
   const generateReport = useMutation({
+    meta: { notify: { studentId: id } },
     mutationFn: () => api.post("/reports/generate", { student_id: id }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["reports", { student_id: id }] }),
     onError: (err) => alert(err instanceof Error ? err.message : t("error.generateReport")),
   });
 
   const deleteReport = useMutation({
+    meta: { notify: { studentId: id } },
     mutationFn: (reportId: string) => api.delete(`/reports/${reportId}`),
     onMutate: async (reportId) => {
       const queryKey = ["reports", { student_id: id }];
@@ -227,6 +231,7 @@ export default function StudentDetailPage() {
   // `reviewed` flag locally so the card disappears instantly. On error we
   // revert and show the message.
   const markReviewed = useMutation({
+    meta: { notify: { studentId: id } },
     mutationFn: (reportId: string) =>
       api.patch(`/difficulties/${reportId}`, { reviewed: true }),
     onMutate: async (reportId) => {
@@ -251,6 +256,7 @@ export default function StudentDetailPage() {
   });
 
   const deleteLesson = useMutation({
+    meta: { notify: { studentId: id } },
     mutationFn: (lessonId: string) => api.delete(`/lessons/${lessonId}`),
     onMutate: async (lessonId) => {
       const queryKey = ["lessons", { student_id: id }];

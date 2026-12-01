@@ -20,6 +20,7 @@ export function CreateCourseModal({ onClose, onCreated }: Props) {
   const [description, setDescription] = useState("");
 
   const createMutation = useMutation({
+    meta: { notify: "teacher" },
     mutationFn: () =>
       api.post<Course>("/courses", {
         name: name.trim(),

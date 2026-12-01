@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2, BookOpen } from "lucide-react";
 import { api } from "@/lib/api";
+import { notifyChange } from "@/lib/change-signal";
 import { Button } from "@/components/ui/button";
 import { CreateCourseModal } from "@/components/teacher/create-course-modal";
 import { useT } from "@/i18n";
@@ -21,8 +22,11 @@ export default function CoursesPage() {
   });
 
   const deleteMutation = useMutation({
+    // Target is the deleted course — notified in onSuccess below.
+    meta: { notify: "manual" },
     mutationFn: (id: string) => api.delete(`/courses/${id}`),
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
+      notifyChange({ courseId: id });
       qc.invalidateQueries({ queryKey: ["courses"] });
       // Deleting a course unenrolls students from it and clears any map state.
       qc.invalidateQueries({ queryKey: ["students"] });

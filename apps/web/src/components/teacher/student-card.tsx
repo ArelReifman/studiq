@@ -34,6 +34,7 @@ export function StudentCard({
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const deleteMutation = useMutation({
+    meta: { notify: { studentId: id } },
     mutationFn: () => api.delete(`/students/${id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["students"] });

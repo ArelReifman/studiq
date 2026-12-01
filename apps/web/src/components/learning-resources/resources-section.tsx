@@ -93,6 +93,7 @@ export function ResourcesSection(props: Props) {
       : topicNameById.get(topicId) ?? null;
 
   const deleteMutation = useMutation({
+    meta: { notify: studentId ? { studentId } : { courseId } },
     mutationFn: (id: string) => learningResourcesApi.delete(id),
     onSettled: () =>
       qc.invalidateQueries({ queryKey: ["learning-resources"] }),

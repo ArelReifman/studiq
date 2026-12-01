@@ -4,6 +4,7 @@ import { useMemo, useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
+import { notifyChange } from "@/lib/change-signal";
 import { useT, useLocaleStore } from "@/i18n";
 import { Card } from "@/components/ui/card";
 import { Calendar, TimeSlotGrid, type TimeSlot } from "@/components/calendar/calendar";
@@ -104,11 +105,13 @@ export default function TeacherSchedulePage() {
   });
 
   const disconnectGcalMutation = useMutation({
+    meta: { notify: "teacher" },
     mutationFn: () => api.delete("/auth/google"),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["gcal-status"] }),
   });
 
   const connectGcalMutation = useMutation({
+    meta: { notify: "teacher" },
     mutationFn: () => api.get<{ url: string }>("/auth/google/start"),
     onSuccess: (data) => {
       window.location.href = data.url;
@@ -278,6 +281,7 @@ export default function TeacherSchedulePage() {
 
   // Cancel an approved (or pending) lesson — one atomic request for the whole
   // group so a 2-hour booking gets one gcal deletion and one Telegram ping.
+  // No meta.notify → "all": cancelling frees a slot every student can book.
   const cancelLessonMutation = useMutation({
     mutationFn: async ({ ids }: { ids: string[] }) => {
       await api.patch("/bookings/batch-status", { ids, status: "cancelled" });
@@ -297,21 +301,25 @@ export default function TeacherSchedulePage() {
   // Marks the whole grouped lesson (1+ slots) as attended / no_show / unset.
   // The backend updates all rows in one transaction.
   const markAttendanceMutation = useMutation({
+    // Attendance concerns only that student — notified in onSuccess below.
+    meta: { notify: "manual" },
     mutationFn: async ({
       ids,
       attendance,
     }: {
       ids: string[];
       attendance: Attendance;
+      studentId: string;
     }) => {
       await api.patch("/bookings/batch-attendance", { ids, attendance });
     },
     onError: (e: Error) => setError(e.message),
-    onSuccess: () => {
+    onSuccess: (_data, { studentId }) => {
       qc.invalidateQueries({ queryKey: ["my-bookings-as-teacher"] });
       qc.invalidateQueries({ queryKey: ["bookings", "requests"] });
       qc.invalidateQueries({ queryKey: ["my-availability"] });
       qc.invalidateQueries({ queryKey: ["booking-slots"] });
+      notifyChange({ studentId });
     },
   });
 
@@ -768,6 +776,7 @@ export default function TeacherSchedulePage() {
                       onClick={() =>
                         markAttendanceMutation.mutate({
                           ids: g.ids,
+                          studentId: g.student_id,
                           attendance:
                             attendance === "attended" ? null : "attended",
                         })
@@ -786,6 +795,7 @@ export default function TeacherSchedulePage() {
                       onClick={() =>
                         markAttendanceMutation.mutate({
                           ids: g.ids,
+                          studentId: g.student_id,
                           attendance:
                             attendance === "no_show" ? null : "no_show",
                         })

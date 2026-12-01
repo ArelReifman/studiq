@@ -51,6 +51,7 @@ export function StudentContextCard({
     background.trim() !== (initialBackground ?? "").trim();
 
   const saveBackground = useMutation({
+    meta: { notify: { studentId } },
     mutationFn: () =>
       api.patch(`/students/${studentId}/background`, {
         background_note: background,
@@ -73,6 +74,7 @@ export function StudentContextCard({
   const [newInsight, setNewInsight] = useState("");
 
   const addInsight = useMutation({
+    meta: { notify: { studentId } },
     mutationFn: () =>
       api.post(`/students/${studentId}/insights`, {
         content: newInsight.trim(),
@@ -84,6 +86,7 @@ export function StudentContextCard({
   });
 
   const removeInsight = useMutation({
+    meta: { notify: { studentId } },
     mutationFn: (insightId: string) =>
       api.delete(`/students/${studentId}/insights/${insightId}`),
     onSuccess: () => {
