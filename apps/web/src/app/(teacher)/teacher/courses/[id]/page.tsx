@@ -72,6 +72,11 @@ export default function CourseDetailPage() {
       qc.invalidateQueries({ queryKey: ["courses"] });
       // The student-facing learning map reads exam_date — keep it in sync.
       qc.invalidateQueries({ queryKey: ["learning-map"] });
+      // The per-student exam-date editor shows the course default date.
+      qc.invalidateQueries({ queryKey: ["exam-date"] });
+      // Student cards and lessons display the course name.
+      qc.invalidateQueries({ queryKey: ["students"] });
+      qc.invalidateQueries({ queryKey: ["lessons"] });
     },
   });
 
@@ -131,7 +136,14 @@ export default function CourseDetailPage() {
   const deleteTopic = useMutation({
     mutationFn: (topicId: string) =>
       api.delete(`/courses/${courseId}/topics/${topicId}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["courses", courseId] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["courses", courseId] });
+      // The topic disappears from the map; lessons lose their topic link and
+      // resources attached to it are deleted with it.
+      qc.invalidateQueries({ queryKey: ["learning-map"] });
+      qc.invalidateQueries({ queryKey: ["lessons"] });
+      qc.invalidateQueries({ queryKey: ["learning-resources"] });
+    },
   });
 
   // ── inline topic edit ─────────────────────────────────────────────────────
@@ -162,6 +174,8 @@ export default function CourseDetailPage() {
     onSuccess: () => {
       setNewParent("");
       qc.invalidateQueries({ queryKey: ["courses", courseId] });
+      // A new topic shows up on every student's learning map for this course.
+      qc.invalidateQueries({ queryKey: ["learning-map"] });
     },
   });
 
@@ -181,6 +195,7 @@ export default function CourseDetailPage() {
       .then(() => {
         setNewChild((prev) => ({ ...prev, [parentId]: "" }));
         qc.invalidateQueries({ queryKey: ["courses", courseId] });
+        qc.invalidateQueries({ queryKey: ["learning-map"] });
       });
   }
 

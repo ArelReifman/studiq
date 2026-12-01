@@ -37,6 +37,14 @@ export function StudentCard({
     mutationFn: () => api.delete(`/students/${id}`),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["students"] });
+      // The student's lessons and requests disappear from the dashboard,
+      // schedule, approvals (list + badge) and analytics.
+      qc.invalidateQueries({ queryKey: ["bookings", "requests"] });
+      qc.invalidateQueries({ queryKey: ["homework", "pending-submissions"] });
+      qc.invalidateQueries({ queryKey: ["my-bookings-as-teacher"] });
+      qc.invalidateQueries({ queryKey: ["approvals-bookings"] });
+      qc.invalidateQueries({ queryKey: ["approvals-count"] });
+      qc.invalidateQueries({ queryKey: ["admin-analytics-overview"] });
     },
   });
 

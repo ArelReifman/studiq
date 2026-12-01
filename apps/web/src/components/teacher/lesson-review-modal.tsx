@@ -83,6 +83,9 @@ export function LessonReviewModal({ lesson, onClose }: LessonReviewModalProps) {
     qc.invalidateQueries({ queryKey: ["lessons"] });
     qc.invalidateQueries({ queryKey: ["students", lesson.student_id, "profile"] });
     qc.invalidateQueries({ queryKey: ["difficulties"] });
+    // Student cards show an unreviewed-difficulties count, and auto-resolved
+    // difficulties change it.
+    qc.invalidateQueries({ queryKey: ["students"], exact: true });
     qc.invalidateQueries({ queryKey: ["learning-map"] });
     qc.invalidateQueries({ queryKey: ["homework"] });
     qc.invalidateQueries({ queryKey: ["todos"] });
