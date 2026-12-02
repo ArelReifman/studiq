@@ -349,6 +349,29 @@ export const studentTopicOrder = pgTable(
   ]
 );
 
+// A course topic the teacher removed from ONE student's map (migration 036).
+// The topic and its subtopics are hidden for that student only; lessons,
+// resources and progress are kept, and deleting the row restores it.
+// Server-only table (RLS on, no policies, no grants).
+export const studentHiddenTopics = pgTable(
+  "student_hidden_topics",
+  {
+    student_id: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    topic_id: uuid("topic_id")
+      .notNull()
+      .references(() => courseTopics.id, { onDelete: "cascade" }),
+    created_at: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("student_hidden_topics_pkey").on(t.student_id, t.topic_id),
+    index("idx_sht_topic_id").on(t.topic_id),
+  ]
+);
+
 // Per-student display name for a COURSE topic (migration 034). No row → the
 // course name. Server-only table (RLS on, no policies, no grants).
 export const studentTopicNames = pgTable(

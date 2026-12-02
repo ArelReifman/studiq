@@ -13,6 +13,7 @@ import {
   getTopicNameOverrides,
   getTopicPositions,
   topicComparator,
+  topicsHiddenFrom,
   topicsVisibleTo,
 } from "../lib/topic-visibility.js";
 import type { LearningMap, LearningMapTopic, TopicStats, TopicStatus } from "@studiq/types";
@@ -52,13 +53,17 @@ export function computeStatus(s: {
  * student's custom name when the teacher set one. `forTeacher` adds
  * `is_personal` / `original_name` so the teacher's view can mark them; the
  * student's response never carries them.
+ *
+ * Hidden topics (migration 036): a course topic the teacher removed from
+ * this student's map is left out with its subtopics (topicsVisibleTo). The
+ * teacher's view lists them in `hidden_topics` so they can be restored.
  */
 export async function getLearningMap(
   courseId: string,
   studentId: string,
   opts: { forTeacher?: boolean } = {}
 ): Promise<LearningMap | null> {
-  const [courseRows, overrideRows, topics, lessons, lockOverrideRows] =
+  const [courseRows, overrideRows, topics, lessons, lockOverrideRows, hiddenRows] =
     await Promise.all([
       db
         .select({
@@ -109,7 +114,28 @@ export async function getLearningMap(
         })
         .from(studentTopicLocks)
         .where(eq(studentTopicLocks.student_id, studentId)),
+      db
+        .select({
+          id: courseTopics.id,
+          name: courseTopics.name,
+          parent_topic_id: courseTopics.parent_topic_id,
+          order_index: courseTopics.order_index,
+        })
+        .from(courseTopics)
+        .where(
+          and(eq(courseTopics.course_id, courseId), topicsHiddenFrom(studentId))
+        ),
     ]);
+
+  // Every topic removed from this student's map, directly or via its parent.
+  const hiddenIds = new Set(hiddenRows.map((h) => h.id));
+  // What the teacher can restore: the topics removed directly. A subtopic
+  // whose parent is also removed comes back with the parent.
+  const hiddenListed = hiddenRows
+    .filter((h) => !h.parent_topic_id || !hiddenIds.has(h.parent_topic_id))
+    .sort((a, b) => a.order_index - b.order_index);
+  const hiddenTopicsFor = (names: Map<string, string>) =>
+    hiddenListed.map((h) => ({ id: h.id, name: names.get(h.id) ?? h.name }));
 
   const [course] = courseRows;
   if (!course) return null;
@@ -132,6 +158,13 @@ export async function getLearningMap(
         struggling: 0,
         overall_pct: 0,
       },
+      ...(opts.forTeacher
+        ? {
+            hidden_topics: hiddenTopicsFor(
+              await getTopicNameOverrides(studentId, hiddenListed.map((h) => h.id))
+            ),
+          }
+        : {}),
     } satisfies LearningMap;
   }
 
@@ -158,10 +191,10 @@ export async function getLearningMap(
           .from(todoItems)
           .where(inArray(todoItems.lesson_id, lessonIds))
       : Promise.resolve([]),
-    getTopicNameOverrides(
-      studentId,
-      topics.filter((t) => t.student_id === null).map((t) => t.id)
-    ),
+    getTopicNameOverrides(studentId, [
+      ...topics.filter((t) => t.student_id === null).map((t) => t.id),
+      ...hiddenListed.map((h) => h.id),
+    ]),
     getTopicPositions(
       studentId,
       topics.map((t) => t.id)
@@ -270,8 +303,10 @@ export async function getLearningMap(
     const stats = topicIdToStats(t.id);
     const override = lockOverrides.get(t.id);
     const baseLocked = override ?? t.is_locked;
+    // A prerequisite removed from this student's map can't be studied, so
+    // it doesn't hold anything back.
     const explicitLocked = t.prerequisite_topic_ids.some(
-      (pid) => topicIdToStats(pid).status !== "mastered"
+      (pid) => !hiddenIds.has(pid) && topicIdToStats(pid).status !== "mastered"
     );
     const locked = baseLocked || explicitLocked;
     const effective_deadline =
@@ -378,7 +413,12 @@ export async function getLearningMap(
     topics: roots,
     overall,
     // Teacher view only: whether "back to the course order" applies.
-    ...(opts.forTeacher ? { has_custom_order: positions.size > 0 } : {}),
+    ...(opts.forTeacher
+      ? {
+          has_custom_order: positions.size > 0,
+          hidden_topics: hiddenTopicsFor(nameOverrides),
+        }
+      : {}),
   } satisfies LearningMap;
 }
 

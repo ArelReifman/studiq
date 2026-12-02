@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
-import { eq, and, sql, desc, gte, inArray, isNull } from "drizzle-orm";
+import { eq, and, or, sql, desc, gte, inArray, isNull } from "drizzle-orm";
 import { createClient } from "@supabase/supabase-js";
 import { db } from "../db/client.js";
 import {
@@ -23,12 +23,15 @@ import {
   courseTopics,
   studentTopicNames,
   studentTopicOrder,
+  studentHiddenTopics,
   lessonBookings,
 } from "../db/schema.js";
 import {
+  findVisibleTopic,
   getTopicNameOverrides,
   topicsVisibleTo,
 } from "../lib/topic-visibility.js";
+import { deleteLessons } from "../services/delete-lessons.js";
 import { getIsraelToday } from "../lib/time.js";
 import { authMiddleware, requireRole } from "../middleware/auth.js";
 import { uuidParamSchema, courseIdQuerySchema } from "../lib/validators.js";
@@ -1128,6 +1131,110 @@ export const studentRoutes = new Hono()
             )
           )
         );
+      return c.json({ ok: true });
+    }
+  )
+
+  // PUT /students/:id/hidden-topics — remove a COURSE topic (and its
+  // subtopics) from this student's map only (migration 036). The syllabus and
+  // other students are untouched. Lessons, resources and progress are kept
+  // unless delete_lessons is set, which hard-deletes THIS student's lessons on
+  // the topic and its subtopics. A personal topic is deleted, not hidden
+  // (DELETE /:id/topics/:topicId).
+  .put(
+    "/:id/hidden-topics",
+    zValidator("param", uuidParamSchema),
+    zValidator(
+      "json",
+      z.object({
+        course_id: z.string().uuid(),
+        topic_id: z.string().uuid(),
+        delete_lessons: z.boolean().optional(),
+      })
+    ),
+    async (c) => {
+      const teacherId = c.get("userId");
+      const studentId = c.req.valid("param").id;
+      const { course_id, topic_id, delete_lessons } = c.req.valid("json");
+
+      if (!(await ownsStudent(teacherId, studentId)))
+        return c.json({ error: "Student not found" }, 404);
+      if (!(await isActiveTeacherCourse(teacherId, studentId, course_id)))
+        return c.json({ error: "Course not found" }, 404);
+      // Only a topic this student sees right now (not already hidden).
+      const topic = await findVisibleTopic(topic_id, course_id, studentId);
+      if (!topic) return c.json({ error: "Topic not found" }, 404);
+      if (topic.student_id)
+        return c.json({ error: "A personal topic is deleted, not hidden" }, 400);
+
+      // Delete first, while the topic is still visible: if it fails, nothing
+      // is hidden and the teacher can simply retry.
+      let deletedLessons = 0;
+      if (delete_lessons) {
+        const subtree = await db
+          .select({ id: courseTopics.id })
+          .from(courseTopics)
+          .where(
+            and(
+              eq(courseTopics.course_id, course_id),
+              topicsVisibleTo(studentId),
+              or(
+                eq(courseTopics.id, topic_id),
+                eq(courseTopics.parent_topic_id, topic_id)
+              )
+            )
+          );
+        const lessonRows = await db
+          .select({ id: lessonSessions.id })
+          .from(lessonSessions)
+          .where(
+            and(
+              eq(lessonSessions.student_id, studentId),
+              inArray(
+                lessonSessions.topic_id,
+                subtree.map((t) => t.id)
+              )
+            )
+          );
+        deletedLessons = (
+          await deleteLessons(
+            teacherId,
+            lessonRows.map((l) => l.id)
+          )
+        ).length;
+      }
+
+      await db
+        .insert(studentHiddenTopics)
+        .values({ student_id: studentId, topic_id })
+        .onConflictDoNothing();
+      return c.json({ ok: true, deleted_lessons: deletedLessons });
+    }
+  )
+
+  // DELETE /students/:id/hidden-topics/:topicId — put a removed topic back on
+  // this student's map, with whatever lessons and progress it still has.
+  .delete(
+    "/:id/hidden-topics/:topicId",
+    zValidator("param", studentTopicParamSchema),
+    async (c) => {
+      const teacherId = c.get("userId");
+      const { id: studentId, topicId } = c.req.valid("param");
+
+      if (!(await ownsStudent(teacherId, studentId)))
+        return c.json({ error: "Student not found" }, 404);
+
+      const restored = await db
+        .delete(studentHiddenTopics)
+        .where(
+          and(
+            eq(studentHiddenTopics.student_id, studentId),
+            eq(studentHiddenTopics.topic_id, topicId)
+          )
+        )
+        .returning({ topic_id: studentHiddenTopics.topic_id });
+      if (restored.length === 0)
+        return c.json({ error: "Topic not found" }, 404);
       return c.json({ ok: true });
     }
   )

@@ -315,6 +315,13 @@ export interface LearningMap {
   };
   /** Teacher view only: this student has a custom topic order in this course. */
   has_custom_order?: boolean;
+  /**
+   * Teacher view only: course topics the teacher removed from this student's
+   * map (migration 036), so they can be restored. A subtopic hidden only
+   * through its removed parent isn't listed; restoring the parent brings it
+   * back. Never sent to the student.
+   */
+  hidden_topics?: { id: string; name: string }[];
 }
 
 export type LearningResourceVisibility = "teacher_only" | "student_visible";
