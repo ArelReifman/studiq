@@ -183,6 +183,8 @@ export default function CourseDetailPage() {
       // A new topic shows up on every student's learning map for this course.
       qc.invalidateQueries({ queryKey: ["learning-map"] });
     },
+    // The typed name stays in the field (only onSuccess clears it) for a retry.
+    onError: () => alert(t("courses.addParentFailed")),
   });
 
   // ── add child topic ───────────────────────────────────────────────────────

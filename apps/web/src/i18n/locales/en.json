@@ -431,6 +431,7 @@
   "courses.moveUp": "Move up",
   "courses.moveDown": "Move down",
   "courses.addChildFailed": "Couldn't add the subtopic. Try again.",
+  "courses.addParentFailed": "Couldn't add the topic. Try again.",
   "common.save": "Save",
   "common.edit": "Edit",
 
