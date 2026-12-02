@@ -471,6 +471,11 @@ export interface TopicActions {
   /** Delete a personal topic. Never offered for course topics. */
   onDelete: (topic: LearningMapTopic) => void;
   /**
+   * Remove a course topic (with its subtopics) from this student's map only.
+   * The syllabus and other students don't change; it can be restored.
+   */
+  onHide: (topic: LearningMapTopic) => void;
+  /**
    * Move a topic one place earlier (-1) or later (+1) among its siblings,
    * on this student's map only. The syllabus order doesn't change.
    */
@@ -485,8 +490,9 @@ export interface SiblingPlace {
 
 /**
  * Teacher-only marks and actions on a topic: an "אישי" badge on personal
- * topics, a "custom name" badge (original name on hover), rename, and
- * delete for personal topics. Rendered only when `actions` is passed, which
+ * topics, a "custom name" badge (original name on hover), rename, move,
+ * delete for personal topics and "remove from this student's map" for
+ * course topics. Rendered only when `actions` is passed, which
  * LearningMapView does for the teacher role only.
  */
 function TopicMarks({
@@ -562,11 +568,20 @@ function TopicMarks({
           </button>
         </>
       )}
-      {tp.is_personal && (
+      {tp.is_personal ? (
         <button
           onClick={stop(() => actions.onDelete(tp))}
           title={t("personalTopics.delete")}
           aria-label={t("personalTopics.delete")}
+          className="text-gray-300 hover:text-red-600 transition-colors p-0.5 cursor-pointer"
+        >
+          <Trash2 size={11} />
+        </button>
+      ) : (
+        <button
+          onClick={stop(() => actions.onHide(tp))}
+          title={t("hiddenTopics.hide")}
+          aria-label={t("hiddenTopics.hide")}
           className="text-gray-300 hover:text-red-600 transition-colors p-0.5 cursor-pointer"
         >
           <Trash2 size={11} />
