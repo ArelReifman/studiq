@@ -77,7 +77,7 @@ async function insertLesson(
   sid: string,
   cid: string,
   tid: string,
-  opts: { status?: "active" | "completed" } = {}
+  opts: { status?: "active" | "completed"; generated_at?: Date } = {}
 ) {
   const id = randomUUID();
   await testDb.insert(lessonSessions).values({
@@ -88,7 +88,7 @@ async function insertLesson(
     course_id: cid,
     topic_id: tid,
     status: opts.status ?? "active",
-    generated_at: T0,
+    generated_at: opts.generated_at ?? T0,
   });
   return id;
 }
@@ -354,5 +354,38 @@ describe("learning map — parent rollup", () => {
     expect(node.stats.tasks_completed).toBe(1);
     expect(node.stats.tasks_failed).toBe(1);
     expect(node.stats.pct).toBe(50);
+  });
+
+  it("9. a lesson on a subtopic gives the parent an 'open lesson' target", async () => {
+    const { sid, cid } = await freshCourse();
+    const parent = randomUUID();
+    const child = randomUUID();
+    await seedTopic(cid, parent);
+    await seedTopic(cid, child, parent);
+    const lesson = await insertLesson(sid, cid, child);
+
+    const map = await getMap(sid, cid);
+    expect(findById(map, child).latest_lesson_id).toBe(lesson);
+    const p = findById(map, parent);
+    expect(p.latest_lesson_id).toBe(lesson);
+    expect(p.stats.lessons_total).toBe(1);
+  });
+
+  it("10. the parent opens the newest lesson across itself and its subtopics", async () => {
+    const { sid, cid } = await freshCourse();
+    const parent = randomUUID();
+    const a = randomUUID();
+    const b = randomUUID();
+    await seedTopic(cid, parent);
+    await seedTopic(cid, a, parent, { order_index: 0 });
+    await seedTopic(cid, b, parent, { order_index: 1 });
+    const t = (min: number) => new Date(T0.getTime() + min * 60_000);
+    await insertLesson(sid, cid, parent, { generated_at: t(0) });
+    const newest = await insertLesson(sid, cid, a, { generated_at: t(20) });
+    const onB = await insertLesson(sid, cid, b, { generated_at: t(10) });
+
+    const map = await getMap(sid, cid);
+    expect(findById(map, parent).latest_lesson_id).toBe(newest);
+    expect(findById(map, b).latest_lesson_id).toBe(onB); // subtopics keep their own
   });
 });
