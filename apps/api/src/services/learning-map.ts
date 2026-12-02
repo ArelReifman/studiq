@@ -326,14 +326,16 @@ export async function getLearningMap(
   const hasAnyActivity =
     lessons.length > 0 ||
     allMapTopics.some((t) => t.stats.lessons_total > 0 || t.stats.tasks_total > 0);
+  // Brand-new student (no activity in this course): open only the first root
+  // (+ its first child) so they know where to start. What the teacher set for
+  // THIS student wins over that: a per-student lock/unlock override, or a
+  // personal topic made for them. Those keep the value computed above.
   if (!hasAnyActivity && roots.length > 0) {
-    for (const t of allMapTopics) {
-      t.locked = true;
-    }
     const firstRoot = roots[0]!;
-    firstRoot.locked = false;
-    if (firstRoot.children.length > 0) {
-      firstRoot.children[0]!.locked = false;
+    const autoOpen = new Set([firstRoot.id, firstRoot.children[0]?.id]);
+    for (const t of allMapTopics) {
+      if (lockOverrides.has(t.id) || rowById.get(t.id)!.student_id) continue;
+      t.locked = !autoOpen.has(t.id);
     }
   }
 

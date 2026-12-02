@@ -265,6 +265,68 @@ describe("learning map — per-student topic lock override", () => {
 
     expect(findById(await getMap(sid, cid), topic).locked).toBe(false);
   });
+
+  describe("brand-new student: what the teacher set for them wins over Option B", () => {
+    /** Three locked course topics (first, second, third) and two enrolled
+     *  students with no activity. */
+    async function seedNewStudents() {
+      const cid = randomUUID();
+      const a = randomUUID();
+      const b = randomUUID();
+      const [first, second, third] = [randomUUID(), randomUUID(), randomUUID()];
+      await seedCourse(cid);
+      for (const sid of [a, b]) {
+        await seedStudent(sid, cid);
+        await enroll(sid, cid);
+      }
+      await seedTopic(cid, first, { is_locked: true, order_index: 0 });
+      await seedTopic(cid, second, { is_locked: true, order_index: 1 });
+      await seedTopic(cid, third, { is_locked: true, order_index: 2 });
+      return { cid, a, b, first, second, third };
+    }
+
+    it("unlocking a later topic opens it at once; the rest follow Option B", async () => {
+      const { cid, a, first, second, third } = await seedNewStudents();
+      expect((await putTopicLock(a, { topic_id: third, is_locked: false })).status).toBe(200);
+
+      const map = await getMap(a, cid);
+      expect(findById(map, third).locked).toBe(false);
+      expect(findById(map, first).locked).toBe(false); // Option B still opens the first
+      expect(findById(map, second).locked).toBe(true);
+    });
+
+    it("locking the first topic keeps it locked", async () => {
+      const { cid, a, first } = await seedNewStudents();
+      expect((await putTopicLock(a, { topic_id: first, is_locked: true })).status).toBe(200);
+
+      expect(findById(await getMap(a, cid), first).locked).toBe(true);
+    });
+
+    it("another new student in the same course is unaffected", async () => {
+      const { cid, a, b, first, second, third } = await seedNewStudents();
+      await putTopicLock(a, { topic_id: first, is_locked: true });
+      await putTopicLock(a, { topic_id: third, is_locked: false });
+
+      const mapB = await getMap(b, cid);
+      expect(findById(mapB, first).locked).toBe(false);
+      expect(findById(mapB, second).locked).toBe(true);
+      expect(findById(mapB, third).locked).toBe(true);
+    });
+
+    it("a personal topic made for a new student is open, and only on their map", async () => {
+      const { cid, a, b } = await seedNewStudents();
+      const res = await studentRoutes.request(`/${a}/topics`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ course_id: cid, name: "Just for A" }),
+      });
+      expect(res.status).toBe(201);
+      const personalId = ((await res.json()) as { id: string }).id;
+
+      expect(findById(await getMap(a, cid), personalId).locked).toBe(false);
+      expect(findById(await getMap(b, cid), personalId)).toBeNull();
+    });
+  });
 });
 
 describe("PUT /students/:id/topic-lock — authorization", () => {
