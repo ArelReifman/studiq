@@ -430,6 +430,7 @@
   "courses.topicDescPlaceholder": "Optional note / sub-topics",
   "courses.moveUp": "Move up",
   "courses.moveDown": "Move down",
+  "courses.addChildFailed": "Couldn't add the subtopic. Try again.",
   "common.save": "Save",
   "common.edit": "Edit",
 

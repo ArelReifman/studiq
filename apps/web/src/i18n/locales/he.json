@@ -430,6 +430,7 @@
   "courses.topicDescPlaceholder": "הערה / תת-נושאים (אופציונלי)",
   "courses.moveUp": "הזז למעלה",
   "courses.moveDown": "הזז למטה",
+  "courses.addChildFailed": "הוספת תת-הנושא נכשלה. נסה שוב.",
   "common.save": "שמירה",
   "common.edit": "עריכה",
 
