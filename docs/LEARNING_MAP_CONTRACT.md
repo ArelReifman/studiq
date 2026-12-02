@@ -220,6 +220,10 @@ variant `["learning-map", "self"]` and the teacher variant
   lessons are retained as history.
 - **`latest_lesson_id`** always points to the newest lesson for that
   topic + student (ordered by `generated_at desc`), regardless of status.
+  For a topic with subtopics it is the newest lesson in the topic **or any
+  of its subtopics** (rolled up like `stats`), so a lesson made on a
+  subtopic turns the parent card into "open lesson". Each subtopic keeps its
+  own.
 - **Clicking "create" when one already exists** should not happen — the UI
   already switches to "open lesson" once `latest_lesson_id` is present
   (the single-action contract, §7).
@@ -233,7 +237,9 @@ variant `["learning-map", "self"]` and the teacher variant
 ## 7. UI rules
 
 Exactly **one primary action per topic**, rendered on the active topic card.
-Never show two buttons that both create lessons.
+Never show two buttons that both create lessons. Each subtopic row in the
+active card has its own small action by the same rule: "open lesson" when it
+has one, otherwise "create lesson" on that subtopic (teacher only).
 
 | Button | Shown when | Action |
 |--------|-----------|--------|

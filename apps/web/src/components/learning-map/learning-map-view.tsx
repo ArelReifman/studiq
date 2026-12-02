@@ -419,6 +419,8 @@ export function LearningMapView({
                       place={{ index: i, count: active.children.length }}
                       role={role}
                       actions={actions}
+                      onCreateLesson={onCreateLesson}
+                      onOpenLesson={onOpenLesson}
                     />
                   ))}
                 </div>
@@ -943,14 +945,21 @@ function SubtopicRow({
   role,
   actions,
   place,
+  onCreateLesson,
+  onOpenLesson,
 }: {
   topic: LearningMapTopic;
   role: "teacher" | "student";
   actions?: TopicActions;
   place: SiblingPlace;
+  onCreateLesson?: (topicId: string) => void;
+  onOpenLesson?: (lessonId: string) => void;
 }) {
   const t = useT();
   const status = tp.stats.status;
+  // Same rule as the topic card: open the subtopic's newest lesson, or (for
+  // the teacher) create the first one right on this subtopic.
+  const hasLesson = tp.stats.lessons_total > 0 && !!tp.latest_lesson_id;
   return (
     <div className="flex items-center h-10 px-4 gap-3 border-b border-gray-100 last:border-b-0 hover:bg-white transition-colors">
       <span
@@ -996,6 +1005,21 @@ function SubtopicRow({
       >
         {statusLabel(t, status, role)}
       </span>
+      {hasLesson && onOpenLesson ? (
+        <button
+          onClick={() => onOpenLesson(tp.latest_lesson_id!)}
+          className="flex-shrink-0 h-6 px-2 rounded-md bg-brand-50 hover:bg-brand-100 text-brand-700 text-[11px] font-semibold transition-colors"
+        >
+          {t("map.openLesson")}
+        </button>
+      ) : role === "teacher" && onCreateLesson ? (
+        <button
+          onClick={() => onCreateLesson(tp.id)}
+          className="flex-shrink-0 h-6 px-2 rounded-md border border-gray-200 hover:border-brand-300 hover:bg-brand-50 text-gray-600 hover:text-brand-700 text-[11px] font-semibold transition-colors"
+        >
+          {t("map.createLesson")}
+        </button>
+      ) : null}
     </div>
   );
 }

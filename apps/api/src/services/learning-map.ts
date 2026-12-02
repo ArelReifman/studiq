@@ -374,10 +374,21 @@ export async function getLearningMap(
     }
   }
 
+  // `lessons` is newest first, so a lower index is a newer lesson.
+  const lessonRank = new Map(lessons.map((l, i) => [l.id, i]));
   const rollupStats = (node: LearningMapTopic) => {
     if (node.children.length === 0) return;
     for (const child of node.children) rollupStats(child);
     for (const child of node.children) {
+      // A topic's "open lesson" opens the newest lesson in it OR in any of
+      // its subtopics; a lesson made on a subtopic counts for the parent.
+      const c = child.latest_lesson_id;
+      if (
+        c &&
+        (!node.latest_lesson_id ||
+          lessonRank.get(c)! < lessonRank.get(node.latest_lesson_id)!)
+      )
+        node.latest_lesson_id = c;
       node.stats.lessons_total += child.stats.lessons_total;
       node.stats.lessons_completed += child.stats.lessons_completed;
       node.stats.tasks_total += child.stats.tasks_total;
