@@ -15,6 +15,7 @@ import {
 import { api } from "@/lib/api";
 import { LearningMapView } from "@/components/learning-map/learning-map-view";
 import { PersonalTopicDialog } from "@/components/learning-map/personal-topic-dialog";
+import { HideTopicDialog } from "@/components/learning-map/hide-topic-dialog";
 import { LearningMapSkeleton } from "@/components/learning-map/learning-map-skeleton";
 import { LearningMapHero } from "@/components/learning-map/learning-map-hero";
 import { CreateLessonModal } from "@/components/teacher/create-lesson-modal";
@@ -141,6 +142,31 @@ export default function TeacherLearningMapPage() {
       ),
     onSettled: refreshAfterTopicChange,
   });
+  // ── Remove a course topic from this student's map only ────────────────
+  // The syllabus and other students keep it. Kept lessons come back on
+  // restore; deleted ones also change the student's stats, hence ["students"].
+  const [hideDialog, setHideDialog] = useState<LearningMapTopic | null>(null);
+  const hideTopic = useMutation({
+    meta: { notify: { studentId: id } },
+    mutationFn: (v: { topicId: string; deleteLessons: boolean }) =>
+      api.put(`/students/${id}/hidden-topics`, {
+        course_id: effectiveCourseId,
+        topic_id: v.topicId,
+        delete_lessons: v.deleteLessons,
+      }),
+    onSuccess: () => {
+      refreshAfterTopicChange();
+      qc.invalidateQueries({ queryKey: ["students"] });
+      setHideDialog(null);
+    },
+  });
+  const restoreTopic = useMutation({
+    meta: { notify: { studentId: id } },
+    mutationFn: (topicId: string) =>
+      api.delete(`/students/${id}/hidden-topics/${topicId}`),
+    onSettled: refreshAfterTopicChange,
+  });
+
   const handleMove = (topic: LearningMapTopic, dir: -1 | 1) => {
     if (!map || moveTopic.isPending) return;
     const siblings = topic.parent_topic_id
@@ -232,6 +258,31 @@ export default function TeacherLearningMapPage() {
         </div>
       )}
 
+      {map?.hidden_topics && map.hidden_topics.length > 0 && (
+        <div className="mb-3 flex items-center gap-2 flex-wrap bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
+          <span className="text-xs font-medium text-gray-600">
+            {t("hiddenTopics.listLabel", { count: map.hidden_topics.length })}
+          </span>
+          {map.hidden_topics.map((h) => (
+            <span
+              key={h.id}
+              className="inline-flex items-center gap-1.5 text-xs bg-white border border-gray-200 rounded-full ps-2.5 pe-1 py-0.5"
+            >
+              <span className="text-gray-700">{h.name}</span>
+              <button
+                onClick={() => restoreTopic.mutate(h.id)}
+                disabled={restoreTopic.isPending}
+                title={t("hiddenTopics.restoreHint")}
+                className="inline-flex items-center gap-1 text-brand-700 hover:bg-brand-50 rounded-full px-1.5 py-0.5 disabled:opacity-50"
+              >
+                <RotateCcw size={11} />
+                {t("hiddenTopics.restore")}
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
       {courses.length > 1 && (
         <div className="flex justify-end mb-4">
           <select
@@ -287,6 +338,10 @@ export default function TeacherLearningMapPage() {
                 )
                   deleteTopic.mutate(topic.id);
               },
+              onHide: (topic) => {
+                hideTopic.reset();
+                setHideDialog(topic);
+              },
             }}
           />
         </div>
@@ -311,6 +366,19 @@ export default function TeacherLearningMapPage() {
               : undefined
           }
           onClose={() => setTopicDialog(null)}
+        />
+      )}
+
+      {hideDialog && (
+        <HideTopicDialog
+          topic={hideDialog}
+          studentName={student?.full_name ?? null}
+          pending={hideTopic.isPending}
+          error={hideTopic.isError}
+          onConfirm={(deleteLessons) =>
+            hideTopic.mutate({ topicId: hideDialog.id, deleteLessons })
+          }
+          onClose={() => setHideDialog(null)}
         />
       )}
 

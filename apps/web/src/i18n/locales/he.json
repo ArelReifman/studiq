@@ -710,5 +710,21 @@
   "topicOrder.moveEarlier": "הזזה אחורה, רק לתלמיד הזה",
   "topicOrder.moveLater": "הזזה קדימה, רק לתלמיד הזה",
   "topicOrder.reset": "חזרה לסדר של הקורס",
-  "topicOrder.resetHint": "מבטל את הסדר האישי של התלמיד הזה בקורס הזה. הסילבוס לא משתנה."
+  "topicOrder.resetHint": "מבטל את הסדר האישי של התלמיד הזה בקורס הזה. הסילבוס לא משתנה.",
+
+  "hiddenTopics.hide": "הסרה מהמפה של התלמיד הזה",
+  "hiddenTopics.title": "להסיר את \"{name}\"?",
+  "hiddenTopics.onlyFor": "הנושא ותתי-הנושאים שלו יוסרו רק מהמפה של {name}. הסילבוס ושאר התלמידים לא משתנים, ואפשר להחזיר אותו.",
+  "hiddenTopics.onlyForStudent": "הנושא ותתי-הנושאים שלו יוסרו רק מהמפה של התלמיד הזה. הסילבוס ושאר התלמידים לא משתנים, ואפשר להחזיר אותו.",
+  "hiddenTopics.noLessons": "אין בנושא הזה שיעורים.",
+  "hiddenTopics.lessonsQuestion": "יש בנושא {count} שיעורים. מה לעשות איתם?",
+  "hiddenTopics.keepLessons": "לשמור את השיעורים (יחזרו אם תחזיר את הנושא)",
+  "hiddenTopics.deleteLessons": "למחוק גם את {count} השיעורים",
+  "hiddenTopics.deleteWarning": "השיעורים, המשימות וההתקדמות שלהם יימחקו לתמיד. אי אפשר לבטל.",
+  "hiddenTopics.submit": "הסרה",
+  "hiddenTopics.submitDelete": "הסרה ומחיקת השיעורים",
+  "hiddenTopics.error": "ההסרה נכשלה. נסה שוב.",
+  "hiddenTopics.listLabel": "הוסרו מהמפה ({count}):",
+  "hiddenTopics.restore": "החזרה",
+  "hiddenTopics.restoreHint": "מחזיר את הנושא למפה של התלמיד הזה"
 }

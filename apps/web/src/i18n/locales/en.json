@@ -710,5 +710,21 @@
   "topicOrder.moveEarlier": "Move earlier, for this student only",
   "topicOrder.moveLater": "Move later, for this student only",
   "topicOrder.reset": "Back to course order",
-  "topicOrder.resetHint": "Removes this student's custom order in this course. The syllabus doesn't change."
+  "topicOrder.resetHint": "Removes this student's custom order in this course. The syllabus doesn't change.",
+
+  "hiddenTopics.hide": "Remove from this student's map",
+  "hiddenTopics.title": "Remove \"{name}\"?",
+  "hiddenTopics.onlyFor": "The topic and its subtopics are removed from {name}'s map only. The syllabus and other students don't change, and you can restore it.",
+  "hiddenTopics.onlyForStudent": "The topic and its subtopics are removed from this student's map only. The syllabus and other students don't change, and you can restore it.",
+  "hiddenTopics.noLessons": "This topic has no lessons.",
+  "hiddenTopics.lessonsQuestion": "This topic has {count} lessons. What should happen to them?",
+  "hiddenTopics.keepLessons": "Keep the lessons (they come back if you restore the topic)",
+  "hiddenTopics.deleteLessons": "Also delete the {count} lessons",
+  "hiddenTopics.deleteWarning": "The lessons, their tasks and progress are deleted for good. This can't be undone.",
+  "hiddenTopics.submit": "Remove",
+  "hiddenTopics.submitDelete": "Remove and delete lessons",
+  "hiddenTopics.error": "Couldn't remove it. Try again.",
+  "hiddenTopics.listLabel": "Removed from the map ({count}):",
+  "hiddenTopics.restore": "Restore",
+  "hiddenTopics.restoreHint": "Puts the topic back on this student's map"
 }
