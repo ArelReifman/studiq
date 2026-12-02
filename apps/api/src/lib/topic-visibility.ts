@@ -11,10 +11,11 @@
  * Every read of a course's topics must use one of these helpers. A query on
  * course_topics filtered only by course_id would leak personal topics.
  */
-import { and, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
+import { and, eq, exists, inArray, isNull, notExists, or, sql, type SQL } from "drizzle-orm";
 import { db } from "../db/client.js";
 import {
   courseTopics,
+  studentHiddenTopics,
   studentTopicNames,
   studentTopicOrder,
 } from "../db/schema.js";
@@ -22,14 +23,45 @@ import {
 /**
  * WHERE fragment for the topics a viewer may see.
  *   studentId = null → course topics only (the syllabus).
- *   studentId = S    → course topics + S's own personal topics.
+ *   studentId = S    → course topics + S's own personal topics, minus the
+ *                      topics the teacher removed from S's map (migration
+ *                      036) and their subtopics.
+ *
+ * Must be used on a query FROM course_topics (unaliased): the hidden-topic
+ * check is correlated on course_topics.id / parent_topic_id.
  */
 export function topicsVisibleTo(studentId: string | null): SQL {
   if (!studentId) return isNull(courseTopics.student_id);
-  return or(
-    isNull(courseTopics.student_id),
-    eq(courseTopics.student_id, studentId)
-  )!;
+  return and(ownedOrShared(studentId), notExists(hiddenRowFor(studentId)))!;
+}
+
+/**
+ * WHERE fragment for the topics the teacher removed from this student's map:
+ * ones S would otherwise see, hidden directly or through their parent. The
+ * exact complement of topicsVisibleTo(S) within S's own/shared topics.
+ */
+export function topicsHiddenFrom(studentId: string): SQL {
+  return and(ownedOrShared(studentId), exists(hiddenRowFor(studentId)))!;
+}
+
+function ownedOrShared(studentId: string): SQL {
+  return or(isNull(courseTopics.student_id), eq(courseTopics.student_id, studentId))!;
+}
+
+/** Correlated subquery: a student_hidden_topics row of S for this topic or its parent. */
+function hiddenRowFor(studentId: string) {
+  return db
+    .select({ one: sql`1` })
+    .from(studentHiddenTopics)
+    .where(
+      and(
+        eq(studentHiddenTopics.student_id, studentId),
+        or(
+          eq(studentHiddenTopics.topic_id, courseTopics.id),
+          eq(studentHiddenTopics.topic_id, courseTopics.parent_topic_id)
+        )
+      )
+    );
 }
 
 /**

@@ -10,7 +10,6 @@ import {
   students,
   studentCourses,
   difficultyReports,
-  teacherAiFeedback,
   courses,
 } from "../db/schema.js";
 import { findVisibleTopic } from "../lib/topic-visibility.js";
@@ -19,9 +18,9 @@ import { generateLesson } from "../services/ai/generate-lesson.js";
 import { resolveTopic } from "../services/ai/resolve-topic.js";
 import { updateStudentProfile } from "../services/ai/update-profile.js";
 import { updateTeacherStyleIfDue } from "../services/ai/update-teacher-style.js";
-import { createAdminSupabase } from "../lib/supabase.js";
 import { lessonsQuerySchema, uuidParamSchema } from "../lib/validators.js";
 import { logActivity } from "../lib/activity-log.js";
+import { deleteLessons } from "../services/delete-lessons.js";
 
 export const lessonRoutes = new Hono()
   .use(authMiddleware)
@@ -510,75 +509,9 @@ export const lessonRoutes = new Hono()
     const teacherId = c.get("userId");
     const lessonId = c.req.valid("param").id;
 
-    // Verify ownership and read material path before delete
-    const [lesson] = await db
-      .select({
-        id: lessonSessions.id,
-        material_name: lessonSessions.material_name,
-      })
-      .from(lessonSessions)
-      .where(
-        and(
-          eq(lessonSessions.id, lessonId),
-          eq(lessonSessions.teacher_id, teacherId)
-        )
-      )
-      .limit(1);
-
-    if (!lesson) return c.json({ error: "Lesson not found" }, 404);
-
-    // Remove storage object if any (best-effort, doesn't block deletion)
-    if (lesson.material_name) {
-      try {
-        const supabase = createAdminSupabase();
-        const ext = (lesson.material_name.split(".").pop() || "bin").toLowerCase();
-        await supabase.storage
-          .from("uploads")
-          .remove([`lessons/${teacherId}/${lessonId}.${ext}`]);
-      } catch (err) {
-        console.warn("[lessons] failed to remove storage object:", err);
-      }
-    }
-
-    // difficulty_reports.source_id is a polymorphic reference to either a
-    // homework_item or todo_item — there's no FK so the FK cascade can't
-    // touch them. Wipe them explicitly before the cascade removes the
-    // items they were pointing at, otherwise the teacher keeps seeing
-    // stale "recent struggles" entries for a lesson that no longer exists.
-    const [hwOfLesson, tdOfLesson] = await Promise.all([
-      db
-        .select({ id: homeworkItems.id })
-        .from(homeworkItems)
-        .where(eq(homeworkItems.lesson_id, lessonId)),
-      db
-        .select({ id: todoItems.id })
-        .from(todoItems)
-        .where(eq(todoItems.lesson_id, lessonId)),
-    ]);
-    const sourceIds = [
-      ...hwOfLesson.map((h) => h.id),
-      ...tdOfLesson.map((t) => t.id),
-    ];
-    if (sourceIds.length > 0) {
-      await db
-        .delete(difficultyReports)
-        .where(inArray(difficultyReports.source_id, sourceIds));
-    }
-
-    // teacher_ai_feedback.source_lesson_id references this lesson with a FK
-    // that has no ON DELETE rule (defaults to NO ACTION / RESTRICT), so a
-    // straight delete would be blocked whenever AI feedback points here.
-    // Null the reference instead of deleting — preserves the teacher's
-    // feedback history (which still trains the AI) while unblocking deletion.
-    await db
-      .update(teacherAiFeedback)
-      .set({ source_lesson_id: null })
-      .where(eq(teacherAiFeedback.source_lesson_id, lessonId));
-
-    // DB cascade will clean up homework_items and todo_items via FK ON DELETE CASCADE
-    await db
-      .delete(lessonSessions)
-      .where(eq(lessonSessions.id, lessonId));
+    // Only the owning teacher's lesson is deleted; anything else is a 404.
+    const deleted = await deleteLessons(teacherId, [lessonId]);
+    if (deleted.length === 0) return c.json({ error: "Lesson not found" }, 404);
 
     return c.json({ message: "Lesson deleted" });
   })

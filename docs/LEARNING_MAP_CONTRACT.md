@@ -22,6 +22,7 @@ progress; it only renders what the API returns.
 | **Personal topic** | `course_topics` with `student_id` set | A topic that exists on ONE student's map only — see §1a | `topic_id`, `student_id` |
 | **Topic order override** | `student_topic_order` | Per-(student, topic) position among siblings — see §1a | `student_id`, `topic_id` |
 | **Topic name override** | `student_topic_names` | Per-(student, course topic) display name — see §1a | `student_id`, `topic_id` |
+| **Hidden topic** | `student_hidden_topics` | A course topic removed from one student's map, with its subtopics — see §1a | `student_id`, `topic_id` |
 | **Topic lock override** | `student_topic_locks` | Per-(student, topic) override of `course_topics.is_locked` — see §6a | `student_id`, `topic_id` |
 | **Lesson session** | `lesson_sessions` | Learning content tied to a topic; `status ∈ active | completed | archived`; carries `topic_id`, `course_id` | `lesson_id` |
 | **Task** (homework / todo) | `homework_items`, `todo_items` | Unit of progress; `status ∈ pending | completed | failed`; belongs to a `lesson_id` | `lesson_id` |
@@ -70,6 +71,19 @@ topic for one student, without changing the syllabus.
   view of the map only. The student's response has neither.
 - **Deletion.** Deleting a personal topic deletes its personal subtopics and
   its resources. Its lessons stay, with `topic_id = NULL`.
+- **Removing a course topic for one student** (`student_hidden_topics`,
+  migration 036). `PUT /students/:id/hidden-topics` `{ course_id, topic_id,
+  delete_lessons? }` removes a course topic and its subtopics (personal ones
+  under it too) from that student's map only; the syllabus and other students
+  are untouched. `topicsVisibleTo(S)` leaves them out, so the map, lesson
+  creation, the AI topic pick, resources, locks, names and order all stop
+  seeing them for S. Lessons, resources and progress are kept unless
+  `delete_lessons` is set, which hard-deletes S's lessons on the topic and its
+  subtopics. `DELETE /students/:id/hidden-topics/:topicId` restores it. A
+  personal topic is deleted, never hidden (400). A removed prerequisite
+  doesn't lock anything. The teacher's view of the map lists the removed
+  topics in `hidden_topics` (a subtopic removed with its parent isn't listed
+  separately); the student's response never has it.
 
 ---
 
