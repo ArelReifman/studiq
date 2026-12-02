@@ -4,6 +4,7 @@ import {
   MutationCache,
   QueryClient,
   QueryClientProvider,
+  useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -14,6 +15,7 @@ import { useAuthStore } from "@/store/auth";
 function TokenRefreshWatcher() {
   const setAuth = useAuthStore((s) => s.setAuth);
   const user = useAuthStore((s) => s.user);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -25,12 +27,15 @@ function TokenRefreshWatcher() {
         }
         if (event === "SIGNED_OUT") {
           useAuthStore.getState().clearAuth();
+          // Drop the signed-out user's data. A still-mounted page may refetch
+          // without a token; that 401 sends it to /login (see api.ts).
+          queryClient.clear();
         }
       }
     );
 
     return () => subscription.unsubscribe();
-  }, [setAuth, user]);
+  }, [setAuth, user, queryClient]);
 
   return null;
 }

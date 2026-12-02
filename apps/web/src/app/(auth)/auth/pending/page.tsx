@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Clock, LogOut, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
+import { logout } from "@/lib/logout";
 import { useAuthStore } from "@/store/auth";
 import { useT } from "@/i18n";
 import { LanguageToggle } from "@/components/ui/language-toggle";
@@ -11,7 +13,8 @@ import { Logo } from "@/components/brand/logo";
 
 export default function PendingApprovalPage() {
   const router = useRouter();
-  const { user, clearAuth, setAuth, token } = useAuthStore();
+  const qc = useQueryClient();
+  const { user, setAuth, token } = useAuthStore();
   const t = useT();
   const [checking, setChecking] = useState(false);
 
@@ -39,9 +42,7 @@ export default function PendingApprovalPage() {
         router.push(user.role === "teacher" ? "/teacher/dashboard" : "/student/map");
       } else if (me.status === "rejected") {
         // Rejected — sign them out cleanly.
-        await api.post("/auth/logout", {}).catch(() => {});
-        clearAuth();
-        router.push("/login?rejected=1");
+        await logout(qc, "/login?rejected=1");
       }
     } catch {
       // Silently swallow — middleware will redirect on real auth failure.
@@ -50,10 +51,8 @@ export default function PendingApprovalPage() {
     }
   }
 
-  function logout() {
-    api.post("/auth/logout", {}).catch(() => {});
-    clearAuth();
-    router.push("/login");
+  function handleLogout() {
+    void logout(qc);
   }
 
   return (
@@ -93,7 +92,7 @@ export default function PendingApprovalPage() {
       </button>
 
       <button
-        onClick={logout}
+        onClick={handleLogout}
         className="w-full h-10 rounded-lg text-sm text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
       >
         <LogOut size={14} />

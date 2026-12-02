@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, Suspense } from "react";
 import { useAuthStore } from "@/store/auth";
-import { api } from "@/lib/api";
+import { logout } from "@/lib/logout";
 import { useT } from "@/i18n";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 import { cn } from "@/lib/utils";
@@ -19,8 +20,8 @@ export default function StudentLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const { user, clearAuth } = useAuthStore();
+  const qc = useQueryClient();
+  const { user } = useAuthStore();
   const t = useT();
   useRealtimeSync();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -38,10 +39,8 @@ export default function StudentLayout({
     { href: "/student/profile", label: t("profile.navLabel"), icon: UserCog },
   ];
 
-  function logout() {
-    api.post("/auth/logout", {}).catch(() => {});
-    clearAuth();
-    router.push("/login");
+  function handleLogout() {
+    void logout(qc);
   }
 
   const sidebarContent = (
@@ -87,7 +86,7 @@ export default function StudentLayout({
       <div className="px-3 py-4 border-t border-gray-100 space-y-1">
         <LanguageToggle className="w-full justify-center" />
         <button
-          onClick={logout}
+          onClick={handleLogout}
           className="flex items-center gap-3 px-3 py-2 w-full text-sm text-gray-500 hover:text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
         >
           <LogOut size={16} />
