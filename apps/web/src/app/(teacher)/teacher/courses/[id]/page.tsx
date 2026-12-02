@@ -204,6 +204,10 @@ export default function CourseDetailPage() {
         qc.invalidateQueries({ queryKey: ["learning-map"] });
         // Direct api call, not a useMutation — signal the course explicitly.
         notifyChange({ courseId });
+      })
+      .catch(() => {
+        // Keep the typed name in the field so the teacher can retry.
+        alert(t("courses.addChildFailed"));
       });
   }
 

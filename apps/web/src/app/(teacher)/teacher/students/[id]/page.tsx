@@ -259,16 +259,18 @@ export default function StudentDetailPage() {
     meta: { notify: { studentId: id } },
     mutationFn: (lessonId: string) => api.delete(`/lessons/${lessonId}`),
     onMutate: async (lessonId) => {
-      const queryKey = ["lessons", { student_id: id }];
-      await qc.cancelQueries({ queryKey });
-      const prev = qc.getQueryData<LessonSession[]>(queryKey);
-      qc.setQueryData<LessonSession[]>(queryKey, (old = []) =>
-        old.filter((l) => l.id !== lessonId)
+      // The list is cached per course view (["lessons", { student_id, course_id }]).
+      // Partial key match hides the lesson in every view of this student.
+      const filters = { queryKey: ["lessons", { student_id: id }] };
+      await qc.cancelQueries(filters);
+      const prev = qc.getQueriesData<LessonSession[]>(filters);
+      qc.setQueriesData<LessonSession[]>(filters, (old) =>
+        old?.filter((l) => l.id !== lessonId)
       );
       return { prev };
     },
     onError: (err, _vars, ctx) => {
-      qc.setQueryData(["lessons", { student_id: id }], ctx?.prev);
+      for (const [key, data] of ctx?.prev ?? []) qc.setQueryData(key, data);
       alert(err instanceof Error ? err.message : t("studentDetail.deleteFailed"));
     },
     onSettled: () => {
