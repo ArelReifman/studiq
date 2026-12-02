@@ -120,10 +120,13 @@ locked         = baseLocked || explicitLocked
 - `explicitLocked` (unmet prerequisite) **always takes precedence over an
   unlock** — even a student-specific override that says "unlocked" cannot open
   a topic whose prerequisites this student hasn't mastered yet.
-- The brand-new-student "Option B" auto-unlock (§8 case 3) is applied *after*
-  this calculation and can still force-unlock the first topic regardless of
-  `course_topics.is_locked` / `student_topic_locks` — it only fires when the
-  student has zero activity in the course.
+- The brand-new-student "Option B" rule (§8 case 3) is applied *after* this
+  calculation and only when the student has zero activity in the course. It
+  opens the first root (+ its first child) and locks every other topic,
+  regardless of `course_topics.is_locked`. It skips any topic the teacher set
+  for this student: one with a `student_topic_locks` row, or a personal topic.
+  Those keep the value computed above, so a teacher's lock or unlock for a new
+  student takes effect at once.
 
 > **Single source of truth:** the merge logic above lives in `asMapTopic()` in
 > `apps/api/src/routes/learning-map.ts`. The frontend only ever reads the
@@ -244,7 +247,7 @@ Post-action expectations:
 |---|------|--------------------|
 | 1 | Lesson without `topic_id` | counted globally, not per topic; does not set `latest_lesson_id` |
 | 2 | Lesson without `course_id` | invisible to the map — **must be prevented at creation** |
-| 3 | Brand-new student (zero activity) | Option B: lock everything, unlock only the first root topic (+ first child); per-request, never written to DB |
+| 3 | Brand-new student (zero activity) | Option B: lock everything, unlock only the first root topic (+ first child); per-request, never written to DB. Topics with a per-student lock override, and personal topics, are skipped and keep their own value |
 | 4 | Delete the only lesson in a topic | `lessons_total → 0`, `pct → 0`, `latest_lesson_id → null`, button → "צור שיעור" |
 | 5 | Multiple lessons in a topic | `latest_lesson_id` = newest; "פתח שיעור" opens it |
 | 6 | Manual lock + unmet prerequisite | `locked = (override.is_locked ?? course_topics.is_locked) OR prerequisite_not_mastered` — either source locks; an unlock override cannot beat an unmet prerequisite |
