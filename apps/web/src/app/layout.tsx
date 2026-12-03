@@ -75,7 +75,7 @@ export default async function RootLayout({
       dir={dir}
       className={`${plex.variable} ${frankRuhl.variable} ${jakarta.variable}`}
     >
-      <body className="bg-gray-50 text-gray-900 antialiased font-sans">
+      <body className="bg-canvas font-sans text-ink antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>

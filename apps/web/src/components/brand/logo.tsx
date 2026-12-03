@@ -36,7 +36,7 @@ export function Logo({
       <LogoMark width={size} height={size} />
       {withWordmark && (
         <span
-          className="font-brand font-extrabold tracking-tight text-gray-900"
+          className="font-brand font-extrabold tracking-tight text-ink"
           style={{ fontSize: Math.round(size * 0.6) }}
         >
           {wordmark}
