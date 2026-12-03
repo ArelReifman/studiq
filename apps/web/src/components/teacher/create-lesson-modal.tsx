@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { X, Plus, Trash2, Upload, FileText } from "lucide-react";
+import { X, Plus, Trash2, Upload, FileText, ChevronDown } from "lucide-react";
 import { api } from "@/lib/api";
 import { notifyChange } from "@/lib/change-signal";
 import { Button } from "@/components/ui/button";
@@ -248,36 +248,42 @@ export function CreateLessonModal({
   const isValid = title.trim().length > 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px] motion-safe:animate-[fade-in_120ms_ease-out]">
+      <div className="w-full rounded-tile bg-white shadow-lift max-h-[90vh] max-w-2xl overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <h2 className="text-lg font-semibold">{t("createLesson.title")}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+        <div className="flex items-center justify-between gap-3 px-6 pb-2 pt-5">
+          <h2 className="text-xl font-semibold text-ink">{t("createLesson.title")}</h2>
+          <button onClick={onClose} className="-me-2 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-fill hover:text-ink">
             <X size={20} />
           </button>
         </div>
 
-        <div className="px-6 py-5 space-y-5">
+        <div className="space-y-5 px-6 py-4 max-sm:px-5">
           {/* Course + topic (optional) */}
           {courses.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
                   {t("createLesson.course")} {t("common.optional")}
                 </label>
-                <select
-                  value={courseId}
-                  onChange={(e) => setCourseId(e.target.value)}
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-                >
-                  <option value="">—</option>
-                  {courses.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    value={courseId}
+                    onChange={(e) => setCourseId(e.target.value)}
+                    className="min-h-11 w-full appearance-none rounded-field border-0 bg-fill pe-11 ps-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  >
+                    <option value="">—</option>
+                    {courses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    size={16}
+                    className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-ink-3"
+                  />
+                </div>
               </div>
               <div>
                 {/* "Next sub-topic" quick-pick — when the modal is on a
@@ -295,13 +301,13 @@ export function CreateLessonModal({
                   if (!next) return null;
                   return (
                     <div className="flex items-center justify-between mb-1">
-                      <label className="block text-sm font-medium text-gray-700">
+                      <label className="block text-[13px] font-semibold text-ink-2">
                         {t("createLesson.topic")}
                       </label>
                       <button
                         type="button"
                         onClick={() => setTopicId(next.id)}
-                        className="text-xs text-brand-600 hover:text-brand-700 hover:underline"
+                        className="inline-flex min-h-9 items-center rounded-full px-2 text-[13px] font-semibold text-brand-700 hover:bg-brand-50"
                         title={next.name}
                       >
                         ← {t("createLesson.jumpToNext")}: {next.name.length > 20 ? next.name.slice(0, 20) + "…" : next.name}
@@ -322,58 +328,64 @@ export function CreateLessonModal({
                   const hasNext = idx >= 0 && siblings[idx + 1];
                   if (hasNext) return null;
                   return (
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
                       {t("createLesson.topic")}
                     </label>
                   );
                 })()}
-                <select
-                  value={topicId}
-                  onChange={(e) => setTopicId(e.target.value)}
-                  disabled={!courseId || !courseDetail}
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:bg-gray-50 disabled:text-gray-400"
-                >
-                  <option value="">—</option>
-                  {/* Render parents and their sub-topics in groups so the
-                      teacher can see which sub-topic belongs to which
-                      parent and pick the leaf (sub-topic) directly — that
-                      matches how lessons should be tied: to the leaf, not
-                      the umbrella. Parents without children stay pickable. */}
-                  {(() => {
-                    const topics = courseDetail?.topics ?? [];
-                    const parents = topics
-                      .filter((tp) => !tp.parent_topic_id);
-                    return parents.map((parent) => {
-                      const children = topics
-                        .filter((tp) => tp.parent_topic_id === parent.id);
-                      if (children.length === 0) {
-                        return (
-                          <option key={parent.id} value={parent.id}>
-                            {parent.name}
-                            {parent.is_shared ? " ★" : ""}
-                          </option>
-                        );
-                      }
-                      return (
-                        <optgroup key={parent.id} label={parent.name}>
-                          {children.map((child) => (
-                            <option key={child.id} value={child.id}>
-                              {child.name}
-                              {child.is_shared ? " ★" : ""}
+                <div className="relative">
+                  <select
+                    value={topicId}
+                    onChange={(e) => setTopicId(e.target.value)}
+                    disabled={!courseId || !courseDetail}
+                    className="min-h-11 w-full appearance-none rounded-field border-0 bg-fill pe-11 ps-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:text-ink-3 disabled:opacity-60"
+                  >
+                    <option value="">—</option>
+                    {/* Render parents and their sub-topics in groups so the
+                        teacher can see which sub-topic belongs to which
+                        parent and pick the leaf (sub-topic) directly — that
+                        matches how lessons should be tied: to the leaf, not
+                        the umbrella. Parents without children stay pickable. */}
+                    {(() => {
+                      const topics = courseDetail?.topics ?? [];
+                      const parents = topics
+                        .filter((tp) => !tp.parent_topic_id);
+                      return parents.map((parent) => {
+                        const children = topics
+                          .filter((tp) => tp.parent_topic_id === parent.id);
+                        if (children.length === 0) {
+                          return (
+                            <option key={parent.id} value={parent.id}>
+                              {parent.name}
+                              {parent.is_shared ? " ★" : ""}
                             </option>
-                          ))}
-                        </optgroup>
-                      );
-                    });
-                  })()}
-                </select>
+                          );
+                        }
+                        return (
+                          <optgroup key={parent.id} label={parent.name}>
+                            {children.map((child) => (
+                              <option key={child.id} value={child.id}>
+                                {child.name}
+                                {child.is_shared ? " ★" : ""}
+                              </option>
+                            ))}
+                          </optgroup>
+                        );
+                      });
+                    })()}
+                  </select>
+                  <ChevronDown
+                    size={16}
+                    className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-ink-3"
+                  />
+                </div>
               </div>
             </div>
           )}
 
           {/* Lesson title */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("createLesson.lessonTitle")} *
             </label>
             <input
@@ -384,10 +396,10 @@ export function CreateLessonModal({
                 setTitleAutoFilled(false);
               }}
               placeholder={t("createLesson.titlePlaceholder")}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-11"
             />
             {titleAutoFilled && topicId && (
-              <p className="text-xs text-gray-400 mt-1">
+              <p className="mt-1.5 text-[13px] text-ink-3">
                 {t("createLesson.titleAutoHint")}
               </p>
             )}
@@ -395,16 +407,16 @@ export function CreateLessonModal({
 
           {/* Material upload */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("createLesson.material")} {t("common.optional")}
             </label>
             {file ? (
-              <div className="flex items-center gap-2 bg-gray-50 rounded-lg px-3 py-2">
-                <FileText size={16} className="text-brand-500 flex-shrink-0" />
-                <span className="text-sm text-gray-700 truncate flex-1">{file.name}</span>
+              <div className="flex min-h-12 items-center gap-2 rounded-tile-sm bg-fill py-1 pe-1 ps-3">
+                <FileText size={16} className="flex-shrink-0 text-brand-600" />
+                <span className="min-w-0 flex-1 truncate text-base text-ink">{file.name}</span>
                 <button
                   onClick={() => setFile(null)}
-                  className="text-gray-400 hover:text-red-500"
+                  className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-red-50 hover:text-status-red-ink"
                 >
                   <X size={14} />
                 </button>
@@ -421,7 +433,7 @@ export function CreateLessonModal({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex items-center gap-2 text-sm text-gray-500 hover:text-brand-500 border border-dashed border-gray-300 rounded-lg px-4 py-3 w-full justify-center transition-colors"
+                  className="flex min-h-12 w-full items-center justify-center gap-2 rounded-tile-sm border-[1.5px] border-dashed border-hair-strong px-4 text-[15px] font-medium text-ink-2 transition-colors hover:border-brand-400 hover:bg-brand-50/50 hover:text-brand-700"
                 >
                   <Upload size={16} />
                   {t("createLesson.uploadMaterial")}
@@ -433,13 +445,13 @@ export function CreateLessonModal({
           {/* Tasks (single unified list) */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-sm font-medium text-gray-700">
+              <label className="text-[13px] font-semibold text-ink-2">
                 {t("createLesson.tasks")}
               </label>
               <button
                 type="button"
                 onClick={addTask}
-                className="flex items-center gap-1 text-xs text-brand-600 hover:text-brand-700"
+                className="inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-[13px] font-semibold text-brand-700 hover:bg-brand-50"
               >
                 <Plus size={14} /> {t("createLesson.addItem")}
               </button>
@@ -453,20 +465,20 @@ export function CreateLessonModal({
                       value={td.title}
                       onChange={(e) => updateTask(i, "title", e.target.value)}
                       placeholder={t("createLesson.taskTitlePlaceholder", { n: i + 1 })}
-                      className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-11"
                     />
                     <input
                       type="text"
                       value={td.description}
                       onChange={(e) => updateTask(i, "description", e.target.value)}
                       placeholder={t("createLesson.taskDescPlaceholder")}
-                      className="w-full border border-gray-100 rounded-lg px-3 py-1.5 text-xs text-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="min-h-10 w-full rounded-field border-0 bg-fill/70 px-4 text-[15px] text-ink-2 placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
                     />
                   </div>
                   {tasks.length > 1 && (
                     <button
                       onClick={() => removeTask(i)}
-                      className="text-gray-300 hover:text-red-400 mt-2"
+                      className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-red-50 hover:text-status-red-ink"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -478,7 +490,7 @@ export function CreateLessonModal({
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-100">
+        <div className="flex flex-wrap items-center justify-end gap-2 px-6 pb-6 pt-2">
           <Button variant="ghost" onClick={onClose}>
             {t("common.cancel")}
           </Button>
@@ -493,7 +505,7 @@ export function CreateLessonModal({
               : t("createLesson.create")}
           </Button>
           {createMutation.isError && (
-            <p className="text-xs text-red-500 self-center">
+            <p className="self-center text-[13px] font-medium text-status-red-ink">
               {createMutation.error.message}
             </p>
           )}
