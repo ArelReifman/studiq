@@ -30,7 +30,7 @@ export function CourseSelector({ compact = false }: { compact?: boolean } = {}) 
           id="student-course-selector-top"
           value={displayCourseId ?? ""}
           onChange={(e) => setSelectedCourseId(e.target.value)}
-          className="h-9 max-w-44 cursor-pointer truncate rounded-full border border-hair bg-white ps-3 pe-8 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
+          className="h-9 max-w-32 cursor-pointer truncate lg:max-w-44 rounded-full border border-hair bg-white ps-3 pe-8 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
         >
           {courses.map((c) => (
             <option key={c.id} value={c.id}>
