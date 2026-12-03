@@ -190,33 +190,33 @@ function TimeSelect({ value, onChange, placeholder, legacySlot, minTime }: TimeS
         type="button"
         onClick={() => setOpen((prev: boolean) => !prev)}
         className={[
-          "w-full flex items-center justify-between border rounded-lg px-3 py-2 text-sm bg-white",
-          "focus:outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-200 transition-colors",
-          value ? "text-gray-800 border-gray-200" : "text-gray-400 border-gray-200",
+          "flex min-h-11 w-full items-center justify-between rounded-field bg-fill px-4 text-base",
+          "transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500",
+          value ? "text-ink" : "text-ink-3",
         ].join(" ")}
       >
         <span>{value || placeholder}</span>
         <ChevronDown
           size={15}
-          className={`text-gray-400 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`text-ink-3 transition-transform duration-150 ease-soft ${open ? "rotate-180" : ""}`}
         />
       </button>
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute z-20 top-full mt-1 w-full bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden">
+        <div className="absolute top-full z-20 mt-1 w-full overflow-hidden rounded-tile-sm bg-white shadow-lift ring-1 ring-hair">
           <div className="max-h-52 overflow-y-auto p-2">
             {/* Legacy out-of-range slot (edit mode for old lessons) */}
             {hasLegacy && legacySlot && (
-              <div className="mb-1.5 pb-1.5 border-b border-amber-100">
+              <div className="mb-1.5 border-b border-amber-100 pb-1.5">
                 <button
                   type="button"
                   onClick={() => { onChange(legacySlot); setOpen(false); }}
                   className={[
-                    "w-full px-3 py-1.5 text-sm rounded-lg text-center transition-colors",
+                    "min-h-11 w-full rounded-xl px-3 text-center text-[15px] font-medium tabular-nums transition-colors",
                     value === legacySlot
-                      ? "bg-brand-600 text-white font-medium"
-                      : "text-amber-700 bg-amber-50 hover:bg-amber-100",
+                      ? "bg-brand-600 text-white"
+                      : "bg-amber-50 text-status-amber-ink hover:bg-amber-100",
                   ].join(" ")}
                 >
                   {legacySlot}
@@ -232,10 +232,10 @@ function TimeSelect({ value, onChange, placeholder, legacySlot, minTime }: TimeS
                   type="button"
                   onClick={() => { onChange(slot); setOpen(false); }}
                   className={[
-                    "px-2 py-1.5 text-sm rounded-lg text-center transition-colors",
+                    "min-h-11 rounded-xl px-2 text-center text-[15px] font-medium tabular-nums transition-colors",
                     value === slot
-                      ? "bg-brand-600 text-white font-medium"
-                      : "text-gray-700 hover:bg-brand-50 hover:text-brand-700",
+                      ? "bg-brand-600 text-white"
+                      : "text-ink hover:bg-brand-50 hover:text-brand-700",
                   ].join(" ")}
                 >
                   {slot}
@@ -539,7 +539,7 @@ export function LessonFormModal({
     >
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/40"
+        className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -551,12 +551,12 @@ export function LessonFormModal({
             internally instead of being clipped.
           - max-w-md keeps the desktop width; on mobile the modal occupies
             full width minus the parent's p-4. */}
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="relative flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-tile bg-white shadow-lift">
         {/* Header */}
-        <div className="flex-shrink-0 flex items-center justify-between px-4 sm:px-6 pt-5 pb-4 border-b border-gray-100">
+        <div className="flex flex-shrink-0 items-center justify-between gap-3 px-5 pb-2 pt-5 sm:px-6">
           <div className="flex items-center gap-2">
             <CalendarCheck size={18} className="text-brand-600" />
-            <h2 className="text-base font-semibold text-gray-800">
+            <h2 className="text-xl font-semibold text-ink">
               {isEdit
                 ? t("teacher.editLessonTitle")
                 : t("teacher.scheduleLessonTitle")}
@@ -565,7 +565,7 @@ export function LessonFormModal({
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors rounded-md p-0.5 hover:bg-gray-100"
+            className="-me-2 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-fill hover:text-ink"
             aria-label={t("common.close")}
           >
             <X size={18} />
@@ -574,37 +574,43 @@ export function LessonFormModal({
 
         {/* Form — scrolls internally on short screens; px-4 on mobile keeps
             inputs from feeling cramped against the modal edges. */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-5 space-y-4">
+        <form onSubmit={handleSubmit} className="flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-5 py-4 sm:px-6">
           {/* Student */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("teacher.student")}
             </label>
 
             {/* Locked: edit mode or create-from-student-page */}
             {isEdit || initialStudentId ? (
-              <div className="border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 bg-gray-50">
+              <div className="flex min-h-11 items-center rounded-field bg-fill px-4 text-base text-ink-2">
                 {fixedStudentName ?? "—"}
               </div>
             ) : (
-              <select
-                required
-                value={studentId}
-                onChange={(e) => {
-                  setStudentId(e.target.value);
-                  // Reset course selection when switching students so the new
-                  // student's courses can be auto-selected or manually chosen.
-                  setCourseId("");
-                }}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-200"
-              >
-                <option value="">{t("teacher.selectStudent")}</option>
-                {students.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.full_name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  required
+                  value={studentId}
+                  onChange={(e) => {
+                    setStudentId(e.target.value);
+                    // Reset course selection when switching students so the new
+                    // student's courses can be auto-selected or manually chosen.
+                    setCourseId("");
+                  }}
+                  className="min-h-11 w-full appearance-none rounded-field border-0 bg-fill pe-11 ps-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
+                >
+                  <option value="">{t("teacher.selectStudent")}</option>
+                  {students.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.full_name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={16}
+                  className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-ink-3"
+                />
+              </div>
             )}
           </div>
 
@@ -615,32 +621,38 @@ export function LessonFormModal({
               Students with no courses skip this field entirely. */}
           {(studentCourses.length >= 2 || originalCourseIsArchived) && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
                 {t("teacher.courseLabel")}
               </label>
               {originalCourseIsArchived && (
-                <p className="mb-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                <p className="mb-2 rounded-tile-sm bg-amber-50 px-4 py-3 text-[15px] text-status-amber-ink">
                   {t("teacher.courseArchivedReselect")}
                 </p>
               )}
-              <select
-                value={courseId}
-                onChange={(e) => setCourseId(e.target.value)}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-200"
-              >
-                <option value="">{t("teacher.coursePlaceholder")}</option>
-                {studentCourses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={courseId}
+                  onChange={(e) => setCourseId(e.target.value)}
+                  className="min-h-11 w-full appearance-none rounded-field border-0 bg-fill pe-11 ps-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
+                >
+                  <option value="">{t("teacher.coursePlaceholder")}</option>
+                  {studentCourses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={16}
+                  className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-ink-3"
+                />
+              </div>
             </div>
           )}
 
           {/* Date */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("teacher.date")}
             </label>
             <input
@@ -679,13 +691,13 @@ export function LessonFormModal({
               // so the field doesn't look smaller before a value is picked.
               // [text-align] keeps the rendered date aligned to the start
               // of the input in both RTL and LTR.
-              className="w-full appearance-none bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm text-start min-h-[42px] focus:outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-200"
+              className="min-h-11 w-full appearance-none rounded-field border-0 bg-fill pe-11 ps-4 text-start text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
 
           {/* Start time */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("teacher.startTime")}
             </label>
             <TimeSelect
@@ -699,7 +711,7 @@ export function LessonFormModal({
 
           {/* Duration — pill toggle */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("teacher.lessonDuration")}
             </label>
             <div className="flex gap-2 flex-wrap">
@@ -710,8 +722,8 @@ export function LessonFormModal({
                   onClick={() => setDuration(d)}
                   className={
                     duration === d
-                      ? "px-3 py-1.5 rounded-lg text-sm font-medium bg-brand-600 text-white border border-brand-600"
-                      : "px-3 py-1.5 rounded-lg text-sm font-medium bg-white text-gray-700 border border-gray-200 hover:border-brand-300 hover:bg-brand-50 transition-colors"
+                      ? "min-h-11 rounded-xl px-4 text-[15px] font-medium bg-brand-600 text-white"
+                      : "min-h-11 rounded-xl px-4 text-[15px] font-medium bg-fill text-ink transition-colors hover:bg-gray-200"
                   }
                 >
                   {t(DURATION_KEYS[d])}
@@ -722,7 +734,7 @@ export function LessonFormModal({
 
           {/* Note */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1.5">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("teacher.addNote")}
             </label>
             <textarea
@@ -730,23 +742,23 @@ export function LessonFormModal({
               onChange={(e) => setNote(e.target.value)}
               maxLength={500}
               rows={2}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-200 resize-none"
+              className="w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none py-3"
             />
           </div>
 
           {/* Error */}
           {formError && (
-            <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            <p className="rounded-tile-sm bg-red-50 px-4 py-3 text-[15px] font-medium text-status-red-ink">
               {formError}
             </p>
           )}
 
           {/* Actions */}
-          <div className="flex justify-end gap-2 pt-1">
+          <div className="flex flex-wrap justify-end gap-2 pt-1">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 hover:bg-gray-50 rounded-lg transition-colors"
+              className="inline-flex min-h-11 items-center justify-center rounded-full px-5 text-base font-medium text-ink-2 transition-colors hover:bg-fill hover:text-ink"
             >
               {t("common.cancel")}
             </button>
