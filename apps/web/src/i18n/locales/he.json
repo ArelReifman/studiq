@@ -605,6 +605,8 @@
   "teacher.tomorrowLessons": "שיעורים מחר",
   "teacher.noTodayLessons": "אין שיעורים מאושרים היום",
   "teacher.noTomorrowLessons": "אין שיעורים מאושרים מחר",
+  "teacher.nextToday": "השיעור הבא היום",
+  "teacher.noMoreToday": "אין עוד שיעורים היום",
   "teacher.scheduleLesson": "קביעת שיעור",
   "teacher.editLesson": "עריכת שיעור",
   "teacher.scheduleLessonTitle": "קביעת שיעור לתלמיד/ה",
