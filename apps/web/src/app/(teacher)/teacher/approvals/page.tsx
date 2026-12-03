@@ -5,7 +5,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, X, Mail, Clock, MessageSquare, CalendarClock, UserPlus, AlertTriangle, BookOpen } from "lucide-react";
 import { api } from "@/lib/api";
 import { useT } from "@/i18n";
-import { Card } from "@/components/ui/card";
+import { Tile } from "@/components/ui/tile";
 import { groupConsecutiveBookings, formatDurationI18n } from "@/lib/booking-grouping";
 
 interface PendingProfile {
@@ -264,97 +264,98 @@ export default function ApprovalsPage() {
   const isLoading = regLoading || bookLoading;
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-baseline justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">{t("approvals.title")}</h1>
+    <div className="space-y-10">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[34px] font-bold leading-tight text-ink motion-safe:animate-rise sm:text-5xl">{t("approvals.title")}</h1>
         {totalPending > 0 && (
-          <span className="inline-flex items-center gap-1 text-sm text-amber-700 bg-amber-50 border border-amber-100 px-3 py-1 rounded-full font-medium">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-[13px] font-semibold tabular-nums text-status-amber-ink">
             <Clock size={14} /> {totalPending}
           </span>
         )}
       </div>
 
       {isLoading && (
-        <div className="text-sm text-gray-400 py-12 text-center">{t("common.loading")}</div>
+        <div className="py-12 text-center text-base text-ink-3">{t("common.loading")}</div>
       )}
 
       {!isLoading && totalPending === 0 && (
-        <Card className="text-center py-12">
-          <div className="w-12 h-12 rounded-full bg-green-50 border border-green-100 flex items-center justify-center mx-auto mb-3">
-            <Check size={20} className="text-green-600" />
+        <Tile className="items-center py-12 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-green-50">
+            <Check size={22} className="text-status-green-ink" />
           </div>
-          <p className="text-sm text-gray-500">{t("approvals.empty")}</p>
-        </Card>
+          <p className="text-base text-ink-2">{t("approvals.empty")}</p>
+        </Tile>
       )}
 
       {/* ─── Lesson booking requests ─── */}
       {pendingGroups.length > 0 && (
-        <section className="space-y-3">
+        <section className="space-y-4">
           <div className="flex items-center gap-2">
-            <CalendarClock size={16} className="text-brand-500" />
-            <h2 className="text-base font-semibold text-gray-800">
+            <CalendarClock size={20} className="text-ink-2" />
+            <h2 className="text-xl font-semibold text-ink">
               {t("approvals.bookingRequests")}
             </h2>
-            <span className="text-xs bg-orange-100 text-orange-600 px-2 py-0.5 rounded-full font-medium">
+            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-50 px-1.5 text-[13px] font-semibold tabular-nums text-status-amber-ink">
               {pendingGroups.length}
             </span>
           </div>
 
+          <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-6">
           {pendingGroups.map((g) => {
             const busy = actionState[g.key];
             return (
-              <Card key={g.key}>
+              <Tile key={g.key}>
                 <div className="flex items-start justify-between gap-4 mb-3">
                   <div className="min-w-0">
-                    <div className="font-semibold text-gray-900 truncate mb-1">
+                    <div className="mb-2 truncate text-lg font-semibold text-ink">
                       {g.student_name}
                     </div>
                     {/* Date — pure Hebrew, RTL */}
-                    <div className="flex items-baseline gap-1.5 text-sm text-gray-600">
-                      <span className="text-xs text-gray-400 shrink-0">
+                    <div className="flex items-baseline gap-1.5 text-[15px] text-ink">
+                      <span className="shrink-0 text-[13px] text-ink-3">
                         {t("approvals.labelDate")}:
                       </span>
                       <span dir="rtl">{formatBookingDate(g.date)}</span>
                     </div>
                     {/* Time range — LTR so 17:30–19:00 renders correctly */}
-                    <div className="flex items-baseline gap-1.5 text-sm text-gray-600 mt-0.5">
-                      <span className="text-xs text-gray-400 shrink-0">
+                    <div className="mt-1 flex items-baseline gap-1.5 text-[15px] text-ink">
+                      <span className="shrink-0 text-[13px] text-ink-3">
                         {t("approvals.labelTime")}:
                       </span>
-                      <span dir="ltr" className="font-mono">
+                      <span dir="ltr" className="font-medium tabular-nums">
                         {g.start_time}–{g.end_time}
                       </span>
                     </div>
                     {/* Duration */}
-                    <div className="flex items-baseline gap-1.5 text-sm text-gray-600 mt-0.5">
-                      <span className="text-xs text-gray-400 shrink-0">
+                    <div className="mt-1 flex items-baseline gap-1.5 text-[15px] text-ink">
+                      <span className="shrink-0 text-[13px] text-ink-3">
                         {t("approvals.labelDuration")}:
                       </span>
-                      <span className="text-xs font-medium text-brand-700">
+                      <span className="font-medium text-ink">
                         {formatDurationI18n(g.hours, t)}
                       </span>
                     </div>
                     {/* Course — shown only when the booking has a course name */}
                     {g.course_name && (
-                      <div className="flex items-baseline gap-1.5 text-sm text-gray-600 mt-0.5">
-                        <span className="text-xs text-gray-400 shrink-0">
+                      <div className="mt-1 flex items-baseline gap-1.5 text-[15px] text-ink">
+                        <span className="shrink-0 text-[13px] text-ink-3">
                           {t("teacher.courseLabel")}:
                         </span>
-                        <span className="text-xs font-medium text-brand-700">
+                        <span className="font-medium text-ink">
                           {g.course_name}
                         </span>
                       </div>
                     )}
                   </div>
-                  <span className="text-[11px] text-gray-400 whitespace-nowrap">
+                  <span className="whitespace-nowrap text-[13px] tabular-nums text-ink-3">
                     {new Date(g.bookings[0]!.created_at).toLocaleDateString()}
                   </span>
                 </div>
 
                 {g.student_note && (
-                  <div className="mb-3 bg-gray-50 border border-gray-100 rounded-lg p-3 text-xs text-gray-700">
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">
-                      <MessageSquare size={10} /> {t("approvals.studentNote")}
+                  <div className="mb-3 rounded-tile-sm bg-fill p-4 text-base text-ink">
+                    <div className="mb-1 flex items-center gap-1.5 text-[13px] font-semibold text-ink-3">
+                      <MessageSquare size={13} /> {t("approvals.studentNote")}
                     </div>
                     {g.student_note}
                   </div>
@@ -367,10 +368,10 @@ export default function ApprovalsPage() {
                   onChange={(e) =>
                     setRejectNotes((p) => ({ ...p, [g.key]: e.target.value }))
                   }
-                  className="w-full text-sm border border-gray-200 rounded-md px-3 py-1.5 mb-3 focus:outline-none focus:ring-1 focus:ring-brand-300"
+                  className="mb-3 min-h-11 w-full rounded-field border-0 bg-fill px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
                 />
 
-                <div className="flex gap-2">
+                <div className="mt-auto flex gap-2">
                   <button
                     onClick={() =>
                       respondBookingGroup.mutate({
@@ -382,9 +383,9 @@ export default function ApprovalsPage() {
                       })
                     }
                     disabled={!!busy}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-lg bg-green-600 text-white text-sm font-semibold hover:bg-green-700 disabled:opacity-60 transition-colors"
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-4 text-base sm:px-6 font-medium transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] disabled:opacity-60 motion-reduce:transform-none sm:flex-none text-brand-700"
                   >
-                    <Check size={15} />
+                    <Check size={16} />
                     {busy === "approve" ? t("approvals.approving") : t("approvals.approve")}
                   </button>
                   <button
@@ -398,83 +399,85 @@ export default function ApprovalsPage() {
                       })
                     }
                     disabled={!!busy}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-lg bg-white border border-gray-200 text-gray-600 text-sm font-semibold hover:bg-red-50 hover:text-red-700 hover:border-red-200 disabled:opacity-60 transition-colors"
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-4 text-base sm:px-6 font-medium transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] disabled:opacity-60 motion-reduce:transform-none sm:flex-none text-ink"
                   >
-                    <X size={15} />
+                    <X size={16} />
                     {busy === "reject" ? t("approvals.rejecting") : t("approvals.reject")}
                   </button>
                 </div>
-              </Card>
+              </Tile>
             );
           })}
+          </div>
         </section>
       )}
 
       {/* ─── Cancellation requests ─── */}
       {cancelGroups.length > 0 && (
-        <section className="space-y-3">
+        <section className="space-y-4">
           <div className="flex items-center gap-2">
-            <AlertTriangle size={16} className="text-red-500" />
-            <h2 className="text-base font-semibold text-gray-800">
+            <AlertTriangle size={20} className="text-ink-2" />
+            <h2 className="text-xl font-semibold text-ink">
               {t("approvals.cancellationRequests")}
             </h2>
-            <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-medium">
+            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-red-50 px-1.5 text-[13px] font-semibold tabular-nums text-status-red-ink">
               {cancelGroups.length}
             </span>
           </div>
 
+          <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-6">
           {cancelGroups.map((g) => {
             const busy = actionState[g.key];
             return (
-              <Card key={g.key}>
+              <Tile key={g.key}>
                 <div className="flex items-start justify-between gap-4 mb-3">
                   <div className="min-w-0">
-                    <div className="font-semibold text-gray-900 truncate mb-1">
+                    <div className="mb-2 truncate text-lg font-semibold text-ink">
                       {g.student_name}
                     </div>
                     {/* Date — pure Hebrew, RTL */}
-                    <div className="flex items-baseline gap-1.5 text-sm text-gray-600">
-                      <span className="text-xs text-gray-400 shrink-0">
+                    <div className="flex items-baseline gap-1.5 text-[15px] text-ink">
+                      <span className="shrink-0 text-[13px] text-ink-3">
                         {t("approvals.labelDate")}:
                       </span>
                       <span dir="rtl">{formatBookingDate(g.date)}</span>
                     </div>
                     {/* Time range — LTR so 17:30–19:00 renders correctly */}
-                    <div className="flex items-baseline gap-1.5 text-sm text-gray-600 mt-0.5">
-                      <span className="text-xs text-gray-400 shrink-0">
+                    <div className="mt-1 flex items-baseline gap-1.5 text-[15px] text-ink">
+                      <span className="shrink-0 text-[13px] text-ink-3">
                         {t("approvals.labelTime")}:
                       </span>
-                      <span dir="ltr" className="font-mono">
+                      <span dir="ltr" className="font-medium tabular-nums">
                         {g.start_time}–{g.end_time}
                       </span>
                     </div>
                     {/* Duration */}
-                    <div className="flex items-baseline gap-1.5 text-sm text-gray-600 mt-0.5">
-                      <span className="text-xs text-gray-400 shrink-0">
+                    <div className="mt-1 flex items-baseline gap-1.5 text-[15px] text-ink">
+                      <span className="shrink-0 text-[13px] text-ink-3">
                         {t("approvals.labelDuration")}:
                       </span>
-                      <span className="text-xs font-medium text-brand-700">
+                      <span className="font-medium text-ink">
                         {formatDurationI18n(g.hours, t)}
                       </span>
                     </div>
                     {/* Course — shown only when the booking has a course name */}
                     {g.course_name && (
-                      <div className="flex items-baseline gap-1.5 text-sm text-gray-600 mt-0.5">
-                        <span className="text-xs text-gray-400 shrink-0">
+                      <div className="mt-1 flex items-baseline gap-1.5 text-[15px] text-ink">
+                        <span className="shrink-0 text-[13px] text-ink-3">
                           {t("teacher.courseLabel")}:
                         </span>
-                        <span className="text-xs font-medium text-brand-700">
+                        <span className="font-medium text-ink">
                           {g.course_name}
                         </span>
                       </div>
                     )}
-                    <p className="text-xs text-red-600 mt-1.5">
+                    <p className="mt-2 inline-flex rounded-full bg-red-50 px-2.5 py-0.5 text-[13px] font-medium text-status-red-ink">
                       {t("approvals.studentRequestedCancel")}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex gap-2">
+                <div className="mt-auto flex gap-2">
                   <button
                     onClick={() =>
                       respondBookingGroup.mutate({
@@ -485,9 +488,9 @@ export default function ApprovalsPage() {
                       })
                     }
                     disabled={!!busy}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-lg bg-red-600 text-white text-sm font-semibold hover:bg-red-700 disabled:opacity-60 transition-colors"
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-4 text-base sm:px-6 font-medium transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] disabled:opacity-60 motion-reduce:transform-none sm:flex-none text-status-red-ink"
                   >
-                    <Check size={15} />
+                    <Check size={16} />
                     {busy === "approve"
                       ? t("approvals.approving")
                       : t("approvals.confirmCancel")}
@@ -502,52 +505,54 @@ export default function ApprovalsPage() {
                       })
                     }
                     disabled={!!busy}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-lg bg-white border border-gray-200 text-gray-600 text-sm font-semibold hover:bg-gray-50 disabled:opacity-60 transition-colors"
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-4 text-base sm:px-6 font-medium transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] disabled:opacity-60 motion-reduce:transform-none sm:flex-none text-ink"
                   >
-                    <X size={15} />
+                    <X size={16} />
                     {busy === "reject"
                       ? t("approvals.rejecting")
                       : t("approvals.keepLesson")}
                   </button>
                 </div>
-              </Card>
+              </Tile>
             );
           })}
+          </div>
         </section>
       )}
 
       {/* ─── Registration requests ─── */}
       {pendingRegs.length > 0 && (
-        <section className="space-y-3">
+        <section className="space-y-4">
           <div className="flex items-center gap-2">
-            <UserPlus size={16} className="text-brand-500" />
-            <h2 className="text-base font-semibold text-gray-800">
+            <UserPlus size={20} className="text-ink-2" />
+            <h2 className="text-xl font-semibold text-ink">
               {t("approvals.registrationRequests")}
             </h2>
-            <span className="text-xs bg-orange-100 text-orange-600 px-2 py-0.5 rounded-full font-medium">
+            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-50 px-1.5 text-[13px] font-semibold tabular-nums text-status-amber-ink">
               {pendingRegs.length}
             </span>
           </div>
 
+          <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-6">
           {pendingRegs.map((u) => {
             const busy = actionState[u.id];
             return (
-              <Card key={u.id}>
+              <Tile key={u.id}>
                 <div className="flex items-start justify-between gap-4 mb-3">
                   <div className="min-w-0">
-                    <div className="font-semibold text-gray-900 truncate">{u.full_name}</div>
-                    <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-0.5">
-                      <Mail size={12} /> {u.email}
+                    <div className="truncate text-lg font-semibold text-ink">{u.full_name}</div>
+                    <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-ink-3">
+                      <Mail size={13} className="flex-shrink-0" /> <span dir="ltr" className="truncate">{u.email}</span>
                     </div>
                   </div>
-                  <span className="text-[11px] text-gray-400 whitespace-nowrap">
+                  <span className="whitespace-nowrap text-[13px] tabular-nums text-ink-3">
                     {new Date(u.created_at).toLocaleDateString()}
                   </span>
                 </div>
 
                 {u.signup_course_name && (
-                  <div className="mb-3 inline-flex items-center gap-1.5 bg-brand-50 border border-brand-100 rounded-lg px-3 py-1.5 text-xs text-brand-800">
-                    <BookOpen size={11} className="text-brand-600" />
+                  <div className="mb-3 inline-flex items-center gap-1.5 self-start rounded-full bg-brand-50 px-3 py-1 text-[13px] text-brand-700">
+                    <BookOpen size={13} />
                     <span className="font-medium">
                       {t("approvals.signupCourseLabel")}:
                     </span>
@@ -556,38 +561,38 @@ export default function ApprovalsPage() {
                 )}
 
                 {u.signup_note && (
-                  <div className="mb-3 bg-gray-50 border border-gray-100 rounded-lg p-3 text-xs text-gray-700">
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1">
-                      <MessageSquare size={10} /> {t("approvals.signupNoteLabel")}
+                  <div className="mb-3 rounded-tile-sm bg-fill p-4 text-base text-ink">
+                    <div className="mb-1 flex items-center gap-1.5 text-[13px] font-semibold text-ink-3">
+                      <MessageSquare size={13} /> {t("approvals.signupNoteLabel")}
                     </div>
                     {u.signup_note}
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+                <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <input
                     type="text"
                     placeholder={t("approvals.gradeLevel")}
                     value={rowInputs[u.id]?.grade_level ?? ""}
                     onChange={(e) => setInput(u.id, "grade_level", e.target.value)}
-                    className="text-sm border border-gray-200 rounded-md px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-brand-300"
+                    className="min-h-11 w-full rounded-field border-0 bg-fill px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                   <input
                     type="text"
                     placeholder={t("approvals.notes")}
                     value={rowInputs[u.id]?.notes ?? ""}
                     onChange={(e) => setInput(u.id, "notes", e.target.value)}
-                    className="text-sm border border-gray-200 rounded-md px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-brand-300"
+                    className="min-h-11 w-full rounded-field border-0 bg-fill px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
 
-                <div className="flex gap-2">
+                <div className="mt-auto flex gap-2">
                   <button
                     onClick={() => approveReg.mutate(u.id)}
                     disabled={!!busy}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-lg bg-green-600 text-white text-sm font-semibold hover:bg-green-700 disabled:opacity-60 transition-colors"
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-4 text-base sm:px-6 font-medium transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] disabled:opacity-60 motion-reduce:transform-none sm:flex-none text-brand-700"
                   >
-                    <Check size={15} />
+                    <Check size={16} />
                     {busy === "approve" ? t("approvals.approving") : t("approvals.approve")}
                   </button>
                   <button
@@ -595,15 +600,16 @@ export default function ApprovalsPage() {
                       if (confirm(t("approvals.confirmReject"))) rejectReg.mutate(u.id);
                     }}
                     disabled={!!busy}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-lg bg-white border border-gray-200 text-gray-600 text-sm font-semibold hover:bg-red-50 hover:text-red-700 hover:border-red-200 disabled:opacity-60 transition-colors"
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-4 text-base sm:px-6 font-medium transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] disabled:opacity-60 motion-reduce:transform-none sm:flex-none text-ink"
                   >
-                    <X size={15} />
+                    <X size={16} />
                     {busy === "reject" ? t("approvals.rejecting") : t("approvals.reject")}
                   </button>
                 </div>
-              </Card>
+              </Tile>
             );
           })}
+          </div>
         </section>
       )}
     </div>

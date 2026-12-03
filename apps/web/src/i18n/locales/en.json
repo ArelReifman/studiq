@@ -605,6 +605,8 @@
   "teacher.tomorrowLessons": "Tomorrow",
   "teacher.noTodayLessons": "No approved lessons today",
   "teacher.noTomorrowLessons": "No approved lessons tomorrow",
+  "teacher.nextToday": "Next lesson today",
+  "teacher.noMoreToday": "No more lessons today",
   "teacher.scheduleLesson": "Schedule Lesson",
   "teacher.editLesson": "Edit Lesson",
   "teacher.scheduleLessonTitle": "Schedule a Lesson",
