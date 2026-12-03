@@ -185,6 +185,7 @@
   "reports.suggestedDifficulty": "Suggested difficulty",
   "reports.improve": "To improve",
   "reports.maintain": "To maintain",
+  "reports.noRecommendations": "No recommendations for this period yet. They will appear here as topics on your learning map are updated.",
   "reports.difficulty.easier": "Easier",
   "reports.difficulty.same": "Same",
   "reports.difficulty.harder": "Harder",

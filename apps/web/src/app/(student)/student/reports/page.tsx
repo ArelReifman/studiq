@@ -53,7 +53,15 @@ export default function StudentReportsPage() {
                 )}
               </div>
 
-              {report.student_recommendations && (
+              {/* A report with no topics to improve or maintain gets one quiet
+                  line instead of an empty card. */}
+              {!report.student_recommendations ||
+              report.student_recommendations.improve.length +
+                report.student_recommendations.maintain.length === 0 ? (
+                <p dir="rtl" lang="he" className="text-base text-ink-2">
+                  {t("reports.noRecommendations")}
+                </p>
+              ) : (
                 <div dir="rtl" lang="he" className="grid gap-3 text-base text-ink sm:grid-cols-2">
                   {report.student_recommendations.improve.length > 0 && (
                     <div className="rounded-tile-sm bg-amber-50 p-4">
