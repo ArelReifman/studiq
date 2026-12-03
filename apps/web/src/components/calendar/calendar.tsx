@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Clock } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT, useLocaleStore } from "@/i18n";
 
@@ -222,30 +222,31 @@ export function TimeSlotGrid({
 
   return (
     <div>
-      <div className="text-center mb-4">
-        <h3 className="font-semibold text-gray-800">{formatted}</h3>
-        <p className="text-sm text-gray-500 mt-0.5">{t("booking.pickTime")}</p>
+      <div className="mb-4 text-center">
+        <h3 className="text-lg font-semibold tabular-nums text-ink">{formatted}</h3>
+        <p className="mt-0.5 text-[13px] text-ink-3">{t("booking.pickTime")}</p>
       </div>
 
       {slots.length === 0 ? (
-        <p className="text-center text-sm text-gray-400 py-6">
+        <p className="py-6 text-center text-base text-ink-3">
           {emptyLabel ?? t("booking.noSlotsForDate")}
         </p>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
           {slots.map((slot) => (
-            <div key={slot.id} className="relative">
+            <div
+              key={slot.id}
+              className={cn(
+                "flex min-h-11 items-center overflow-hidden rounded-xl transition-colors duration-150 ease-soft",
+                selectedSlotIds?.has(slot.id) ? "bg-brand-600 text-white" : "bg-fill text-ink"
+              )}
+            >
               <button
                 type="button"
                 onClick={() => onSelectSlot(slot)}
-                className={cn(
-                  "w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium border transition-all",
-                  selectedSlotIds?.has(slot.id)
-                    ? "bg-brand-600 text-white border-brand-600 shadow-md"
-                    : "bg-white text-gray-700 border-gray-200 hover:border-brand-400 hover:bg-brand-50"
-                )}
+                className="flex min-h-11 flex-1 items-center justify-center gap-1.5 px-2 text-[15px] font-semibold tabular-nums"
               >
-                <Clock size={14} />
+                <Clock size={15} className="opacity-60" />
                 {slot.start_time}
               </button>
               {onRemoveSlot && (
@@ -255,10 +256,10 @@ export function TimeSlotGrid({
                     e.stopPropagation();
                     onRemoveSlot(slot);
                   }}
-                  className="absolute -top-1.5 -end-1.5 w-5 h-5 rounded-full bg-gray-100 text-gray-300 hover:bg-red-100 hover:text-red-600 focus:bg-red-100 focus:text-red-600 flex items-center justify-center text-xs font-bold transition-colors"
+                  className="flex h-11 w-10 flex-shrink-0 items-center justify-center text-ink-3 transition-colors hover:bg-red-50 hover:text-status-red-ink focus-visible:bg-red-50 focus-visible:text-status-red-ink"
                   aria-label={t("common.remove")}
                 >
-                  ×
+                  <X size={16} />
                 </button>
               )}
             </div>
