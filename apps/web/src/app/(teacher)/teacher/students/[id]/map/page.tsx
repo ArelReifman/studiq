@@ -7,6 +7,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   CalendarDays,
+  ChevronDown,
   Check,
   X,
   Pencil,
@@ -214,9 +215,9 @@ export default function TeacherLearningMapPage() {
     <div className="flex flex-col flex-1 min-h-0">
       <Link
         href={`/teacher/students/${id}`}
-        className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-4"
+        className="mb-3 inline-flex min-h-11 items-center gap-1.5 self-start text-[15px] font-medium text-brand-700 hover:text-brand-600"
       >
-        <ArrowLeft size={14} className="rtl:rotate-180" /> {t("map.backToStudent")}
+        <ArrowLeft size={16} className="rtl:rotate-180" /> {t("map.backToStudent")}
       </Link>
 
       {/* Inline exam-date editor for THIS student in THIS course. Sits above
@@ -245,37 +246,37 @@ export default function TeacherLearningMapPage() {
       />
 
       {map?.has_custom_order && (
-        <div className="flex justify-end mb-2">
+        <div className="mb-3 flex justify-end">
           <button
             onClick={() => resetOrder.mutate()}
             disabled={resetOrder.isPending}
             title={t("topicOrder.resetHint")}
-            className="inline-flex items-center gap-1.5 text-xs text-gray-600 hover:text-brand-700 bg-white border border-gray-200 hover:border-brand-200 rounded-lg px-3 py-1.5 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-4 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] disabled:opacity-50 motion-reduce:transform-none"
           >
-            <RotateCcw size={12} />
+            <RotateCcw size={15} />
             {t("topicOrder.reset")}
           </button>
         </div>
       )}
 
       {map?.hidden_topics && map.hidden_topics.length > 0 && (
-        <div className="mb-3 flex items-center gap-2 flex-wrap bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
-          <span className="text-xs font-medium text-gray-600">
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-tile-sm bg-white px-4 py-3 shadow-hair">
+          <span className="text-[13px] font-semibold text-ink-2">
             {t("hiddenTopics.listLabel", { count: map.hidden_topics.length })}
           </span>
           {map.hidden_topics.map((h) => (
             <span
               key={h.id}
-              className="inline-flex items-center gap-1.5 text-xs bg-white border border-gray-200 rounded-full ps-2.5 pe-1 py-0.5"
+              className="inline-flex items-center gap-1 rounded-full bg-fill py-0.5 pe-0.5 ps-3 text-[15px]"
             >
-              <span className="text-gray-700">{h.name}</span>
+              <span className="text-ink">{h.name}</span>
               <button
                 onClick={() => restoreTopic.mutate(h.id)}
                 disabled={restoreTopic.isPending}
                 title={t("hiddenTopics.restoreHint")}
-                className="inline-flex items-center gap-1 text-brand-700 hover:bg-brand-50 rounded-full px-1.5 py-0.5 disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-[15px] font-medium text-brand-700 hover:bg-brand-50 disabled:opacity-50"
               >
-                <RotateCcw size={11} />
+                <RotateCcw size={14} />
                 {t("hiddenTopics.restore")}
               </button>
             </span>
@@ -284,18 +285,24 @@ export default function TeacherLearningMapPage() {
       )}
 
       {courses.length > 1 && (
-        <div className="flex justify-end mb-4">
-          <select
-            value={effectiveCourseId}
-            onChange={(e) => setCourseId(e.target.value)}
-            className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-          >
-            {courses.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+        <div className="mb-4 flex justify-end">
+          <div className="relative">
+            <select
+              value={effectiveCourseId}
+              onChange={(e) => setCourseId(e.target.value)}
+              className="min-h-11 appearance-none rounded-full border-0 bg-white pe-11 ps-5 text-[15px] font-medium text-ink shadow-hair focus:outline-none focus:ring-2 focus:ring-brand-500"
+            >
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              size={16}
+              className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-ink-3"
+            />
+          </div>
         </div>
       )}
 
@@ -306,9 +313,9 @@ export default function TeacherLearningMapPage() {
       )}
 
       {!isLoading && !effectiveCourseId && (
-        <div className="text-gray-400 text-sm py-10 text-center">
+        <div className="py-10 text-center text-base text-ink-3">
           {t("map.teacherNoCourses")}{" "}
-          <Link href="/teacher/courses" className="text-brand-600 underline">
+          <Link href="/teacher/courses" className="font-medium text-brand-700 underline">
             {t("map.createCourse")}
           </Link>
         </div>
@@ -461,9 +468,9 @@ function StudentExamDateEditor({
 
   if (editing) {
     return (
-      <div className="mb-3 flex items-center gap-2 flex-wrap bg-white border border-brand-200 rounded-lg px-3 py-2">
-        <CalendarDays size={14} className="text-brand-600 flex-shrink-0" />
-        <span className="text-xs text-gray-600 whitespace-nowrap">
+      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-tile-sm bg-white px-4 py-3 shadow-hair">
+        <CalendarDays size={17} className="flex-shrink-0 text-brand-600" />
+        <span className="whitespace-nowrap text-[15px] font-medium text-ink-2">
           {studentName
             ? t("studentMap.examFor", { name: studentName })
             : t("studentMap.examLabel")}
@@ -473,29 +480,29 @@ function StudentExamDateEditor({
           type="date"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          className="border border-gray-200 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+          className="min-h-11 rounded-field border-0 bg-fill px-3 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
         <button
           onClick={() => save.mutate(draft || null)}
           disabled={save.isPending}
-          className="inline-flex items-center gap-1 text-xs text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-50 rounded px-2.5 py-1.5"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand-600 px-5 text-[15px] font-medium text-white transition-colors hover:bg-brand-700 disabled:opacity-50"
         >
-          <Check size={12} /> {t("common.save")}
+          <Check size={16} /> {t("common.save")}
         </button>
         {hasOverride && (
           <button
             onClick={() => save.mutate(null)}
             disabled={save.isPending}
-            className="inline-flex items-center gap-1 text-xs text-gray-600 hover:text-red-600 hover:bg-red-50 rounded px-2 py-1.5"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[15px] font-medium text-ink-2 hover:bg-red-50 hover:text-status-red-ink"
             title={t("studentMap.clearOverrideHint")}
           >
-            <X size={12} /> {t("studentMap.clearOverride")}
+            <X size={16} /> {t("studentMap.clearOverride")}
           </button>
         )}
         <button
           onClick={() => setEditing(false)}
           disabled={save.isPending}
-          className="text-xs text-gray-400 hover:text-gray-600 rounded px-2 py-1.5"
+          className="min-h-11 rounded-full px-3 text-[15px] font-medium text-ink-2 hover:bg-fill hover:text-ink"
         >
           {t("common.cancel")}
         </button>
@@ -508,15 +515,15 @@ function StudentExamDateEditor({
   return (
     <button
       onClick={() => setEditing(true)}
-      className={`mb-3 group inline-flex items-center gap-2 text-xs rounded-lg px-3 py-1.5 transition-colors ${
+      className={`group mb-3 inline-flex min-h-11 items-center gap-2 self-start rounded-full px-4 text-[15px] transition-colors duration-150 ease-soft ${
         formatted
           ? hasOverride
-            ? "bg-brand-50 border border-brand-200 text-brand-800 hover:bg-brand-100"
-            : "bg-gray-50 border border-gray-200 text-gray-700 hover:bg-gray-100"
-          : "bg-gray-50 border border-gray-200 text-gray-600 hover:bg-gray-100"
+            ? "bg-brand-50 text-brand-700 hover:bg-brand-100"
+            : "bg-white text-ink shadow-hair hover:bg-fill"
+          : "bg-white text-ink-2 shadow-hair hover:bg-fill"
       }`}
     >
-      <CalendarDays size={13} />
+      <CalendarDays size={16} />
       {formatted ? (
         <>
           <span className="font-medium">
@@ -531,8 +538,8 @@ function StudentExamDateEditor({
         <span>{t("studentMap.setExamDate")}</span>
       )}
       <Pencil
-        size={11}
-        className="opacity-0 group-hover:opacity-100 transition-opacity"
+        size={14}
+        className="opacity-60 transition-opacity group-hover:opacity-100"
       />
     </button>
   );
