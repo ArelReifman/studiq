@@ -9,10 +9,11 @@ import { logout } from "@/lib/logout";
 import { useT } from "@/i18n";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 import { cn } from "@/lib/utils";
-import { BookOpen, BarChart2, CalendarDays, Map, LogOut, Menu, X, UserCog } from "lucide-react";
+import { BookOpen, BarChart2, CalendarDays, Map, LogOut, UserCog } from "lucide-react";
 import { useRealtimeSync } from "@/hooks/use-realtime-sync";
 import { Logo } from "@/components/brand/logo";
 import { CourseSelector } from "@/components/student/course-selector";
+import { AppShell } from "@/components/shell/app-shell";
 
 export default function StudentLayout({
   children,
@@ -31,12 +32,14 @@ export default function StudentLayout({
   }, [pathname]);
 
   // History is rendered inline on the dashboard now — no separate nav entry.
+  // The learning map comes first: it is the student's home (middleware sends
+  // every sign-in there). Only the order changed; links and labels are as before.
   const nav = [
-    { href: "/student/dashboard", label: t("student.myLesson"), icon: BookOpen },
-    { href: "/student/map", label: t("map.title"), icon: Map },
-    { href: "/student/book", label: t("student.bookLesson"), icon: CalendarDays },
+    { href: "/student/map", label: t("map.title"), shortLabel: t("nav.short.map"), icon: Map },
+    { href: "/student/dashboard", label: t("student.myLesson"), shortLabel: t("nav.short.practice"), icon: BookOpen },
+    { href: "/student/book", label: t("student.bookLesson"), shortLabel: t("nav.short.book"), icon: CalendarDays },
     { href: "/student/reports", label: t("student.progress"), icon: BarChart2 },
-    { href: "/student/profile", label: t("profile.navLabel"), icon: UserCog },
+    { href: "/student/profile", label: t("profile.navLabel"), shortLabel: t("nav.short.profile"), icon: UserCog },
   ];
 
   function handleLogout() {
@@ -71,7 +74,7 @@ export default function StudentLayout({
             key={href}
             href={href}
             className={cn(
-              "flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors",
+              "flex min-h-11 items-center gap-3 px-3 py-2 rounded-lg text-[15px] transition-colors",
               pathname === href
                 ? "bg-brand-50 text-brand-700 font-medium"
                 : "text-gray-600 hover:bg-gray-50"
@@ -84,10 +87,10 @@ export default function StudentLayout({
       </nav>
 
       <div className="px-3 py-4 border-t border-gray-100 space-y-1">
-        <LanguageToggle className="w-full justify-center" />
+        <LanguageToggle className="w-full justify-center min-h-11 text-sm" />
         <button
           onClick={handleLogout}
-          className="flex items-center gap-3 px-3 py-2 w-full text-sm text-gray-500 hover:text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
+          className="flex min-h-11 items-center gap-3 px-3 py-2 w-full text-[15px] text-ink-2 hover:text-ink hover:bg-gray-50 rounded-lg transition-colors"
         >
           <LogOut size={16} />
           {t("common.signOut")}
@@ -97,63 +100,50 @@ export default function StudentLayout({
   );
 
   return (
-    <div className="min-h-dvh md:flex">
-      <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 h-14 bg-white border-b border-gray-100">
-        <button
-          onClick={() => setDrawerOpen(true)}
-          className="p-2 -ms-2 rounded-lg hover:bg-gray-100"
-          aria-label={t("nav.openMenu")}
-        >
-          <Menu size={22} />
-        </button>
-        <Link href="/student/map" aria-label="Studiq">
-          <Logo size={24} withWordmark />
-        </Link>
-        <div className="w-9" />
-      </header>
-
-      <aside className="hidden md:flex w-60 bg-white border-e border-gray-100 flex-col">
-        {sidebarContent}
-      </aside>
-
-      {drawerOpen && (
-        <div
-          className="md:hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"
-          onClick={() => setDrawerOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-      <aside
-        className={cn(
-          "md:hidden fixed top-0 bottom-0 z-50 w-64 bg-white border-e border-gray-100 flex flex-col transition-transform duration-200 ease-out",
-          "rtl:right-0 ltr:left-0",
-          drawerOpen ? "translate-x-0" : "rtl:translate-x-full ltr:-translate-x-full"
-        )}
-      >
-        <button
-          onClick={() => setDrawerOpen(false)}
-          className="absolute top-3 end-3 p-2 rounded-lg hover:bg-gray-100"
-          aria-label={t("nav.closeMenu")}
-        >
-          <X size={20} />
-        </button>
-        {sidebarContent}
-      </aside>
-
-      <main className="flex-1 overflow-auto md:flex md:flex-col">
-        {/* Map page gets a wider, taller stage so its grid fills the viewport.
-            Other student pages stay at the default reading width. */}
-        <div
-          className={cn(
-            "mx-auto px-4 sm:px-6 py-6 md:py-8 w-full",
-            pathname.includes("/map")
-              ? "max-w-[100rem] flex-1 flex flex-col min-h-0"
-              : "max-w-4xl"
+    <AppShell
+      homeHref="/student/map"
+      nav={nav}
+      isActive={(href) => pathname === href}
+      bottomHrefs={nav.map((n) => n.href)}
+      topEnd={
+        <>
+          {/* Hidden on the self-practice dashboard, which has its own
+              in-page course tabs. */}
+          {pathname !== "/student/dashboard" && (
+            <Suspense fallback={null}>
+              <CourseSelector compact />
+            </Suspense>
           )}
-        >
-          {children}
-        </div>
-      </main>
-    </div>
+          <LanguageToggle className="h-9" />
+          <button
+            type="button"
+            onClick={handleLogout}
+            title={t("common.signOut")}
+            aria-label={t("common.signOut")}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-black/5 hover:text-ink"
+          >
+            <LogOut size={17} />
+          </button>
+        </>
+      }
+      userInitial={user?.full_name?.trim().charAt(0) ?? ""}
+      userTitle={user?.full_name ?? ""}
+      drawerContent={sidebarContent}
+      drawerOpen={drawerOpen}
+      onOpenDrawer={() => setDrawerOpen(true)}
+      onCloseDrawer={() => setDrawerOpen(false)}
+      openMenuLabel={t("nav.openMenu")}
+      closeMenuLabel={t("nav.closeMenu")}
+      contentClassName={cn(
+        "mx-auto px-4 sm:px-6 py-6 md:py-8 w-full",
+        // Map page gets a wider, taller stage so its grid fills the viewport.
+        // Other student pages stay at the default reading width.
+        pathname.includes("/map")
+          ? "max-w-[100rem] flex-1 flex flex-col min-h-0"
+          : "max-w-4xl"
+      )}
+    >
+      {children}
+    </AppShell>
   );
 }

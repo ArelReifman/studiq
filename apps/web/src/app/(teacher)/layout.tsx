@@ -10,9 +10,10 @@ import { logout } from "@/lib/logout";
 import { useT } from "@/i18n";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, CalendarClock, LogOut, BookOpen, Menu, X, UserCheck, Users, BarChart2 } from "lucide-react";
+import { LayoutDashboard, CalendarClock, LogOut, BookOpen, UserCheck, Users, BarChart2 } from "lucide-react";
 import { useRealtimeSync } from "@/hooks/use-realtime-sync";
 import { Logo } from "@/components/brand/logo";
+import { AppShell } from "@/components/shell/app-shell";
 
 export default function TeacherLayout({
   children,
@@ -114,7 +115,7 @@ export default function TeacherLayout({
             key={href}
             href={href}
             className={cn(
-              "flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors",
+              "flex min-h-11 items-center gap-3 px-3 py-2 rounded-lg text-[15px] transition-colors",
               pathname.startsWith(href)
                 ? "bg-brand-50 text-brand-700 font-medium"
                 : "text-gray-600 hover:bg-gray-50"
@@ -137,10 +138,10 @@ export default function TeacherLayout({
       </nav>
 
       <div className="px-3 py-4 border-t border-gray-100 space-y-1">
-        <LanguageToggle className="w-full justify-center" />
+        <LanguageToggle className="w-full justify-center min-h-11 text-sm" />
         <button
           onClick={handleLogout}
-          className="flex items-center gap-3 px-3 py-2 w-full text-sm text-gray-500 hover:text-gray-700 hover:bg-gray-50 rounded-lg transition-colors"
+          className="flex min-h-11 items-center gap-3 px-3 py-2 w-full text-[15px] text-ink-2 hover:text-ink hover:bg-gray-50 rounded-lg transition-colors"
         >
           <LogOut size={16} />
           {t("common.signOut")}
@@ -149,68 +150,55 @@ export default function TeacherLayout({
     </>
   );
 
+  // Phone tab bar: the four daily destinations; courses and activity sit
+  // behind "more" (the drawer), next to language and sign out.
+  const bottomHrefs = [
+    "/teacher/dashboard",
+    "/teacher/approvals",
+    "/teacher/students",
+    "/teacher/schedule",
+  ];
+
   return (
-    <div className="min-h-dvh md:flex">
-      {/* Mobile top bar */}
-      <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 h-14 bg-white border-b border-gray-100">
-        <button
-          onClick={() => setDrawerOpen(true)}
-          className="p-2 -ms-2 rounded-lg hover:bg-gray-100"
-          aria-label={t("nav.openMenu")}
-        >
-          <Menu size={22} />
-        </button>
-        <Link href="/teacher/dashboard" aria-label="Studiq">
-          <Logo size={24} withWordmark />
-        </Link>
-        <div className="w-9" />
-      </header>
-
-      {/* Desktop sidebar (always visible) */}
-      <aside className="hidden md:flex w-60 bg-white border-e border-gray-100 flex-col">
-        {sidebarContent}
-      </aside>
-
-      {/* Mobile drawer */}
-      {drawerOpen && (
-        <div
-          className="md:hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"
-          onClick={() => setDrawerOpen(false)}
-          aria-hidden="true"
-        />
+    <AppShell
+      homeHref="/teacher/dashboard"
+      nav={nav}
+      isActive={(href) => pathname.startsWith(href)}
+      bottomHrefs={bottomHrefs}
+      moreLabel={t("nav.more")}
+      topEnd={
+        <>
+          <LanguageToggle className="h-9" />
+          <button
+            type="button"
+            onClick={handleLogout}
+            title={t("common.signOut")}
+            aria-label={t("common.signOut")}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-black/5 hover:text-ink"
+          >
+            <LogOut size={17} />
+          </button>
+        </>
+      }
+      userInitial={user?.full_name?.trim().charAt(0) ?? ""}
+      userTitle={user?.full_name ?? ""}
+      drawerContent={sidebarContent}
+      drawerOpen={drawerOpen}
+      onOpenDrawer={() => setDrawerOpen(true)}
+      onCloseDrawer={() => setDrawerOpen(false)}
+      openMenuLabel={t("nav.openMenu")}
+      closeMenuLabel={t("nav.closeMenu")}
+      contentClassName={cn(
+        "mx-auto px-4 sm:px-6 py-6 md:py-8 w-full",
+        // The learning map needs nearly full screen width AND height — its
+        // cards should sit side-by-side and the panel below fill what's
+        // left. Other pages keep the readable 5xl width and natural flow.
+        pathname.includes("/map")
+          ? "max-w-[100rem] flex-1 flex flex-col min-h-0"
+          : "max-w-5xl"
       )}
-      <aside
-        className={cn(
-          "md:hidden fixed top-0 bottom-0 z-50 w-64 bg-white border-e border-gray-100 flex flex-col transition-transform duration-200 ease-out",
-          "rtl:right-0 ltr:left-0",
-          drawerOpen ? "translate-x-0" : "rtl:translate-x-full ltr:-translate-x-full"
-        )}
-      >
-        <button
-          onClick={() => setDrawerOpen(false)}
-          className="absolute top-3 end-3 p-2 rounded-lg hover:bg-gray-100"
-          aria-label={t("nav.closeMenu")}
-        >
-          <X size={20} />
-        </button>
-        {sidebarContent}
-      </aside>
-
-      <main className="flex-1 overflow-auto md:flex md:flex-col">
-        {/* The learning map needs nearly full screen width AND height — its
-            cards should sit side-by-side and the panel below fill what's
-            left. Other pages keep the readable 5xl width and natural flow. */}
-        <div
-          className={cn(
-            "mx-auto px-4 sm:px-6 py-6 md:py-8 w-full",
-            pathname.includes("/map")
-              ? "max-w-[100rem] flex-1 flex flex-col min-h-0"
-              : "max-w-5xl"
-          )}
-        >
-          {children}
-        </div>
-      </main>
-    </div>
+    >
+      {children}
+    </AppShell>
   );
 }

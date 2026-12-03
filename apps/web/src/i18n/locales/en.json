@@ -646,6 +646,11 @@
 
   "nav.openMenu": "Open menu",
   "nav.closeMenu": "Close menu",
+  "nav.more": "More",
+  "nav.short.map": "Map",
+  "nav.short.practice": "Practice",
+  "nav.short.book": "Book",
+  "nav.short.profile": "Profile",
 
   "error.generateReport": "Failed to generate report",
   "error.deleteReport": "Failed to delete report",

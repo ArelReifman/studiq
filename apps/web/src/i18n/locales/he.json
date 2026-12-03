@@ -646,6 +646,11 @@
 
   "nav.openMenu": "פתיחת תפריט",
   "nav.closeMenu": "סגירת תפריט",
+  "nav.more": "עוד",
+  "nav.short.map": "מפה",
+  "nav.short.practice": "תרגול",
+  "nav.short.book": "יומן",
+  "nav.short.profile": "פרופיל",
 
   "error.generateReport": "יצירת הדוח נכשלה",
   "error.deleteReport": "מחיקת הדוח נכשלה",
