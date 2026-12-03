@@ -2,12 +2,14 @@ import { cn } from "@/lib/utils";
 
 type BadgeVariant = "default" | "success" | "danger" | "warning" | "neutral";
 
+// Soft status pills. Words use the darker status inks so they read at
+// 4.5:1 or better; the pale fills carry the hue.
 const variants: Record<BadgeVariant, string> = {
-  default: "bg-brand-100 text-brand-700",
-  success: "bg-green-100 text-green-700",
-  danger: "bg-red-100 text-red-700",
-  warning: "bg-yellow-100 text-yellow-700",
-  neutral: "bg-gray-100 text-gray-600",
+  default: "bg-brand-50 text-brand-700",
+  success: "bg-green-50 text-status-green-ink",
+  danger: "bg-red-50 text-status-red-ink",
+  warning: "bg-amber-50 text-status-amber-ink",
+  neutral: "bg-fill text-ink-2",
 };
 
 export function Badge({
@@ -22,7 +24,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium",
+        "inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold",
         variants[variant],
         className
       )}

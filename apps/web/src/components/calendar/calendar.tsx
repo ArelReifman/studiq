@@ -105,20 +105,20 @@ export function Calendar({
   return (
     <div className="w-full">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
+      <div className="mb-3 flex items-center justify-between">
         <button
           onClick={() => shiftMonth(-1)}
-          className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-fill hover:text-ink"
           aria-label={t("common.previousMonth")}
         >
           <ChevronLeft size={18} className="rtl:rotate-180" />
         </button>
-        <div className="font-semibold text-gray-800">
+        <div className="text-[17px] font-semibold text-ink">
           {months[cursor.getMonth()]} {cursor.getFullYear()}
         </div>
         <button
           onClick={() => shiftMonth(1)}
-          className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+          className="flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-fill hover:text-ink"
           aria-label={t("common.nextMonth")}
         >
           <ChevronRight size={18} className="rtl:rotate-180" />
@@ -128,7 +128,7 @@ export function Calendar({
       {/* Day-of-week header */}
       <div
         className={cn(
-          "grid grid-cols-7 gap-1 mb-2 text-xs font-semibold text-gray-500",
+          "mb-1 grid grid-cols-7 gap-1 text-[13px] font-semibold text-ink-3",
           locale === "he" ? "rtl" : "ltr"
         )}
       >
@@ -164,12 +164,12 @@ export function Calendar({
               onClick={() => clickable && onSelectDate(c.date!)}
               disabled={!clickable}
               className={cn(
-                "relative aspect-square flex items-center justify-center rounded-full text-sm font-medium transition-all",
-                isSelected && "bg-brand-600 text-white shadow-md",
-                !isSelected && isActive && "bg-brand-50 text-brand-700 hover:bg-brand-100",
-                !isSelected && !isActive && !isPast && "text-gray-700 hover:bg-gray-100",
-                isPast && "text-gray-300 cursor-not-allowed",
-                isToday && !isSelected && "ring-1 ring-brand-300"
+                "relative flex aspect-square min-h-10 items-center justify-center rounded-full text-[15px] font-medium tabular-nums transition-[transform,background-color] duration-150 ease-soft active:scale-95 motion-reduce:transform-none",
+                isSelected && "bg-brand-600 font-semibold text-white",
+                !isSelected && isActive && "bg-brand-50 font-semibold text-brand-700 hover:bg-brand-100",
+                !isSelected && !isActive && !isPast && "text-ink hover:bg-fill",
+                isPast && "cursor-not-allowed text-ink-3/50 active:scale-100",
+                isToday && !isSelected && "ring-[1.5px] ring-brand-600"
               )}
             >
               {c.day}

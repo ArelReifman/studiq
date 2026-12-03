@@ -185,6 +185,7 @@
   "reports.suggestedDifficulty": "רמת קושי מוצעת",
   "reports.improve": "לשיפור",
   "reports.maintain": "לשימור",
+  "reports.noRecommendations": "עוד אין המלצות לתקופה הזו. הן יופיעו כאן כשיתעדכנו הנושאים במפת הלמידה.",
   "reports.difficulty.easier": "קלה יותר",
   "reports.difficulty.same": "ללא שינוי",
   "reports.difficulty.harder": "קשה יותר",
