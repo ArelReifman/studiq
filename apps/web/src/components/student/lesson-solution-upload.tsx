@@ -11,9 +11,10 @@
  */
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FileText, Upload, X, Paperclip } from "lucide-react";
+import { Upload, X, Paperclip } from "lucide-react";
 import { api } from "@/lib/api";
-import { Card } from "@/components/ui/card";
+import { Tile } from "@/components/ui/tile";
+import { FileTypeIcon, fileKind } from "@/components/ui/file-type-icon";
 import { useT } from "@/i18n";
 import { withDownloadName } from "@/lib/download-url";
 
@@ -127,21 +128,21 @@ export function LessonSolutionUpload({
   const hasSolution = !!effectiveUrl;
 
   return (
-    <Card className="mb-6">
-      <div className="flex items-center gap-2 mb-2">
-        <Paperclip size={16} className="text-brand-500" />
-        <h2 className="text-base font-semibold">{t("student.yourSolution")}</h2>
+    <Tile>
+      <div className="mb-1 flex items-center gap-2">
+        <Paperclip size={15} className="text-ink-2" />
+        <h2 className="text-[13px] font-semibold text-ink-2">{t("student.yourSolution")}</h2>
       </div>
-      <p className="text-xs text-gray-400 mb-3">{t("student.solutionHint")}</p>
+      <p className="mb-3 text-[15px] text-ink-2">{t("student.solutionHint")}</p>
 
       {hasSolution ? (
-        <div className="flex items-center gap-2 bg-gray-50 rounded-md px-3 py-2">
-          <FileText size={16} className="text-brand-500 flex-shrink-0" />
+        <div className="flex items-center gap-3 rounded-tile-sm bg-fill py-1 pe-1 ps-3">
+          <FileTypeIcon kind={fileKind(null, effectiveName)} size={24} className="flex-shrink-0" />
           <a
             href={withDownloadName(effectiveUrl, effectiveName)}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm text-brand-600 hover:underline truncate flex-1"
+            className="flex-1 truncate text-base font-semibold text-brand-700 hover:underline"
           >
             {effectiveName || t("student.yourSolution")}
           </a>
@@ -152,10 +153,10 @@ export function LessonSolutionUpload({
               remove.mutate();
             }}
             disabled={remove.isPending}
-            className="text-gray-400 hover:text-red-500 transition-colors flex-shrink-0 disabled:opacity-50"
+            className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-red-50 hover:text-status-red-ink disabled:opacity-50"
             title={t("upload.remove")}
           >
-            <X size={14} />
+            <X size={16} />
           </button>
         </div>
       ) : (
@@ -170,7 +171,7 @@ export function LessonSolutionUpload({
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={upload.isPending}
-            className="flex items-center gap-2 text-sm text-gray-500 hover:text-brand-500 border border-dashed border-gray-300 rounded-lg px-4 py-3 w-full justify-center transition-colors disabled:opacity-50"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-tile-sm border-[1.5px] border-dashed border-hair-strong px-4 text-base font-medium text-ink-2 transition-colors duration-150 ease-soft hover:border-brand-400 hover:bg-brand-50/50 hover:text-brand-700 disabled:opacity-50"
           >
             {upload.isPending ? (
               <>
@@ -188,11 +189,11 @@ export function LessonSolutionUpload({
       )}
 
       {upload.isError && (
-        <p className="text-xs text-red-500 mt-2">{upload.error.message}</p>
+        <p className="mt-2 text-[13px] text-status-red-ink">{upload.error.message}</p>
       )}
       {remove.isError && (
-        <p className="text-xs text-red-500 mt-2">{remove.error.message}</p>
+        <p className="mt-2 text-[13px] text-status-red-ink">{remove.error.message}</p>
       )}
-    </Card>
+    </Tile>
   );
 }
