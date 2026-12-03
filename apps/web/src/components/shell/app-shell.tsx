@@ -99,8 +99,8 @@ export function AppShell({
           </Link>
 
           {/* Pill tabs: tablet and desktop */}
-          <nav className="mx-auto hidden items-center gap-0.5 rounded-full bg-black/[0.045] p-[3px] md:flex">
-            {nav.map(({ href, label, badge, badgeTone }) => {
+          <nav className="mx-auto hidden min-w-0 items-center gap-0.5 overflow-x-auto rounded-full bg-black/[0.045] p-[3px] [scrollbar-width:none] md:flex">
+            {nav.map(({ href, label, shortLabel, badge, badgeTone }) => {
               const active = isActive(href);
               return (
                 <Link
@@ -114,14 +114,23 @@ export function AppShell({
                       : "text-ink-2 hover:text-ink"
                   )}
                 >
-                  {label}
+                  {/* Tablet widths get the short label so the bar never runs
+                      past the screen; desktop shows the full one. */}
+                  {shortLabel ? (
+                    <>
+                      <span className="lg:hidden">{shortLabel}</span>
+                      <span className="hidden lg:inline">{label}</span>
+                    </>
+                  ) : (
+                    label
+                  )}
                   <Badge n={badge} tone={badgeTone} />
                 </Link>
               );
             })}
           </nav>
 
-          <div className="ms-auto flex items-center gap-2 md:ms-0">
+          <div className="ms-auto flex shrink-0 items-center gap-2 md:ms-0">
             <div className="hidden items-center gap-1 md:flex">
               {topEnd}
               <span

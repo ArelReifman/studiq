@@ -69,43 +69,41 @@ export function LearningMapHero({
     year: "numeric",
   });
 
-  // Tone of the countdown ribbon. Drives the band color so the urgency
-  // is felt before any text is read.
-  const tone =
+  // Urgency of the countdown. The tile itself stays calm indigo (one hero
+  // colour across the app); urgency shows as a dot in the label chip.
+  const urgencyDot =
     pastExam
-      ? "from-gray-100 to-white border-gray-200"
+      ? "bg-white/50"
       : daysUntil <= 7
-        ? "from-red-50 to-white border-red-200"
+        ? "bg-[#ff6b5e]"
         : daysUntil <= 21
-          ? "from-amber-50 to-white border-amber-200"
-          : "from-brand-50 via-white to-white border-brand-100";
+          ? "bg-amber-400"
+          : null;
 
   return (
-    <div
-      className={`relative overflow-hidden rounded-2xl border bg-gradient-to-br ${tone} px-5 sm:px-7 py-5 sm:py-6 mb-5`}
-    >
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
-        {/* Countdown block — biggest piece of UI on the screen, intentional. */}
-        <div className="flex-shrink-0 flex flex-col items-start">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-gray-500 bg-white/70 backdrop-blur rounded-full px-2 py-0.5 border border-gray-200">
-            <CalendarClock size={11} />
+    <div className="relative mb-4 overflow-hidden rounded-tile bg-hero px-5 py-5 text-white motion-safe:animate-rise sm:px-7 sm:py-6">
+      {/* Soft corner glow, decorative only. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -end-16 -top-16 h-60 w-60 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.28),transparent_70%)] opacity-35"
+      />
+      <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
+        {/* Countdown block */}
+        <div className="flex flex-shrink-0 flex-col items-start">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(17,18,40,0.2)] px-2.5 py-1 text-[13px] font-medium">
+            {urgencyDot ? (
+              <span className={`h-2 w-2 rounded-full ${urgencyDot}`} />
+            ) : (
+              <CalendarClock size={13} />
+            )}
             {t("map.heroExamLabel")}
           </span>
-          <div className="mt-2 flex items-baseline gap-2 tabular-nums">
-            <span
-              className={`text-5xl sm:text-6xl font-extrabold leading-none ${
-                pastExam
-                  ? "text-gray-400"
-                  : daysUntil <= 7
-                    ? "text-red-600"
-                    : daysUntil <= 21
-                      ? "text-amber-700"
-                      : "text-brand-700"
-              }`}
-            >
+          {/* The figure never grows past the page title (h1). */}
+          <div className="mt-2.5 flex items-baseline gap-2 tabular-nums">
+            <span className="text-[26px] font-semibold leading-none tracking-tight sm:text-4xl">
               {pastExam ? "—" : daysUntil}
             </span>
-            <span className="text-sm font-semibold text-gray-600">
+            <span className="text-base font-medium text-white/95">
               {pastExam
                 ? t("map.heroExamPassed")
                 : daysUntil === 0
@@ -115,47 +113,46 @@ export function LearningMapHero({
                     : t("map.heroDays")}
             </span>
           </div>
-          <span className="text-xs text-gray-500 mt-1">{dateFormatted}</span>
+          <span className="mt-1 text-[13px] text-white/95">{dateFormatted}</span>
         </div>
 
-        {/* Right-hand block — title + course + mastery bar */}
-        <div className="flex-1 min-w-0">
-          <h1 className="text-xl sm:text-2xl font-bold text-gray-900 leading-tight truncate">
+        {/* Title + course + mastery bar */}
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[26px] font-bold leading-tight sm:text-4xl">
             {courseName ?? t("map.myTitle")}
             {studentName ? (
-              <span className="text-gray-400 font-normal">
+              <span className="font-medium text-white/75">
                 {" · "}
                 {studentName}
               </span>
             ) : null}
           </h1>
 
-          <div className="mt-3 flex items-center gap-3">
-            <div className="flex-1 h-2 bg-white rounded-full overflow-hidden border border-gray-100">
+          <div className="mt-3.5 flex items-center gap-3">
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/25">
               <div
-                className="h-full bg-gradient-to-r from-brand-400 to-brand-600 transition-all"
+                className="h-full rounded-full bg-white transition-[width] duration-500 ease-soft"
                 style={{ width: `${overallPct}%` }}
               />
             </div>
-            <span className="text-sm font-bold text-brand-700 tabular-nums whitespace-nowrap">
+            <span className="whitespace-nowrap text-base font-semibold tabular-nums">
               {overallPct}%
             </span>
           </div>
-          <p className="text-xs text-gray-500 mt-1">{t("map.heroMasteryLabel")}</p>
+          <p className="mt-1 text-[13px] text-white/95">{t("map.heroMasteryLabel")}</p>
 
-          {/* Triage line — only render if we have signal. Quiet success when
-              everything's mastered, loud warning when topics are in danger. */}
+          {/* Triage line — only render if we have signal. */}
           {(inDanger > 0 || mastered > 0) && (
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               {inDanger > 0 && (
-                <span className="inline-flex items-center gap-1.5 text-red-700 font-medium">
-                  <AlertTriangle size={12} />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(17,18,40,0.2)] px-2.5 py-1 text-[13px] font-medium">
+                  <AlertTriangle size={13} />
                   {t("map.heroInDanger", { count: inDanger })}
                 </span>
               )}
               {mastered > 0 && (
-                <span className="inline-flex items-center gap-1.5 text-green-700">
-                  <CheckCircle2 size={12} />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(17,18,40,0.2)] px-2.5 py-1 text-[13px] font-medium">
+                  <CheckCircle2 size={13} />
                   {t("map.heroMastered", { count: mastered })}
                 </span>
               )}
@@ -178,30 +175,36 @@ function SoftHero({
 }) {
   const t = useT();
   return (
-    <div className="rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50 to-white px-5 sm:px-7 py-5 mb-5">
-      <span className="inline-flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase text-brand-700 bg-white/70 backdrop-blur rounded-full px-2.5 py-1 border border-brand-100">
-        <Target size={11} />
-        {t("map.heroBadge")}
-      </span>
-      <h1 className="mt-3 text-2xl font-bold text-gray-900 leading-tight">
-        {t("map.myTitle")}
-        {studentName ? (
-          <span className="text-brand-600"> · {studentName}</span>
-        ) : null}
-      </h1>
-      <p className="text-sm text-gray-600 mt-1.5 max-w-md">
-        {t("map.mySubtitle")}
-      </p>
-      <div className="mt-4 flex items-center gap-3 max-w-md">
-        <div className="flex-1 h-2 bg-white rounded-full overflow-hidden border border-brand-100">
-          <div
-            className="h-full bg-gradient-to-r from-brand-400 to-brand-600 transition-all"
-            style={{ width: `${overallPct}%` }}
-          />
-        </div>
-        <span className="text-sm font-bold text-brand-700 tabular-nums">
-          {overallPct}%
+    <div className="relative mb-4 overflow-hidden rounded-tile bg-hero px-5 py-5 text-white motion-safe:animate-rise sm:px-7 sm:py-6">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -end-16 -top-16 h-60 w-60 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.28),transparent_70%)] opacity-35"
+      />
+      <div className="relative">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[rgba(17,18,40,0.2)] px-2.5 py-1 text-[13px] font-medium">
+          <Target size={13} />
+          {t("map.heroBadge")}
         </span>
+        <h1 className="mt-3 text-[26px] font-bold leading-tight sm:text-4xl">
+          {t("map.myTitle")}
+          {studentName ? (
+            <span className="font-medium text-white/75"> · {studentName}</span>
+          ) : null}
+        </h1>
+        <p className="mt-1.5 max-w-md text-base text-white/95">
+          {t("map.mySubtitle")}
+        </p>
+        <div className="mt-4 flex max-w-md items-center gap-3">
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/25">
+            <div
+              className="h-full rounded-full bg-white transition-[width] duration-500 ease-soft"
+              style={{ width: `${overallPct}%` }}
+            />
+          </div>
+          <span className="text-base font-semibold tabular-nums">
+            {overallPct}%
+          </span>
+        </div>
       </div>
     </div>
   );

@@ -124,69 +124,64 @@ export function LearningMapView({
   const counts = map.overall;
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden flex-1 min-h-0 flex flex-col">
-      {/* TOPBAR — role/title + big stat cards in a single horizontally-flowing
-          band so the student gets the full picture at a glance instead of
-          tiny labels squeezed into the chrome. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-3 px-4 sm:px-5 py-3 border-b border-gray-100 bg-gray-50/60">
-        <span className="inline-flex items-center text-[10px] font-bold tracking-wider uppercase text-gray-500 border border-gray-200 rounded px-2 py-0.5">
-          {role === "teacher" ? t("map.roleTeacher") : t("map.roleStudent")}
-        </span>
-        <span className="text-sm font-semibold text-gray-900">
-          {t("map.title")}
-        </span>
-        <span className="w-px h-4 bg-gray-200 hidden sm:inline-block" />
-        <span className="text-xs text-gray-500 font-medium truncate max-w-[16rem]">
-          {map.course_name}
-        </span>
-        <div className="flex-1" />
-        <div className="flex items-center flex-wrap gap-2 w-full sm:w-auto">
+    <div className="flex flex-1 min-h-0 flex-col gap-4">
+      {/* TOPBAR — role/title line, then the counts as their own tiles so the
+          student gets the full picture at a glance. */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-ink-3">
+          <span className="font-semibold text-ink-2">
+            {role === "teacher" ? t("map.roleTeacher") : t("map.roleStudent")}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>{t("map.title")}</span>
+          <span aria-hidden="true">·</span>
+          <span className="max-w-[16rem] truncate">{map.course_name}</span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1">
           <Stat
             icon={BookOpen}
             label={t("map.statTotal")}
             value={counts.total_topics}
-            iconBg="bg-brand-50"
+            iconBg="bg-brand-600"
             iconColor="text-brand-600"
           />
           <Stat
             icon={CheckCircle2}
             label={t("map.statMastered")}
             value={counts.mastered}
-            iconBg="bg-green-50"
+            iconBg="bg-green-500"
             iconColor="text-green-600"
-            valueColor="text-green-600"
           />
           <Stat
             icon={Clock}
             label={t("map.statInProgress")}
             value={counts.in_progress}
-            iconBg="bg-amber-50"
+            iconBg="bg-amber-500"
             iconColor="text-amber-600"
-            valueColor="text-amber-600"
           />
           <Stat
             icon={AlertTriangle}
             label={t("map.statStruggling")}
             value={counts.struggling}
-            iconBg="bg-red-50"
+            iconBg="bg-red-500"
             iconColor="text-red-600"
             valueColor={
-              counts.struggling > 0 ? "text-red-600" : "text-gray-900"
+              counts.struggling > 0 ? "text-status-red-ink" : "text-ink"
             }
           />
           <Stat
             icon={TrendingUp}
             label={t("map.statOverall")}
             value={`${counts.overall_pct}%`}
-            iconBg="bg-gray-100"
+            iconBg="bg-ink-3"
             iconColor="text-gray-600"
           />
         </div>
       </div>
 
-      <div className="flex flex-col lg:flex-row flex-1 min-h-0">
+      <div className="flex flex-1 min-h-0 flex-col gap-4 lg:flex-row">
         {/* SIDE PANEL */}
-        <aside className="w-full lg:w-56 lg:flex-shrink-0 order-2 lg:order-none border-t lg:border-t-0 lg:border-s border-gray-100 flex flex-col p-3 gap-3">
+        <aside className="order-2 flex w-full flex-col gap-4 lg:order-none lg:w-64 lg:flex-shrink-0">
           {/* AI recommendation panel — hidden when the teacher is already
               focused on the recommended topic, since the active card has its
               own big "create lesson" CTA in that case. Showing both creates
@@ -197,21 +192,19 @@ export function LearningMapView({
           {role === "teacher" && recommendation && activeId !== recommendation.id && (
             <button
               onClick={() => setActiveId(recommendation.id)}
-              className="bg-brand-50/60 border border-brand-100 rounded-lg p-3 flex flex-col gap-2 text-start hover:bg-brand-50 hover:border-brand-200 transition-colors group"
+              className="group flex flex-col gap-2 rounded-tile bg-brand-50 p-5 text-start transition-[transform,box-shadow] duration-[120ms] ease-soft hover:-translate-y-0.5 hover:shadow-lift active:translate-y-px active:scale-[.985] motion-reduce:transform-none"
               title={t("map.aiRecommendation")}
             >
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-md bg-white border border-brand-100 flex items-center justify-center">
-                  <Sparkles size={12} className="text-brand-600" />
-                </div>
-                <span className="text-[10px] font-bold tracking-wider uppercase text-brand-700">
+                <Sparkles size={14} className="text-brand-700" />
+                <span className="text-[13px] font-semibold text-brand-700">
                   {t("map.aiRecommendation")}
                 </span>
               </div>
-              <div className="text-[13px] font-semibold text-gray-900 leading-tight line-clamp-2 group-hover:text-brand-700 transition-colors">
+              <div className="line-clamp-2 text-[17px] font-semibold leading-tight text-ink">
                 {recommendation.name}
               </div>
-              <div className="text-[10px] text-gray-500">
+              <div className="text-[13px] text-ink-2">
                 {t(`map.recReason.${recReasonKey(recommendation.stats.status)}`)}
                 {recommendation.stats.tasks_failed > 0 &&
                   ` · ${t("map.failuresCount", {
@@ -222,47 +215,43 @@ export function LearningMapView({
           )}
 
           {role === "student" && (
-            <div className="bg-white border border-gray-100 rounded-lg p-3.5 flex flex-col gap-3 shadow-sm">
+            <div className="flex flex-col gap-3 rounded-tile bg-white p-5 shadow-hair">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-full bg-amber-50 flex items-center justify-center flex-shrink-0">
-                  <ThumbsUp size={14} className="text-amber-500" />
-                </div>
-                <span className="text-[12px] font-semibold text-gray-900">
+                <ThumbsUp size={15} className="text-ink-2" />
+                <span className="text-[13px] font-semibold text-ink-2">
                   {t("map.overallProgress")}
                 </span>
               </div>
 
-              <div className="text-center">
-                <div className="text-2xl font-bold text-gray-900 tabular-nums leading-none">
-                  {counts.overall_pct}%
-                </div>
+              <div className="text-4xl font-semibold leading-none tracking-tight text-ink tabular-nums">
+                {counts.overall_pct}%
               </div>
 
-              <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden relative">
+              <div className="relative h-1.5 overflow-hidden rounded-full bg-fill">
                 <div
-                  className="absolute end-0 top-0 bottom-0 bg-gradient-to-l from-green-400 to-green-500 rounded-full transition-all"
+                  className="absolute end-0 top-0 bottom-0 rounded-full bg-green-500 transition-[width] duration-500 ease-soft"
                   style={{ width: `${counts.overall_pct}%` }}
                 />
               </div>
 
-              <div className="text-[10px] text-gray-400 text-end">
+              <div className="text-[13px] text-ink-3">
                 {t("map.keepGoing")}
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
-                <div className="flex flex-col items-start">
-                  <span className="text-[10px] text-gray-500">
+              <div className="grid grid-cols-2 gap-2">
+                <div className="flex flex-col items-start rounded-tile-sm bg-fill px-3 py-2">
+                  <span className="text-[13px] text-ink-2">
                     {t("map.statMastered")}
                   </span>
-                  <span className="text-base font-bold text-gray-900 tabular-nums">
+                  <span className="text-lg font-semibold text-ink tabular-nums">
                     {counts.mastered}
                   </span>
                 </div>
-                <div className="flex flex-col items-start">
-                  <span className="text-[10px] text-gray-500">
+                <div className="flex flex-col items-start rounded-tile-sm bg-fill px-3 py-2">
+                  <span className="text-[13px] text-ink-2">
                     {t("map.statInProgress")}
                   </span>
-                  <span className="text-base font-bold text-amber-600 tabular-nums">
+                  <span className="text-lg font-semibold text-status-amber-ink tabular-nums">
                     {counts.in_progress}
                   </span>
                 </div>
@@ -270,7 +259,8 @@ export function LearningMapView({
             </div>
           )}
 
-          <div className="text-[10px] font-bold tracking-wider uppercase text-gray-400 px-1 pt-1">
+          <div className="rounded-tile bg-white p-3 shadow-hair">
+          <div className="px-2 pb-2 pt-1 text-[13px] font-semibold text-ink-2">
             {t("map.allTopics")}
           </div>
           <div className="flex flex-col gap-0.5">
@@ -279,33 +269,33 @@ export function LearningMapView({
                 key={tp.id}
                 onClick={() => !tp.locked && setActiveId(tp.id)}
                 disabled={tp.locked}
-                className={`flex items-center gap-2 h-8 px-2 rounded-md text-start w-full transition-colors ${
+                className={`flex min-h-11 w-full items-center gap-2.5 rounded-xl px-2.5 text-start transition-colors duration-150 ease-soft ${
                   tp.locked
-                    ? "opacity-40 cursor-default"
+                    ? "cursor-default opacity-50"
                     : activeId === tp.id
-                    ? "bg-gray-100"
-                    : "hover:bg-gray-50"
+                    ? "bg-fill"
+                    : "hover:bg-fill/60"
                 }`}
               >
                 <span
-                  className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${dotBg(
+                  className={`h-2 w-2 flex-shrink-0 rounded-full ${dotBg(
                     tp.stats.status
                   )}`}
                 />
                 <span
-                  className={`text-[11px] flex-1 truncate ${
+                  className={`flex-1 truncate text-[15px] ${
                     activeId === tp.id
-                      ? "text-gray-900 font-semibold"
-                      : "text-gray-600"
+                      ? "font-semibold text-ink"
+                      : "text-ink-2"
                   }`}
                 >
                   {tp.name}
                 </span>
                 {tp.locked ? (
-                  <Lock size={11} className="text-gray-400 flex-shrink-0" />
+                  <Lock size={14} className="flex-shrink-0 text-ink-3" />
                 ) : (
                   <span
-                    className={`text-[11px] font-bold tabular-nums ${statusText(
+                    className={`text-[13px] font-semibold tabular-nums ${statusText(
                       tp.stats.status
                     )}`}
                   >
@@ -315,14 +305,15 @@ export function LearningMapView({
               </button>
             ))}
           </div>
+          </div>
         </aside>
 
         {/* MAIN */}
-        <main className="flex-1 flex flex-col min-w-0 order-1 lg:order-none">
+        <main className="order-1 flex min-w-0 flex-1 flex-col gap-4 lg:order-none">
           {/* Card row */}
-          <div className="px-4 sm:px-5 pt-4 overflow-x-auto">
+          <div className="-mx-1 overflow-x-auto px-1 pb-1 pt-1 [scrollbar-width:thin]">
             <div
-              className="flex gap-3 pb-4"
+              className="flex items-stretch gap-3"
               style={{ width: "max-content" }}
             >
               {topics.map((tp, i) => (
@@ -342,19 +333,19 @@ export function LearningMapView({
               {actions && (
                 <button
                   onClick={actions.onAdd}
-                  className="w-[196px] h-[172px] flex-shrink-0 rounded-lg border-2 border-dashed border-gray-200 hover:border-brand-300 hover:bg-brand-50/40 text-gray-500 hover:text-brand-700 flex flex-col items-center justify-center gap-2 transition-colors"
+                  className="flex min-h-[196px] w-[224px] flex-shrink-0 flex-col items-center justify-center gap-2 rounded-tile border-[1.5px] border-dashed border-hair-strong px-4 text-ink-2 transition-colors duration-150 ease-soft hover:border-brand-400 hover:bg-brand-50/50 hover:text-brand-700"
                 >
-                  <Plus size={18} />
-                  <span className="text-[12px] font-semibold">
+                  <Plus size={20} />
+                  <span className="text-[15px] font-semibold">
                     {t("personalTopics.add")}
                   </span>
-                  <span className="text-[10px] text-gray-400 px-4 text-center leading-snug">
+                  <span className="text-center text-[13px] leading-snug text-ink-3">
                     {t("personalTopics.addHint")}
                   </span>
                 </button>
               )}
               {topics.length === 0 && !actions && (
-                <div className="text-gray-400 text-sm p-6">
+                <div className="p-6 text-base text-ink-3">
                   {t("map.noTopics")}
                 </div>
               )}
@@ -363,16 +354,17 @@ export function LearningMapView({
 
           {/* Detail panel */}
           {active && (
-            <div className="mx-4 sm:mx-5 mb-5 border border-gray-100 rounded-lg bg-gray-50/40 overflow-hidden flex-1 min-h-0 flex flex-col">
-              <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100 bg-white">
-                <span className="text-sm font-semibold text-gray-900 flex-1 truncate">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-tile bg-white shadow-hair">
+              <div className="flex items-center gap-3 px-5 pb-3 pt-5">
+                <h2 className="flex-1 truncate text-[22px] font-semibold text-ink">
                   {active.name}
-                </span>
+                </h2>
                 <span
-                  className={`text-[10px] font-bold uppercase tracking-wider ${statusText(
+                  className={`inline-flex items-center gap-1.5 rounded-full bg-fill px-2.5 py-1 text-[13px] font-semibold ${statusText(
                     active.stats.status
                   )}`}
                 >
+                  <span className={`h-2 w-2 rounded-full ${dotBg(active.stats.status)}`} />
                   {statusLabel(t, active.stats.status, role)}
                 </span>
                 {/* The lesson action lives on the active topic card (single
@@ -382,7 +374,7 @@ export function LearningMapView({
               </div>
 
               {/* Stat grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-x-reverse divide-gray-100 border-b border-gray-100">
+              <div className="grid grid-cols-2 gap-2 px-5 pb-3 sm:grid-cols-4">
                 <KpiCell
                   label={t("map.kpiProgress")}
                   value={`${active.stats.pct}%`}
@@ -411,7 +403,7 @@ export function LearningMapView({
               </div>
 
               {active.children.length > 0 ? (
-                <div className="flex-1 min-h-0 overflow-y-auto">
+                <div className="min-h-0 flex-1 overflow-y-auto px-5">
                   {active.children.map((c, i) => (
                     <SubtopicRow
                       key={c.id}
@@ -425,7 +417,7 @@ export function LearningMapView({
                   ))}
                 </div>
               ) : (
-                <div className="flex-1 min-h-0 px-4 py-5 text-[12px] text-gray-400 text-center flex items-center justify-center">
+                <div className="flex min-h-0 flex-1 items-center justify-center px-5 py-6 text-center text-base text-ink-3">
                   {active.stats.lessons_total === 0
                     ? role === "teacher"
                       ? t("map.noLessonsTeacher")
@@ -439,7 +431,7 @@ export function LearningMapView({
                   private resources; per-student isolation is enforced server
                   side. Uploads from here default to attaching the resource
                   to the active student so it stays private. */}
-              <div className="px-4 pb-4 flex-shrink-0">
+              <div className="flex-shrink-0 px-5 pb-5">
                 <ResourcesSection
                   role={role}
                   courseId={map.course_id}
@@ -519,14 +511,14 @@ function TopicMarks({
   return (
     <div className={`flex items-center gap-1 flex-wrap ${className}`}>
       {tp.is_personal && (
-        <span className="text-[9px] font-semibold text-violet-700 bg-violet-50 border border-violet-200 rounded px-1 py-px">
+        <span className="rounded-full bg-fill px-2 py-0.5 text-[13px] font-semibold text-ink-2">
           {t("personalTopics.badge")}
         </span>
       )}
       {tp.original_name && (
         <span
           title={t("personalTopics.originalName", { name: tp.original_name })}
-          className="text-[9px] font-semibold text-sky-700 bg-sky-50 border border-sky-200 rounded px-1 py-px"
+          className="rounded-full bg-fill px-2 py-0.5 text-[13px] font-semibold text-ink-2"
         >
           {t("personalTopics.customNameBadge")}
         </span>
@@ -535,9 +527,9 @@ function TopicMarks({
         onClick={stop(() => actions.onEdit(tp))}
         title={t("personalTopics.rename")}
         aria-label={t("personalTopics.rename")}
-        className="text-gray-300 hover:text-gray-600 transition-colors p-0.5 cursor-pointer"
+        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-fill hover:text-ink"
       >
-        <Pencil size={11} />
+        <Pencil size={14} />
       </button>
       {place.count > 1 && (
         <>
@@ -546,13 +538,13 @@ function TopicMarks({
             disabled={place.index === 0}
             title={t("topicOrder.moveEarlier")}
             aria-label={t("topicOrder.moveEarlier")}
-            className="text-gray-300 hover:text-gray-600 disabled:opacity-30 disabled:hover:text-gray-300 transition-colors p-0.5 cursor-pointer disabled:cursor-default"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-fill hover:text-ink disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
           >
             {vertical ? (
-              <ChevronUp size={12} />
+              <ChevronUp size={15} />
             ) : (
               // Earlier = the inline-start side: right in Hebrew, left in English.
-              <ChevronLeft size={12} className="rtl:rotate-180" />
+              <ChevronLeft size={15} className="rtl:rotate-180" />
             )}
           </button>
           <button
@@ -560,12 +552,12 @@ function TopicMarks({
             disabled={place.index === place.count - 1}
             title={t("topicOrder.moveLater")}
             aria-label={t("topicOrder.moveLater")}
-            className="text-gray-300 hover:text-gray-600 disabled:opacity-30 disabled:hover:text-gray-300 transition-colors p-0.5 cursor-pointer disabled:cursor-default"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-fill hover:text-ink disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
           >
             {vertical ? (
-              <ChevronDown size={12} />
+              <ChevronDown size={15} />
             ) : (
-              <ChevronRight size={12} className="rtl:rotate-180" />
+              <ChevronRight size={15} className="rtl:rotate-180" />
             )}
           </button>
         </>
@@ -575,30 +567,30 @@ function TopicMarks({
           onClick={stop(() => actions.onDelete(tp))}
           title={t("personalTopics.delete")}
           aria-label={t("personalTopics.delete")}
-          className="text-gray-300 hover:text-red-600 transition-colors p-0.5 cursor-pointer"
+          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-red-50 hover:text-status-red-ink"
         >
-          <Trash2 size={11} />
+          <Trash2 size={14} />
         </button>
       ) : (
         <button
           onClick={stop(() => actions.onHide(tp))}
           title={t("hiddenTopics.hide")}
           aria-label={t("hiddenTopics.hide")}
-          className="text-gray-300 hover:text-red-600 transition-colors p-0.5 cursor-pointer"
+          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-red-50 hover:text-status-red-ink"
         >
-          <Trash2 size={11} />
+          <Trash2 size={14} />
         </button>
       )}
     </div>
   );
 }
 
+// icon / iconColor are kept in the props so call sites stay as they were;
+// the new tile shows the status as a coloured dot (iconBg) instead.
 function Stat({
-  icon: Icon,
   label,
   value,
   iconBg,
-  iconColor,
   valueColor,
 }: {
   icon: React.ComponentType<{ size?: number; className?: string }>;
@@ -608,25 +600,21 @@ function Stat({
   iconColor: string;
   valueColor?: string;
 }) {
+  // A count tile: label with a status dot, then the figure. The coloured
+  // dot carries the status; the figure stays in ink unless it's a warning.
   return (
-    <div className="flex items-center gap-2 bg-white rounded-lg border border-gray-100 px-2.5 py-1.5">
-      <div className="flex flex-col items-end min-w-0">
-        <span
-          className={`text-base font-bold tabular-nums leading-tight ${
-            valueColor ?? "text-gray-900"
-          }`}
-        >
-          {value}
-        </span>
-        <span className="text-[10px] text-gray-500 leading-tight whitespace-nowrap">
-          {label}
-        </span>
-      </div>
-      <div
-        className={`flex items-center justify-center w-7 h-7 rounded-full ${iconBg}`}
+    <div className="flex flex-col justify-between gap-2 rounded-tile bg-white p-4 shadow-hair max-sm:gap-1.5 max-sm:p-3.5">
+      <span className="flex items-center gap-2 text-[13px] font-semibold text-ink-2">
+        <span className={`h-2 w-2 flex-shrink-0 rounded-full ${iconBg}`} />
+        <span className="truncate">{label}</span>
+      </span>
+      <span
+        className={`text-[26px] font-semibold leading-none tracking-tight tabular-nums sm:text-[30px] ${
+          valueColor ?? "text-ink"
+        }`}
       >
-        <Icon size={14} className={iconColor} />
-      </div>
+        {value}
+      </span>
     </div>
   );
 }
@@ -640,13 +628,13 @@ function KpiCell({
   value: string | number;
   tone?: TopicStatus;
 }) {
-  const color = tone ? statusText(tone) : "text-gray-900";
+  const color = tone ? statusText(tone) : "text-ink";
   return (
-    <div className="px-4 py-3 flex flex-col gap-0.5">
-      <span className="text-[10px] font-bold tracking-wider uppercase text-gray-400">
+    <div className="flex flex-col gap-0.5 rounded-tile-sm bg-fill px-3.5 py-2.5">
+      <span className="text-[13px] text-ink-2">
         {label}
       </span>
-      <span className={`text-base font-bold tabular-nums ${color}`}>
+      <span className={`text-xl font-semibold tabular-nums ${color}`}>
         {value}
       </span>
     </div>
@@ -685,7 +673,7 @@ function TopicCard({
   // "start/continue learning". Removes the need to hunt for a small button.
   const showCta = active && !tp.locked;
   // Slightly taller card when CTA is showing so the button has room.
-  const cardHeight = showCta ? "h-[200px]" : "h-[172px]";
+  const cardHeight = showCta ? "min-h-[244px]" : "min-h-[196px]";
 
   // ── Locked state ── render a clearly-disabled card with a prominent
   // lock badge instead of just dimming opacity. Communicates "blocked" at
@@ -697,21 +685,21 @@ function TopicCard({
     // tightened so nothing overflows.
     const showUnlockButton = role === "teacher" && !!onToggleLock;
     return (
-      <div className="relative w-[196px] h-[172px] flex-shrink-0 bg-gray-50 rounded-lg border border-gray-200 p-3 flex flex-col cursor-not-allowed select-none overflow-hidden">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-[9px] font-bold tracking-wider uppercase text-gray-400">
+      <div className="relative flex min-h-[196px] w-[224px] flex-shrink-0 cursor-not-allowed select-none flex-col overflow-hidden rounded-tile bg-transparent p-4 shadow-[inset_0_0_0_1px_rgba(29,29,31,0.12)]">
+        <div className="mb-1.5 flex items-center justify-between">
+          <span className="text-[13px] font-medium text-ink-3">
             {statusLabel(t, status, role)}
           </span>
-          <span className="text-[9px] text-gray-400">
+          <span className="text-[13px] text-ink-3">
             {t("map.lessonsCount", { count: tp.stats.lessons_total })}
           </span>
         </div>
 
         <div className="flex flex-col items-center justify-center flex-1 text-center gap-1.5 min-h-0">
-          <div className="w-8 h-8 rounded-full bg-white border border-gray-200 flex items-center justify-center shadow-sm flex-shrink-0">
-            <Lock size={14} className="text-gray-400" />
+          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white shadow-hair">
+            <Lock size={16} className="text-ink-3" />
           </div>
-          <div className="text-[12px] font-semibold text-gray-500 leading-tight line-clamp-2 px-0.5">
+          <div className="line-clamp-2 px-0.5 text-[17px] font-semibold leading-tight text-ink-2">
             {tp.name}
           </div>
           {actions && (
@@ -723,7 +711,7 @@ function TopicCard({
             />
           )}
           {!showUnlockButton && (
-            <div className="text-[9px] text-gray-400 leading-snug px-0.5 line-clamp-2">
+            <div className="line-clamp-2 px-0.5 text-[13px] leading-snug text-ink-3">
               {t("map.lockedHint")}
             </div>
           )}
@@ -735,20 +723,20 @@ function TopicCard({
               e.stopPropagation();
               onToggleLock?.(tp.id, false);
             }}
-            className="mt-1.5 w-full h-7 rounded-md bg-white border border-gray-300 hover:border-brand-300 hover:bg-brand-50 text-gray-700 hover:text-brand-700 text-[11px] font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer flex-shrink-0"
+            className="mt-2 flex min-h-11 w-full flex-shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-hair-strong bg-fill text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] motion-reduce:transform-none"
           >
-            <LockOpen size={12} />
+            <LockOpen size={15} />
             {t("map.unlockTopic")}
           </button>
         ) : (
-          <div className="flex items-center justify-between pt-1.5 border-t border-gray-200/70 flex-shrink-0">
-            <span className="text-[10px] text-gray-400 tabular-nums">
+          <div className="flex flex-shrink-0 items-center justify-between pt-2">
+            <span className="text-[13px] text-ink-3 tabular-nums">
               {t("map.tasksFraction", {
                 done: tp.stats.tasks_completed,
                 total: tp.stats.tasks_total,
               })}
             </span>
-            <span className="text-[10px] font-semibold text-gray-400">
+            <span className="text-[13px] font-medium text-ink-3">
               {t("map.notStartedShort")}
             </span>
           </div>
@@ -760,30 +748,26 @@ function TopicCard({
   return (
     <div
       onClick={onClick}
-      className={`relative w-[196px] ${cardHeight} flex-shrink-0 bg-white rounded-lg border p-4 flex flex-col cursor-pointer transition-all ${
+      className={`relative flex w-[224px] ${cardHeight} flex-shrink-0 cursor-pointer flex-col rounded-tile bg-white p-4 transition-[transform,box-shadow] duration-[120ms] ease-soft active:translate-y-px active:scale-[.985] motion-reduce:transform-none ${
         active
-          ? "border-brand-300 shadow-md ring-1 ring-brand-100"
-          : "border-gray-100 hover:border-gray-200 hover:shadow-sm"
+          ? "shadow-[0_0_0_2px_#4f5bd5,0_12px_28px_rgba(79,91,213,0.14)]"
+          : "shadow-hair hover:-translate-y-0.5 hover:shadow-lift"
       }`}
     >
-      {/* stripe */}
-      <div
-        className={`absolute start-0 top-3 bottom-3 w-[3px] rounded-e ${stripeBg(
-          status
-        )}`}
-      />
+      {/* Status lives in the dot and the ring; the side stripe is gone. */}
 
-      <div className="flex items-center justify-between mb-2 gap-1">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
         <span
-          className={`text-[9px] font-bold tracking-wider uppercase ${statusText(
+          className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold ${statusText(
             status
           )}`}
         >
+          <span className={`h-2 w-2 rounded-full ${dotBg(status)}`} />
           {statusLabel(t, status, role)}
         </span>
         <DeadlineBadge deadline={tp.effective_deadline} pct={tp.stats.pct} />
         <div className="flex items-center gap-1.5">
-          <span className="text-[9px] text-gray-400">
+          <span className="whitespace-nowrap text-[13px] text-ink-3">
             {t("map.lessonsCount", { count: tp.stats.lessons_total })}
           </span>
           {role === "teacher" && onToggleLock && (
@@ -794,9 +778,9 @@ function TopicCard({
               }}
               title={t("map.lockTopic")}
               aria-label={t("map.lockTopic")}
-              className="text-gray-300 hover:text-gray-600 transition-colors p-0.5 -m-0.5 cursor-pointer"
+              className="-m-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-fill hover:text-ink"
             >
-              <LockOpen size={11} />
+              <LockOpen size={14} />
             </button>
           )}
         </div>
@@ -805,14 +789,14 @@ function TopicCard({
       <div className="flex items-center gap-2 flex-1 min-h-0">
         <div className="flex-1 min-w-0">
           <div
-            className={`text-sm font-bold leading-tight ${
+            className={`text-[17px] font-semibold leading-tight ${
               actions ? "line-clamp-2" : "line-clamp-3"
             } ${
               status === "not_started"
-                ? "text-gray-400"
+                ? "text-ink-2"
                 : status === "struggling"
-                ? "text-red-600"
-                : "text-gray-900"
+                ? "text-status-red-ink"
+                : "text-ink"
             }`}
           >
             {tp.name}
@@ -820,7 +804,7 @@ function TopicCard({
           {actions && (
             <TopicMarks topic={tp} actions={actions} place={place} className="mt-1" />
           )}
-          <div className="text-[9px] text-gray-400 mt-1">
+          <div className="mt-1 text-[13px] text-ink-3">
             {tp.children.length > 0
               ? t("map.subtopicsCount", { count: tp.children.length })
               : t("map.standalone")}
@@ -829,13 +813,13 @@ function TopicCard({
         <ProgressRing pct={pct} status={status} />
       </div>
 
-      <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
+      <div className="mt-2 flex items-center justify-between pt-2">
         {tp.stats.tasks_failed > 0 ? (
-          <span className="text-[10px] text-red-600 font-medium">
+          <span className="text-[13px] font-medium text-status-red-ink">
             {t("map.failuresCount", { count: tp.stats.tasks_failed })}
           </span>
         ) : (
-          <span className="text-[10px] text-gray-400 tabular-nums">
+          <span className="text-[13px] text-ink-3 tabular-nums">
             {t("map.tasksFraction", {
               done: tp.stats.tasks_completed,
               total: tp.stats.tasks_total,
@@ -847,7 +831,7 @@ function TopicCard({
             Students keep a lightweight status hint here. */}
         {role === "student" && (
           <span
-            className={`text-[10px] font-semibold ${statusText(status)}`}
+            className={`text-[13px] font-semibold ${statusText(status)}`}
           >
             {pct === 100
               ? "✓"
@@ -868,7 +852,7 @@ function TopicCard({
               e.stopPropagation();
               onOpenLesson?.(tp.latest_lesson_id!);
             }}
-            className="mt-2 w-full h-8 rounded-md bg-brand-500 hover:bg-brand-600 text-white text-[12px] font-semibold transition-colors shadow-sm"
+            className="mt-3 min-h-11 w-full rounded-full bg-brand-600 text-base font-medium text-white transition-[transform,background-color] duration-150 ease-soft hover:bg-brand-700 active:translate-y-px active:scale-[.985] motion-reduce:transform-none"
           >
             {t("map.openLesson")}
           </button>
@@ -878,7 +862,7 @@ function TopicCard({
               e.stopPropagation();
               onCreateLesson?.(tp.id);
             }}
-            className="mt-2 w-full h-8 rounded-md bg-brand-500 hover:bg-brand-600 text-white text-[12px] font-semibold transition-colors shadow-sm"
+            className="mt-3 min-h-11 w-full rounded-full bg-brand-600 text-base font-medium text-white transition-[transform,background-color] duration-150 ease-soft hover:bg-brand-700 active:translate-y-px active:scale-[.985] motion-reduce:transform-none"
           >
             {role === "teacher"
               ? t("map.createLesson")
@@ -898,22 +882,22 @@ function ProgressRing({
   pct: number;
   status: TopicStatus;
 }) {
-  const r = 19;
-  const cx = 23;
-  const cy = 23;
+  const r = 23;
+  const cx = 27;
+  const cy = 27;
   const circ = 2 * Math.PI * r;
   const dash = (pct / 100) * circ;
   const stroke = ringStroke(status);
   return (
     <div className="relative flex-shrink-0">
-      <svg width={46} height={46} className="block">
+      <svg width={54} height={54} className="block">
         <circle
           cx={cx}
           cy={cy}
           r={r}
           fill="none"
-          stroke="#F3F4F6"
-          strokeWidth={3.5}
+          stroke="#ececef"
+          strokeWidth={4}
         />
         {pct > 0 && (
           <circle
@@ -922,7 +906,7 @@ function ProgressRing({
             r={r}
             fill="none"
             stroke={stroke}
-            strokeWidth={3.5}
+            strokeWidth={4}
             strokeLinecap="round"
             strokeDasharray={`${dash} ${circ}`}
             transform={`rotate(-90 ${cx} ${cy})`}
@@ -930,7 +914,7 @@ function ProgressRing({
         )}
       </svg>
       <span
-        className={`absolute inset-0 flex items-center justify-center text-[11px] font-bold tabular-nums ${statusText(
+        className={`absolute inset-0 flex items-center justify-center text-[13px] font-semibold tabular-nums ${statusText(
           status
         )}`}
       >
@@ -961,17 +945,17 @@ function SubtopicRow({
   // the teacher) create the first one right on this subtopic.
   const hasLesson = tp.stats.lessons_total > 0 && !!tp.latest_lesson_id;
   return (
-    <div className="flex items-center h-10 px-4 gap-3 border-b border-gray-100 last:border-b-0 hover:bg-white transition-colors">
+    <div className="flex min-h-[52px] flex-wrap items-center gap-x-3 gap-y-1 border-b border-hair py-2 last:border-b-0">
       <span
-        className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${dotBg(status)}`}
+        className={`h-2 w-2 flex-shrink-0 rounded-full ${dotBg(status)}`}
       />
       <span
-        className={`text-xs flex-1 truncate ${
+        className={`min-w-[8rem] flex-1 truncate text-base font-medium ${
           status === "struggling"
-            ? "text-red-600"
+            ? "text-status-red-ink"
             : status === "not_started"
-            ? "text-gray-400"
-            : "text-gray-900"
+            ? "text-ink-2"
+            : "text-ink"
         }`}
       >
         {tp.name}
@@ -986,7 +970,7 @@ function SubtopicRow({
         />
       )}
       <div className="flex items-center gap-2">
-        <div className="w-16 h-1 bg-gray-200 rounded-full overflow-hidden relative">
+        <div className="relative hidden h-1.5 w-16 overflow-hidden rounded-full bg-fill sm:block">
           <div
             className={`absolute end-0 top-0 bottom-0 rounded-full ${barBg(
               status
@@ -994,12 +978,12 @@ function SubtopicRow({
             style={{ width: `${tp.stats.pct}%` }}
           />
         </div>
-        <span className="text-[11px] font-bold tabular-nums w-7 text-start text-gray-600">
+        <span className="w-10 text-start text-[13px] font-semibold tabular-nums text-ink-2">
           {tp.stats.pct}%
         </span>
       </div>
       <span
-        className={`text-[9px] font-semibold w-14 text-center uppercase tracking-wider ${statusText(
+        className={`hidden w-16 text-center text-[13px] font-semibold sm:inline ${statusText(
           status
         )}`}
       >
@@ -1008,14 +992,14 @@ function SubtopicRow({
       {hasLesson && onOpenLesson ? (
         <button
           onClick={() => onOpenLesson(tp.latest_lesson_id!)}
-          className="flex-shrink-0 h-6 px-2 rounded-md bg-brand-50 hover:bg-brand-100 text-brand-700 text-[11px] font-semibold transition-colors"
+          className="min-h-11 flex-shrink-0 rounded-full border border-hair-strong bg-fill px-4 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] motion-reduce:transform-none"
         >
           {t("map.openLesson")}
         </button>
       ) : role === "teacher" && onCreateLesson ? (
         <button
           onClick={() => onCreateLesson(tp.id)}
-          className="flex-shrink-0 h-6 px-2 rounded-md border border-gray-200 hover:border-brand-300 hover:bg-brand-50 text-gray-600 hover:text-brand-700 text-[11px] font-semibold transition-colors"
+          className="min-h-11 flex-shrink-0 rounded-full border border-hair-strong bg-fill px-4 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] motion-reduce:transform-none"
         >
           {t("map.createLesson")}
         </button>
@@ -1054,28 +1038,13 @@ function recReasonKey(s: TopicStatus): string {
 function statusText(s: TopicStatus): string {
   switch (s) {
     case "mastered":
-      return "text-green-600";
+      return "text-status-green-ink";
     case "in_progress":
-      return "text-amber-600";
+      return "text-status-amber-ink";
     case "struggling":
-      return "text-red-600";
+      return "text-status-red-ink";
     default:
-      return "text-gray-400";
-  }
-}
-
-function stripeBg(s: TopicStatus): string {
-  switch (s) {
-    case "mastered":
-      return "bg-green-500";
-    case "in_progress":
-      return "bg-amber-500";
-    case "struggling":
-      return "bg-red-500";
-    default:
-      // Soft brand accent so not-started cards still feel inviting,
-      // matching the recolored progress ring.
-      return "bg-brand-200";
+      return "text-ink-3";
   }
 }
 
@@ -1142,10 +1111,10 @@ function DeadlineBadge({
 
   const overdue = days < 0;
   const tone = overdue
-    ? "bg-red-100 text-red-700 border-red-200"
+    ? "bg-red-50 text-status-red-ink"
     : days <= 7
-      ? "bg-red-50 text-red-700 border-red-200"
-      : "bg-amber-50 text-amber-700 border-amber-200";
+      ? "bg-red-50 text-status-red-ink"
+      : "bg-amber-50 text-status-amber-ink";
 
   const label = overdue
     ? t("map.deadlineOverdue")
@@ -1155,9 +1124,9 @@ function DeadlineBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-0.5 text-[9px] font-bold tabular-nums border rounded px-1.5 py-0.5 ${tone}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[13px] font-semibold tabular-nums ${tone}`}
     >
-      <CalendarClock size={9} />
+      <CalendarClock size={12} />
       {label}
     </span>
   );
@@ -1172,8 +1141,8 @@ function ringStroke(s: TopicStatus): string {
     case "struggling":
       return "#DC2626";
     default:
-      // Brand sky-blue instead of dead gray — signals "ready to start"
+      // Brand indigo instead of dead gray — signals "ready to start"
       // rather than "disabled".
-      return "#0EA5E9";
+      return "#4f5bd5";
   }
 }
