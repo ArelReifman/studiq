@@ -111,25 +111,36 @@ export function ProfileForm() {
 
   if (isLoading || !data) {
     return (
-      <div className="text-sm text-gray-400 py-10 text-center">
+      <div className="py-10 text-center text-base text-ink-3">
         {t("common.loading")}
       </div>
     );
   }
 
   return (
-    <div className="max-w-xl">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold">{t("profile.title")}</h1>
-        <p className="text-sm text-gray-500 mt-1">{t("profile.subtitle")}</p>
+    <div>
+      <div className="mb-8 motion-safe:animate-rise">
+        <h1 className="text-[34px] font-bold leading-tight text-ink sm:text-5xl">{t("profile.title")}</h1>
+        <p className="mt-1 text-base text-ink-2">{t("profile.subtitle")}</p>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-[240px_1fr] md:items-start">
+      {/* Who is signed in — read from the form's own fields, so it follows
+          what the user types before saving. */}
+      <div className="flex flex-col items-center gap-2 rounded-tile bg-white p-6 text-center shadow-hair">
+        <span className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-600 text-3xl font-semibold text-white">
+          {fullName.trim().charAt(0)}
+        </span>
+        <div className="mt-1 text-lg font-semibold text-ink">{fullName}</div>
+        <div dir="ltr" className="max-w-full truncate text-[13px] text-ink-3">{email}</div>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 space-y-4"
+        className="space-y-4 rounded-tile bg-white p-6 shadow-hair"
       >
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
             {t("profile.fullName")}
           </label>
           <input
@@ -137,12 +148,12 @@ export function ProfileForm() {
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             required
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="min-h-12 w-full rounded-field border-0 bg-fill px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
             {t("profile.email")}
           </label>
           <input
@@ -150,12 +161,12 @@ export function ProfileForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="min-h-12 w-full rounded-field border-0 bg-fill px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
             {t("profile.newPassword")}
           </label>
           <input
@@ -164,14 +175,14 @@ export function ProfileForm() {
             onChange={(e) => setNewPassword(e.target.value)}
             minLength={8}
             autoComplete="new-password"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="min-h-12 w-full rounded-field border-0 bg-fill px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
-          <p className="text-xs text-gray-400 mt-1">{t("profile.passwordHint")}</p>
+          <p className="mt-1.5 text-[13px] text-ink-3">{t("profile.passwordHint")}</p>
         </div>
 
         {passwordChanged && (
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("profile.confirmPassword")}
             </label>
             <input
@@ -180,14 +191,14 @@ export function ProfileForm() {
               onChange={(e) => setConfirmPassword(e.target.value)}
               minLength={8}
               autoComplete="new-password"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="min-h-12 w-full rounded-field border-0 bg-fill px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
         )}
 
         {sensitiveChange && (
-          <div className="pt-2 border-t border-gray-100">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+          <div className="border-t border-hair pt-4">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("profile.currentPassword")}
             </label>
             <input
@@ -196,22 +207,22 @@ export function ProfileForm() {
               onChange={(e) => setCurrentPassword(e.target.value)}
               required
               autoComplete="current-password"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="min-h-12 w-full rounded-field border-0 bg-fill px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="mt-1.5 text-[13px] text-ink-3">
               {t("profile.currentPasswordHint")}
             </p>
           </div>
         )}
 
         {error && (
-          <p className="text-red-500 text-sm bg-red-50 rounded-lg px-3 py-2">
+          <p className="rounded-tile-sm bg-red-50 px-4 py-3 text-[15px] font-medium text-status-red-ink">
             {error}
           </p>
         )}
 
         {savedAt && !error && (
-          <p className="text-green-700 text-sm bg-green-50 rounded-lg px-3 py-2">
+          <p className="rounded-tile-sm bg-green-50 px-4 py-3 text-[15px] font-medium text-status-green-ink">
             {t("profile.saved")}
           </p>
         )}
@@ -219,11 +230,12 @@ export function ProfileForm() {
         <button
           type="submit"
           disabled={mutation.isPending || !anyChange}
-          className="bg-brand-600 text-white rounded-lg px-4 py-2 font-medium hover:bg-brand-700 disabled:opacity-50 transition-colors"
+          className="min-h-11 rounded-full bg-brand-600 px-6 text-base font-medium text-white transition-[transform,background-color] duration-150 ease-soft hover:bg-brand-700 active:translate-y-px active:scale-[.985] disabled:opacity-50 motion-reduce:transform-none"
         >
           {mutation.isPending ? t("profile.saving") : t("profile.save")}
         </button>
       </form>
+      </div>
     </div>
   );
 }
