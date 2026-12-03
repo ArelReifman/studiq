@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/auth";
 import { useT } from "@/i18n";
 import { LanguageToggle } from "@/components/ui/language-toggle";
+import { Logo } from "@/components/brand/logo";
 import { GraduationCap, BookOpen, AlertCircle } from "lucide-react";
 
 type Mode = "pick" | "student" | "teacher";
@@ -119,28 +120,28 @@ export default function LoginPage() {
 
   const authErrorModal = authErrorOpen ? (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 backdrop-blur-[2px]"
       onClick={dismissAuthError}
       role="dialog"
       aria-modal="true"
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center animate-in fade-in zoom-in-95 duration-150"
+        className="w-full max-w-sm rounded-tile bg-white p-6 text-center shadow-lift"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-14 h-14 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
-          <AlertCircle size={28} className="text-red-600" />
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-red-50">
+          <AlertCircle size={28} className="text-status-red-ink" />
         </div>
-        <h2 className="text-xl font-bold text-gray-900 mb-2">
+        <h2 className="mb-2 text-xl font-bold text-ink">
           {t("login.wrongPasswordTitle")}
         </h2>
-        <p className="text-sm text-gray-600 mb-6">
+        <p className="mb-6 text-base text-ink-2">
           {t("login.wrongPasswordBody")}
         </p>
         <button
           onClick={dismissAuthError}
           autoFocus
-          className="w-full bg-brand-600 text-white rounded-lg py-2.5 font-medium hover:bg-brand-700 transition-colors"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-600 px-6 text-base font-medium text-white transition-[transform,background-color] duration-150 ease-soft hover:bg-brand-700 active:translate-y-px active:scale-[.985] disabled:opacity-50 motion-reduce:transform-none"
         >
           {t("login.backToMenu")}
         </button>
@@ -153,39 +154,40 @@ export default function LoginPage() {
     return (
       <>
       {authErrorModal}
-      <div className="bg-white rounded-2xl shadow-lg p-8 relative">
-        <div className="absolute top-4 end-4">
+      <div className="relative">
+        <div className="fixed start-4 top-4 z-10">
           <LanguageToggle />
         </div>
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-brand-700">{t("login.title")}</h1>
-          <p className="text-gray-500 mt-1">{t("login.welcome")}</p>
+        <div className="mb-8 flex flex-col items-center text-center">
+          <Logo size={56} className="mb-4" />
+          <h1 className="text-[34px] font-bold leading-tight text-ink sm:text-5xl">{t("login.title")}</h1>
+          <p className="mt-1 text-base text-ink-2">{t("login.welcome")}</p>
         </div>
 
-        <div className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <button
             onClick={() => setMode("student")}
-            className="w-full flex items-center gap-4 p-4 rounded-xl border-2 border-gray-200 hover:border-brand-400 hover:bg-brand-50 transition-all group"
+            className="group flex min-h-[88px] w-full items-center gap-4 rounded-tile bg-white p-5 shadow-hair sm:min-h-[200px] sm:flex-col sm:items-start sm:justify-between transition-[transform,box-shadow,background-color] duration-150 ease-soft hover:-translate-y-0.5 hover:shadow-lift hover:ring-brand-300 active:translate-y-px active:scale-[.985] motion-reduce:transform-none"
           >
-            <div className="w-12 h-12 rounded-full bg-brand-100 flex items-center justify-center group-hover:bg-brand-200 transition-colors">
+            <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-brand-50 transition-colors group-hover:bg-brand-100">
               <GraduationCap size={24} className="text-brand-600" />
             </div>
             <div className="text-start">
-              <p className="font-semibold text-gray-800">{t("login.imStudent")}</p>
-              <p className="text-xs text-gray-500">{t("login.studentSubtext")}</p>
+              <p className="text-lg font-semibold text-ink">{t("login.imStudent")}</p>
+              <p className="text-[13px] text-ink-3">{t("login.studentSubtext")}</p>
             </div>
           </button>
 
           <button
             onClick={() => setMode("teacher")}
-            className="w-full flex items-center gap-4 p-4 rounded-xl border-2 border-gray-200 hover:border-brand-400 hover:bg-brand-50 transition-all group"
+            className="group flex min-h-[88px] w-full items-center gap-4 rounded-tile bg-white p-5 shadow-hair sm:min-h-[200px] sm:flex-col sm:items-start sm:justify-between transition-[transform,box-shadow,background-color] duration-150 ease-soft hover:-translate-y-0.5 hover:shadow-lift hover:ring-brand-300 active:translate-y-px active:scale-[.985] motion-reduce:transform-none"
           >
-            <div className="w-12 h-12 rounded-full bg-brand-100 flex items-center justify-center group-hover:bg-brand-200 transition-colors">
+            <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-brand-50 transition-colors group-hover:bg-brand-100">
               <BookOpen size={24} className="text-brand-600" />
             </div>
             <div className="text-start">
-              <p className="font-semibold text-gray-800">{t("login.imTeacher")}</p>
-              <p className="text-xs text-gray-500">{t("login.teacherSubtext")}</p>
+              <p className="text-lg font-semibold text-ink">{t("login.imTeacher")}</p>
+              <p className="text-[13px] text-ink-3">{t("login.teacherSubtext")}</p>
             </div>
           </button>
         </div>
@@ -198,26 +200,27 @@ export default function LoginPage() {
   return (
     <>
     {authErrorModal}
-    <div className="bg-white rounded-2xl shadow-lg p-8 relative">
-      <div className="absolute top-4 end-4">
+    <div className="relative rounded-tile bg-white p-8 shadow-lift ring-1 ring-hair max-sm:p-6 motion-safe:animate-rise">
+      <div className="absolute end-4 top-4">
         <LanguageToggle />
       </div>
-      <div className="mb-6 text-center">
-        <h1 className="text-3xl font-bold text-brand-700">{t("login.title")}</h1>
-        <p className="text-gray-500 mt-1">
+      <div className="mb-6 flex flex-col items-center text-center">
+        <Logo size={44} className="mb-3" />
+        <h1 className="text-[34px] font-bold leading-tight text-ink">{t("login.title")}</h1>
+        <p className="mt-1 text-base text-ink-2">
           {mode === "student" ? t("login.studentSignIn") : t("login.teacherSignIn")}
         </p>
       </div>
 
       {justRegistered && (
-        <div className="mb-4 bg-green-50 border border-green-200 rounded-lg px-4 py-3 text-sm text-green-700">
+        <div className="mb-4 rounded-tile-sm bg-green-50 px-4 py-3 text-[15px] font-medium text-status-green-ink">
           {t("login.registered")}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
             {t("common.email")}
           </label>
           <input
@@ -225,12 +228,12 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="min-h-11 w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
             {t("common.password")}
           </label>
           <input
@@ -238,12 +241,12 @@ export default function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="min-h-11 w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
         {error && (
-          <p className="text-red-500 text-sm bg-red-50 rounded-lg px-3 py-2">
+          <p className="rounded-tile-sm bg-red-50 px-4 py-3 text-[15px] font-medium text-status-red-ink">
             {error}
           </p>
         )}
@@ -251,31 +254,31 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-brand-600 text-white rounded-lg py-2.5 font-medium hover:bg-brand-700 disabled:opacity-50 transition-colors"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-600 px-6 text-base font-medium text-white transition-[transform,background-color] duration-150 ease-soft hover:bg-brand-700 active:translate-y-px active:scale-[.985] disabled:opacity-50 motion-reduce:transform-none"
         >
           {loading ? t("login.signingIn") : t("login.signIn")}
         </button>
       </form>
 
       <div className="mt-6 space-y-2 text-center">
-        <p className="text-sm">
-          <Link href="/forgot-password" className="text-brand-600 hover:underline">
+        <p className="text-[15px]">
+          <Link href="/forgot-password" className="font-medium text-brand-700 hover:underline">
             {t("login.forgotPassword")}
           </Link>
         </p>
         {mode === "teacher" && (
-          <p className="text-sm text-gray-500">
+          <p className="text-[15px] text-ink-2">
             {t("login.newTeacher")}{" "}
-            <Link href="/register" className="text-brand-600 hover:underline">
+            <Link href="/register" className="font-medium text-brand-700 hover:underline">
               {t("login.createAccount")}
             </Link>
           </p>
         )}
         {mode === "student" && (
-          <p className="text-sm text-gray-500">
+          <p className="text-[15px] text-ink-2">
             <Link
               href="/register?role=student"
-              className="text-brand-600 hover:underline"
+              className="font-medium text-brand-700 hover:underline"
             >
               {t("login.noAccount")}
             </Link>
@@ -288,7 +291,7 @@ export default function LoginPage() {
             setEmail("");
             setPassword("");
           }}
-          className="text-xs text-gray-500 hover:text-brand-600 hover:underline"
+          className="inline-flex min-h-11 items-center text-[15px] text-ink-2 hover:text-brand-700"
         >
           &larr; {t("login.backToRoles")}
         </button>

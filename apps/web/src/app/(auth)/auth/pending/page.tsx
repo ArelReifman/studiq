@@ -56,36 +56,36 @@ export default function PendingApprovalPage() {
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center">
+    <div className="relative rounded-tile bg-white p-8 shadow-lift ring-1 ring-hair max-sm:p-6 text-center">
       <div className="flex justify-center mb-6">
         <Logo size={40} withWordmark />
       </div>
 
-      <div className="w-16 h-16 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center mx-auto mb-5">
-        <Clock size={28} className="text-amber-600" />
+      <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-amber-50">
+        <Clock size={28} className="text-status-amber-ink" />
       </div>
 
-      <h1 className="text-xl font-bold text-gray-900 mb-2">
+      <h1 className="mb-2 text-xl font-bold text-ink">
         {t("pending.title")}
       </h1>
-      <p className="text-sm text-gray-500 leading-relaxed mb-6">
+      <p className="mb-6 text-base leading-relaxed text-ink-2">
         {t("pending.body")}
       </p>
 
       {user?.email && (
-        <div className="bg-gray-50 border border-gray-100 rounded-lg px-4 py-3 mb-6">
-          <div className="text-[11px] text-gray-500 uppercase tracking-wider mb-1">
+        <div className="mb-6 rounded-tile-sm bg-fill px-4 py-3">
+          <div className="mb-1 text-[13px] font-semibold text-ink-3">
             {t("pending.registeredAs")}
           </div>
-          <div className="text-sm font-medium text-gray-900">{user.full_name}</div>
-          <div className="text-xs text-gray-500">{user.email}</div>
+          <div className="text-base font-medium text-ink">{user.full_name}</div>
+          <div className="text-[13px] text-ink-3">{user.email}</div>
         </div>
       )}
 
       <button
         onClick={checkStatus}
         disabled={checking}
-        className="w-full h-11 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 disabled:opacity-60 transition-colors flex items-center justify-center gap-2 mb-3"
+        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-600 px-6 text-base font-medium text-white transition-[transform,background-color] duration-150 ease-soft hover:bg-brand-700 active:translate-y-px active:scale-[.985] disabled:opacity-50 motion-reduce:transform-none mb-2"
       >
         <RefreshCw size={16} className={checking ? "animate-spin" : ""} />
         {checking ? t("pending.checking") : t("pending.checkAgain")}
@@ -93,13 +93,13 @@ export default function PendingApprovalPage() {
 
       <button
         onClick={handleLogout}
-        className="w-full h-10 rounded-lg text-sm text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full text-[15px] font-medium text-ink-2 transition-colors hover:bg-fill hover:text-ink"
       >
         <LogOut size={14} />
         {t("common.signOut")}
       </button>
 
-      <div className="mt-6 pt-6 border-t border-gray-100">
+      <div className="mt-6 border-t border-hair pt-6">
         <LanguageToggle className="justify-center" />
       </div>
     </div>
