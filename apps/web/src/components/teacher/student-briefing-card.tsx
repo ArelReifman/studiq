@@ -30,21 +30,21 @@ export function StudentBriefingCard({
 
   return (
     <div
-      className="mb-6 rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50 to-white p-5 shadow-sm"
+      className="mb-6 rounded-tile bg-hero p-6 text-white motion-safe:animate-rise sm:p-7"
     >
-      <div className="flex items-center gap-2 mb-3">
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-brand-100">
-          <Sparkles size={16} className="text-brand-600" />
+      <div className="mb-3 flex items-center gap-2.5">
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[rgba(17,18,40,0.2)]">
+          <Sparkles size={17} />
         </div>
         <div>
-          <h2 className="font-semibold text-sm text-gray-900">
+          <h2 className="text-base font-semibold">
             {t("briefing.title")}
           </h2>
-          <p className="text-xs text-gray-500">{subtitle}</p>
+          <p className="text-[13px] text-white/95">{subtitle}</p>
         </div>
       </div>
 
-      <div className="text-sm text-gray-700 whitespace-pre-line leading-relaxed pe-10">
+      <div className="whitespace-pre-line text-base leading-relaxed text-white">
         {briefing}
       </div>
     </div>
