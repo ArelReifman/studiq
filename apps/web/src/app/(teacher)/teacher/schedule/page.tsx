@@ -6,9 +6,9 @@ import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { notifyChange } from "@/lib/change-signal";
 import { useT, useLocaleStore } from "@/i18n";
-import { Card } from "@/components/ui/card";
+import { Tile } from "@/components/ui/tile";
 import { Calendar, TimeSlotGrid, type TimeSlot } from "@/components/calendar/calendar";
-import { Plus, CalendarCheck, MessageSquare, X, CalendarDays, CheckCircle2, AlertCircle, Pencil } from "lucide-react";
+import { Plus, CalendarCheck, MessageSquare, X, CalendarDays, CheckCircle2, AlertCircle, Pencil, ChevronDown } from "lucide-react";
 import { groupConsecutiveBookings, formatDurationI18n, getGroupAttendance, type BookingGroup } from "@/lib/booking-grouping";
 import { LessonFormModal, type EditableGroup } from "@/components/teacher/LessonFormModal";
 import { getIsraelToday } from "@/lib/time";
@@ -324,42 +324,42 @@ export default function TeacherSchedulePage() {
   });
 
   if (slotsLoading || bookingsLoading) {
-    return <p className="text-gray-500">{t("common.loading")}</p>;
+    return <p className="text-base text-ink-3">{t("common.loading")}</p>;
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
+    <div className="space-y-3 md:space-y-6">
+      <div className="mb-2 flex flex-wrap items-end justify-between gap-4 motion-safe:animate-rise">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">
+          <h1 className="text-[34px] font-bold leading-tight text-ink sm:text-5xl">
             {t("teacher.schedule")}
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="mt-1 text-base text-ink-2">
             {t("teacher.scheduleHint")}
           </p>
         </div>
 
         {/* Schedule lesson + Google Calendar connect / disconnect */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setLessonModal({ mode: "create" })}
-            className="flex items-center gap-1.5 text-sm text-white bg-brand-600 hover:bg-brand-700 rounded-lg px-3 py-1.5 font-medium transition-colors shadow-sm"
+            className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-brand-600 px-6 text-base font-medium text-white transition-[transform,background-color] duration-150 ease-soft hover:bg-brand-700 active:translate-y-px active:scale-[.985] active:duration-[90ms] disabled:opacity-50 motion-reduce:transform-none"
           >
-            <Plus size={14} />
+            <Plus size={18} />
             {t("teacher.scheduleLesson")}
           </button>
           {gcalStatusPending ? null : gcalStatus?.connected ? (
             <>
-              <span className="flex items-center gap-1.5 text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-1.5">
-                <CheckCircle2 size={14} />
+              <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-green-50 px-4 text-[15px] font-medium text-status-green-ink">
+                <CheckCircle2 size={16} />
                 {t("teacher.gcalConnected")}
               </span>
               <button
                 type="button"
                 onClick={() => disconnectGcalMutation.mutate()}
                 disabled={disconnectGcalMutation.isPending}
-                className="text-xs text-gray-500 hover:text-red-600 transition-colors px-2 py-1.5 rounded-md hover:bg-red-50"
+                className="min-h-11 rounded-full px-3 text-[15px] font-medium text-ink-2 transition-colors hover:bg-red-50 hover:text-status-red-ink"
               >
                 {t("teacher.gcalDisconnect")}
               </button>
@@ -369,9 +369,9 @@ export default function TeacherSchedulePage() {
               type="button"
               onClick={() => connectGcalMutation.mutate()}
               disabled={connectGcalMutation.isPending}
-              className="flex items-center gap-1.5 text-sm text-gray-700 bg-white border border-gray-200 rounded-lg px-3 py-1.5 hover:border-brand-300 hover:bg-brand-50 transition-colors shadow-sm disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-5 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] disabled:opacity-50 motion-reduce:transform-none"
             >
-              <CalendarDays size={14} />
+              <CalendarDays size={17} />
               {t("teacher.gcalConnect")}
             </button>
           )}
@@ -380,66 +380,66 @@ export default function TeacherSchedulePage() {
 
       {/* Google Calendar OAuth result banner */}
       {gcalBanner === "connected" && (
-        <div className="flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg px-4 py-3 text-sm text-green-700">
-          <CheckCircle2 size={15} />
+        <div className="flex items-center gap-2 rounded-tile-sm bg-green-50 py-1 pe-1 ps-4 text-[15px] font-medium text-status-green-ink">
+          <CheckCircle2 size={17} />
           {t("teacher.gcalConnectedBanner")}
           <button
             type="button"
             onClick={() => setGcalBanner(null)}
-            className="ms-auto text-green-600 hover:text-green-800"
+            className="ms-auto flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/60"
           >
-            <X size={14} />
+            <X size={17} />
           </button>
         </div>
       )}
       {gcalBanner === "error" && (
-        <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
-          <AlertCircle size={15} />
+        <div className="flex items-center gap-2 rounded-tile-sm bg-red-50 py-1 pe-1 ps-4 text-[15px] font-medium text-status-red-ink">
+          <AlertCircle size={17} />
           {t("teacher.gcalErrorBanner")}
           <button
             type="button"
             onClick={() => setGcalBanner(null)}
-            className="ms-auto text-red-600 hover:text-red-800"
+            className="ms-auto flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/60"
           >
-            <X size={14} />
+            <X size={17} />
           </button>
         </div>
       )}
 
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
+        <div className="rounded-tile-sm bg-red-50 px-4 py-3 text-[15px] font-medium text-status-red-ink">
           {error}
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 items-start gap-3 md:gap-6 lg:grid-cols-2">
         {/* Calendar */}
-        <Card>
+        <Tile>
           <Calendar
             activeDates={activeDates}
             bookedDates={bookedDates}
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
           />
-          <div className="flex flex-wrap gap-4 justify-center mt-3 text-xs text-gray-500">
+          <div className="mt-3 flex flex-wrap justify-center gap-4 text-[13px] text-ink-3">
             <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-brand-100 border border-brand-200" />
+              <span className="h-2.5 w-2.5 rounded-full bg-brand-50 ring-1 ring-brand-200" />
               {t("teacher.legendOpen")}
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+              <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
               {t("teacher.legendBooked")}
             </div>
           </div>
-        </Card>
+        </Tile>
 
         {/* Manage slots for selected date */}
-        <Card>
+        <Tile>
           {selectedDate ? (
             <>
               {groupsOnSelectedDate.length > 0 && (
-                <div className="mb-4 pb-4 border-b border-gray-100 space-y-2">
-                  <p className="text-xs font-bold uppercase tracking-wider text-gray-400">
+                <div className="mb-4 space-y-2 border-b border-hair pb-4">
+                  <p className="text-[13px] font-semibold text-ink-2">
                     {t("teacher.bookedOnThisDate")}
                   </p>
                   {groupsOnSelectedDate.map((g) => (
@@ -447,27 +447,27 @@ export default function TeacherSchedulePage() {
                       key={g.key}
                       className={
                         g.status === "approved"
-                          ? "flex items-center gap-2 bg-green-50 border border-green-200 rounded-lg px-3 py-2 text-sm"
-                          : "flex items-center gap-2 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2 text-sm"
+                          ? "flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-green-50 px-3 py-2 text-[15px]"
+                          : "flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-amber-50 px-3 py-2 text-[15px]"
                       }
                     >
-                      <span className="font-mono text-gray-700">
+                      <span dir="ltr" className="font-semibold tabular-nums text-ink">
                         {g.start_time}–{g.end_time}
                       </span>
                       {g.hours > 1 && (
-                        <span className="text-xs text-gray-500">
+                        <span className="text-[13px] text-ink-2">
                           ({formatDurationI18n(g.hours, t)})
                         </span>
                       )}
-                      <span className="text-gray-700">·</span>
-                      <span className="font-medium text-gray-800">
+                      <span className="text-ink-3">·</span>
+                      <span className="font-medium text-ink">
                         {g.student_name}
                       </span>
                       <span
                         className={
                           g.status === "approved"
-                            ? "ms-auto text-xs text-green-700"
-                            : "ms-auto text-xs text-orange-600"
+                            ? "ms-auto text-[13px] font-semibold text-status-green-ink"
+                            : "ms-auto text-[13px] font-semibold text-status-amber-ink"
                         }
                       >
                         {t(`booking.${g.status}`)}
@@ -478,13 +478,13 @@ export default function TeacherSchedulePage() {
                           render nothing. All rows in the group share the
                           status, so reading the first one is enough. */}
                       {g.bookings[0]?.calendar_sync_status === "pending" && (
-                        <span className="text-xs text-gray-500 whitespace-nowrap">
+                        <span className="whitespace-nowrap text-[13px] text-ink-2">
                           ⏳ מסתנכרן ליומן…
                         </span>
                       )}
                       {g.bookings[0]?.calendar_sync_status === "failed" && (
                         <span
-                          className="text-xs text-red-600 whitespace-nowrap"
+                          className="whitespace-nowrap text-[13px] font-medium text-status-red-ink"
                           title={t("teacher.calendarSyncFailedHint") || ""}
                         >
                           ⚠️ סנכרון ליומן נכשל
@@ -512,9 +512,9 @@ export default function TeacherSchedulePage() {
                   }
                   addMutation.mutate();
                 }}
-                className="mt-4 pt-4 border-t border-gray-100"
+                className="mt-4 border-t border-hair pt-4"
               >
-                <p className="text-sm font-medium text-gray-700 mb-2">
+                <p className="mb-2 text-[13px] font-semibold text-ink-2">
                   {t("teacher.addSlotForDate")}
                 </p>
                 {/* On mobile (< sm), the two time inputs sit side by side and
@@ -522,67 +522,67 @@ export default function TeacherSchedulePage() {
                     the button never overlaps the end-time input on narrow
                     screens. On sm+ it stays a single row as before. */}
                 <div className="flex flex-wrap items-end gap-2">
-                  <div className="flex-1 min-w-0">
-                    <label className="block text-xs text-gray-500 mb-1">
+                  <div className="min-w-0 flex-1">
+                    <label className="mb-1 block text-[13px] text-ink-3">
                       {t("teacher.startTime")}
                     </label>
                     <input
                       type="time"
                       value={startTime}
                       onChange={(e) => setStartTime(e.target.value)}
-                      className="w-full border border-gray-200 rounded-lg px-2 py-2 text-sm"
+                      className="min-h-11 w-full rounded-field border-0 bg-fill px-3 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
                     />
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <label className="block text-xs text-gray-500 mb-1">
+                  <div className="min-w-0 flex-1">
+                    <label className="mb-1 block text-[13px] text-ink-3">
                       {t("teacher.endTime")}
                     </label>
                     <input
                       type="time"
                       value={endTime}
                       onChange={(e) => setEndTime(e.target.value)}
-                      className="w-full border border-gray-200 rounded-lg px-2 py-2 text-sm"
+                      className="min-h-11 w-full rounded-field border-0 bg-fill px-3 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={addMutation.isPending}
-                    className="w-full sm:w-auto flex items-center justify-center gap-1 bg-brand-600 text-white px-3 py-2 rounded-lg text-sm font-medium hover:bg-brand-700 disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-5 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] disabled:opacity-50 motion-reduce:transform-none w-full justify-center sm:w-auto"
                   >
-                    <Plus size={14} />
+                    <Plus size={17} />
                     {t("teacher.add")}
                   </button>
                 </div>
               </form>
             </>
           ) : (
-            <p className="text-sm text-gray-400 text-center py-12">
+            <p className="py-12 text-center text-base text-ink-3">
               {t("teacher.pickDateFirst")}
             </p>
           )}
-        </Card>
+        </Tile>
       </div>
 
       {/* Upcoming approved lessons */}
-      <Card>
-        <div className="flex items-center gap-2 mb-4">
-          <CalendarCheck size={18} className="text-green-600" />
-          <h2 className="text-lg font-semibold text-gray-800">
+      <Tile>
+        <div className="mb-2 flex items-center gap-2">
+          <CalendarCheck size={20} className="text-ink-2" />
+          <h2 className="text-xl font-semibold text-ink">
             {t("teacher.upcomingLessons")}
           </h2>
           {upcomingGroups.length > 0 && (
-            <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">
+            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-green-50 px-1.5 text-[13px] font-semibold tabular-nums text-status-green-ink">
               {upcomingGroups.length}
             </span>
           )}
         </div>
 
         {upcomingGroups.length === 0 ? (
-          <p className="text-sm text-gray-400 py-4 text-center">
+          <p className="py-4 text-center text-base text-ink-3">
             {t("teacher.noUpcomingLessons")}
           </p>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-[rgba(29,29,31,0.12)]">
             {visibleUpcoming.map((g) => {
               const isCancelRequest = g.status === "cancel_requested";
               return (
@@ -590,40 +590,40 @@ export default function TeacherSchedulePage() {
                   key={g.key}
                   className={
                     isCancelRequest
-                      ? "flex items-start justify-between gap-3 border border-red-200 bg-red-50 rounded-lg p-3 transition-colors"
-                      : "flex items-start justify-between gap-3 border border-gray-100 rounded-lg p-3 hover:border-brand-200 transition-colors"
+                      ? "-mx-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-red-50 px-3 py-3"
+                      : "flex flex-wrap items-center justify-between gap-3 py-3"
                   }
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm text-gray-500">
+                  <div className="min-w-[min(100%,15rem)] flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-base font-semibold text-ink">
                         {formatDate(g.date, locale)}
                       </span>
-                      <span className="font-medium text-gray-800">
+                      <span className="text-base text-ink">
                         {g.student_name}
                       </span>
-                      <span className="font-mono text-sm font-semibold text-brand-700" dir="ltr">
+                      <span className="rounded-lg bg-brand-50 px-2 py-0.5 text-[13px] font-semibold tabular-nums text-brand-700" dir="ltr">
                         {g.start_time}–{g.end_time}
                       </span>
                       {g.hours >= 1 && (
-                        <span className="text-xs bg-brand-50 text-brand-700 px-2 py-0.5 rounded-full font-medium">
+                        <span className="rounded-full bg-fill px-2 py-0.5 text-[13px] font-medium text-ink-2">
                           {formatDurationI18n(g.hours, t)}
                         </span>
                       )}
                       {isCancelRequest && (
-                        <span className="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-medium">
+                        <span className="rounded-full bg-white px-2 py-0.5 text-[13px] font-semibold text-status-red-ink">
                           {t("teacher.cancelPending")}
                         </span>
                       )}
                     </div>
                     {g.student_note && (
-                      <div className="flex items-start gap-1.5 mt-1 text-xs text-gray-500">
-                        <MessageSquare size={11} className="flex-shrink-0 mt-0.5" />
-                        <span className="italic">{g.student_note}</span>
+                      <div className="mt-1 flex items-start gap-1.5 text-[15px] text-ink-2">
+                        <MessageSquare size={14} className="mt-1 flex-shrink-0" />
+                        <span>{g.student_note}</span>
                       </div>
                     )}
                   </div>
-                  <div className="flex-shrink-0 flex items-center gap-1">
+                  <div className="flex flex-shrink-0 items-center gap-2">
                     {/* Edit — only for upcoming (not cancel_requested) lessons */}
                     {!isCancelRequest && (
                       <button
@@ -642,9 +642,9 @@ export default function TeacherSchedulePage() {
                             },
                           })
                         }
-                        className="inline-flex items-center gap-1 text-xs text-brand-600 hover:text-brand-800 hover:bg-brand-50 rounded-md px-2 py-1 transition-colors"
+                        className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-5 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] disabled:opacity-50 motion-reduce:transform-none"
                       >
-                        <Pencil size={12} />
+                        <Pencil size={15} />
                         {t("teacher.editLesson")}
                       </button>
                     )}
@@ -656,9 +656,9 @@ export default function TeacherSchedulePage() {
                         }
                       }}
                       disabled={cancelLessonMutation.isPending}
-                      className="inline-flex items-center gap-1 text-xs text-red-500 hover:text-red-700 hover:bg-red-50 rounded-md px-2 py-1 transition-colors disabled:opacity-50"
+                      className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-5 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] disabled:opacity-50 motion-reduce:transform-none"
                     >
-                      <X size={13} />
+                      <X size={16} />
                       {t("teacher.cancelLesson")}
                     </button>
                   </div>
@@ -671,7 +671,7 @@ export default function TeacherSchedulePage() {
               <button
                 type="button"
                 onClick={() => setShowAllUpcoming((v) => !v)}
-                className="w-full text-xs text-brand-600 hover:text-brand-800 py-1.5 border border-dashed border-brand-200 rounded-lg hover:bg-brand-50 transition-colors"
+                className="mt-2 min-h-11 w-full rounded-full text-[15px] font-medium text-brand-700 transition-colors hover:bg-brand-50"
               >
                 {showAllUpcoming
                   ? t("common.showLess")
@@ -683,39 +683,37 @@ export default function TeacherSchedulePage() {
 
         {/* Cancelled lessons — collapsible */}
         {cancelledTeacherGroups.length > 0 && (
-          <div className={`${upcomingGroups.length > 0 ? "mt-3 pt-3" : "mt-1"} border-t border-gray-100`}>
+          <div className={`${upcomingGroups.length > 0 ? "mt-3 pt-2" : "mt-1"} border-t border-hair`}>
             <button
               type="button"
               onClick={() => setShowCancelledTeacher((v) => !v)}
-              className="flex items-center gap-2 text-xs text-gray-400 hover:text-gray-600 py-1 w-full text-start"
+              className="flex min-h-11 w-full items-center gap-2 text-start text-[15px] text-ink-2 hover:text-ink"
             >
-              <span className={`transition-transform duration-150 ${showCancelledTeacher ? "rotate-90" : ""}`}>
-                ▶
-              </span>
+              <ChevronDown size={16} className={`transition-transform duration-150 ease-soft ${showCancelledTeacher ? "" : "rtl:rotate-90 ltr:-rotate-90"}`} />
               {t("booking.cancelledLessons")}
-              <span className="bg-gray-100 text-gray-500 rounded-full px-1.5 py-0.5 font-medium">
+              <span className="rounded-full bg-fill px-2 py-0.5 text-[13px] font-semibold tabular-nums text-ink-2">
                 {cancelledTeacherGroups.length}
               </span>
             </button>
             {showCancelledTeacher && (
-              <div className="mt-1 space-y-1.5">
+              <div className="mt-1 divide-y divide-[rgba(29,29,31,0.12)]">
                 {cancelledTeacherGroups.map((g) => (
                   <div
                     key={g.key}
-                    className="border border-gray-100 rounded-lg p-3 opacity-55"
+                    className="py-2.5 text-ink-3"
                   >
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm text-gray-500">
+                    <div className="flex flex-wrap items-center gap-2 text-[15px]">
+                      <span>
                         {formatDate(g.date, locale)}
                       </span>
-                      <span className="text-sm text-gray-600">
+                      <span>
                         {g.student_name}
                       </span>
-                      <span className="font-mono text-sm text-gray-600" dir="ltr">
+                      <span className="tabular-nums line-through" dir="ltr">
                         {g.start_time}–{g.end_time}
                       </span>
                       {g.hours >= 1 && (
-                        <span className="text-xs text-gray-400">
+                        <span className="text-[13px]">
                           {formatDurationI18n(g.hours, t)}
                         </span>
                       )}
@@ -726,42 +724,42 @@ export default function TeacherSchedulePage() {
             )}
           </div>
         )}
-      </Card>
+      </Tile>
 
       {/* Past lessons — mark whether each one actually took place */}
       {recentPastGroups.length > 0 && (
-        <Card>
-          <div className="flex items-center gap-2 mb-4">
-            <CalendarCheck size={18} className="text-gray-500" />
-            <h2 className="text-lg font-semibold text-gray-800">
+        <Tile>
+          <div className="mb-2 flex items-center gap-2">
+            <CalendarCheck size={20} className="text-ink-3" />
+            <h2 className="text-xl font-semibold text-ink">
               {t("teacher.pastLessons")}
             </h2>
-            <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full font-medium">
+            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-fill px-1.5 text-[13px] font-semibold tabular-nums text-ink-2">
               {recentPastGroups.length}
             </span>
           </div>
 
-          <div className="space-y-2">
+          <div className="divide-y divide-[rgba(29,29,31,0.12)]">
             {visiblePast.map((g) => {
               const attendance = getGroupAttendance(g);
               return (
                 <div
                   key={g.key}
-                  className="flex items-start justify-between gap-3 border border-gray-100 rounded-lg p-3"
+                  className="flex flex-wrap items-center justify-between gap-3 py-3"
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-3 flex-wrap">
-                      <span className="text-sm text-gray-500">
+                  <div className="min-w-[min(100%,15rem)] flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-base font-semibold text-ink">
                         {formatDate(g.date, locale)}
                       </span>
-                      <span className="font-medium text-gray-800">
+                      <span className="text-base text-ink">
                         {g.student_name}
                       </span>
-                      <span className="font-mono text-sm font-semibold text-gray-700" dir="ltr">
+                      <span className="rounded-lg bg-fill px-2 py-0.5 text-[13px] font-semibold tabular-nums text-ink-2" dir="ltr">
                         {g.start_time}–{g.end_time}
                       </span>
                       {g.hours >= 1 && (
-                        <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full font-medium">
+                        <span className="text-[13px] text-ink-3">
                           {formatDurationI18n(g.hours, t)}
                         </span>
                       )}
@@ -769,7 +767,7 @@ export default function TeacherSchedulePage() {
                   </div>
 
                   {/* Three-segment toggle: Took place / Didn't / Not marked */}
-                  <div className="flex-shrink-0 flex items-center rounded-md overflow-hidden border border-gray-200 text-xs">
+                  <div className="flex flex-shrink-0 items-center gap-0.5 rounded-full bg-black/[0.045] p-0.5 text-[15px]">
                     <button
                       type="button"
                       disabled={markAttendanceMutation.isPending}
@@ -783,8 +781,8 @@ export default function TeacherSchedulePage() {
                       }
                       className={
                         attendance === "attended"
-                          ? "px-2.5 py-1 bg-green-100 text-green-700 font-medium"
-                          : "px-2.5 py-1 text-gray-500 hover:bg-gray-50"
+                          ? "min-h-11 rounded-full bg-white px-4 font-semibold text-status-green-ink shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                          : "min-h-11 rounded-full px-4 font-medium text-ink-2 hover:text-ink"
                       }
                     >
                       {t("teacher.attended")}
@@ -802,8 +800,8 @@ export default function TeacherSchedulePage() {
                       }
                       className={
                         attendance === "no_show"
-                          ? "px-2.5 py-1 bg-red-100 text-red-700 font-medium border-s border-gray-200"
-                          : "px-2.5 py-1 text-gray-500 hover:bg-gray-50 border-s border-gray-200"
+                          ? "min-h-11 rounded-full bg-white px-4 font-semibold text-status-red-ink shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                          : "min-h-11 rounded-full px-4 font-medium text-ink-2 hover:text-ink"
                       }
                     >
                       {t("teacher.noShow")}
@@ -818,7 +816,7 @@ export default function TeacherSchedulePage() {
               <button
                 type="button"
                 onClick={() => setShowAllPast((v) => !v)}
-                className="w-full text-xs text-gray-500 hover:text-gray-700 py-1.5 border border-dashed border-gray-200 rounded-lg hover:bg-gray-50 transition-colors mt-1"
+                className="mt-2 min-h-11 w-full rounded-full text-[15px] font-medium text-ink-2 transition-colors hover:bg-fill hover:text-ink"
               >
                 {showAllPast
                   ? t("common.showLess")
@@ -826,7 +824,7 @@ export default function TeacherSchedulePage() {
               </button>
             )}
           </div>
-        </Card>
+        </Tile>
       )}
 
       {/* Lesson form modal — create or edit */}
