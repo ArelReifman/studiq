@@ -3,17 +3,20 @@ import { cn } from "@/lib/utils";
 type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
 type ButtonSize = "sm" | "md" | "lg";
 
+// One button pair across the app: a filled primary for the screen's main
+// action, and a quiet secondary (fill + ink outline) for everything else.
 const variantStyles: Record<ButtonVariant, string> = {
   primary: "bg-brand-600 text-white hover:bg-brand-700",
-  secondary: "bg-gray-100 text-gray-700 hover:bg-gray-200",
-  danger: "bg-red-500 text-white hover:bg-red-600",
-  ghost: "text-gray-600 hover:bg-gray-100",
+  secondary: "bg-fill text-ink border border-hair-strong hover:bg-gray-200",
+  danger: "bg-red-600 text-white hover:bg-red-700",
+  ghost: "text-ink-2 hover:bg-fill",
 };
 
+// Every size is a 44px target; the size only changes the side padding.
 const sizeStyles: Record<ButtonSize, string> = {
-  sm: "px-3 py-1.5 text-sm",
-  md: "px-4 py-2 text-sm",
-  lg: "px-6 py-2.5 text-base",
+  sm: "px-[18px] text-base",
+  md: "px-6 text-base",
+  lg: "px-7 text-base",
 };
 
 export function Button({
@@ -39,7 +42,12 @@ export function Button({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-full font-medium",
+        // Press feedback on pointer-down: 1px down and a touch smaller, 90ms.
+        "transition-[transform,background-color] duration-150 ease-soft",
+        "active:translate-y-px active:scale-[.985] active:duration-[90ms]",
+        "motion-reduce:transition-none motion-reduce:active:transform-none",
+        "disabled:cursor-not-allowed disabled:opacity-50 disabled:active:transform-none",
         variantStyles[variant],
         sizeStyles[size],
         className
