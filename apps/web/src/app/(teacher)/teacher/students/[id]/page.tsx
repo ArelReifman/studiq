@@ -532,7 +532,7 @@ export default function StudentDetailPage() {
                   <div className="flex items-center justify-between gap-2">
                     <Link
                       href={`/teacher/students/${id}/lessons/${l.id}`}
-                      className="group min-w-0 flex-1"
+                      className="group flex min-h-11 min-w-0 flex-1 flex-col justify-center"
                     >
                       <p className="truncate text-base font-semibold text-ink transition-colors group-hover:text-brand-700">
                         {l.title}
