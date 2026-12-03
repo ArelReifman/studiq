@@ -262,14 +262,14 @@ export default function LoginPage() {
 
       <div className="mt-6 space-y-2 text-center">
         <p className="text-[15px]">
-          <Link href="/forgot-password" className="font-medium text-brand-700 hover:underline">
+          <Link href="/forgot-password" className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline">
             {t("login.forgotPassword")}
           </Link>
         </p>
         {mode === "teacher" && (
           <p className="text-[15px] text-ink-2">
             {t("login.newTeacher")}{" "}
-            <Link href="/register" className="font-medium text-brand-700 hover:underline">
+            <Link href="/register" className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline">
               {t("login.createAccount")}
             </Link>
           </p>
@@ -278,7 +278,7 @@ export default function LoginPage() {
           <p className="text-[15px] text-ink-2">
             <Link
               href="/register?role=student"
-              className="font-medium text-brand-700 hover:underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline"
             >
               {t("login.noAccount")}
             </Link>

@@ -289,7 +289,7 @@ export default function RegisterPage() {
       {!isStudent && (
         <p className="mt-6 text-center text-[15px] text-ink-2">
           {t("register.alreadyHave")}{" "}
-          <Link href="/login" className="font-medium text-brand-700 hover:underline">
+          <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline">
             {t("register.signIn")}
           </Link>
         </p>
