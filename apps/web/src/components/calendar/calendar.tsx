@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Clock, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useT, useLocaleStore } from "@/i18n";
 
@@ -232,7 +232,10 @@ export function TimeSlotGrid({
           {emptyLabel ?? t("booking.noSlotsForDate")}
         </p>
       ) : (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2">
+          {/* Columns follow the width the grid actually has (a half-width
+              tile on desktop, the full screen on a phone), so a pill never
+              gets narrower than its time plus the remove button. */}
           {slots.map((slot) => (
             <div
               key={slot.id}
@@ -244,9 +247,8 @@ export function TimeSlotGrid({
               <button
                 type="button"
                 onClick={() => onSelectSlot(slot)}
-                className="flex min-h-11 flex-1 items-center justify-center gap-1.5 px-2 text-[15px] font-semibold tabular-nums"
+                className="flex min-h-11 min-w-0 flex-1 items-center justify-center ps-3 text-[15px] font-semibold tabular-nums"
               >
-                <Clock size={15} className="opacity-60" />
                 {slot.start_time}
               </button>
               {onRemoveSlot && (
