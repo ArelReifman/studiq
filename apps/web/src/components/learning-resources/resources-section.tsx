@@ -103,21 +103,21 @@ export function ResourcesSection(props: Props) {
 
   return (
     <section
-      className={isTab ? "space-y-3" : "space-y-2 pt-3 border-t border-gray-100"}
+      className={isTab ? "space-y-3" : "space-y-2 border-t border-hair pt-4"}
     >
       <header className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <h3
             className={
               isTab
-                ? "text-sm font-semibold text-gray-800"
-                : "text-[11px] font-bold tracking-wider uppercase text-gray-500"
+                ? "text-[17px] font-semibold text-ink"
+                : "text-[13px] font-semibold text-ink-2"
             }
           >
             {t("resources.sectionTitle")}
           </h3>
           {isTab && (
-            <p className="text-xs text-gray-500">
+            <p className="text-[15px] text-ink-2">
               {t("resources.sectionHint")}
             </p>
           )}
@@ -127,24 +127,24 @@ export function ResourcesSection(props: Props) {
           <button
             type="button"
             onClick={() => setShowUpload(true)}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 px-2.5 py-1.5 rounded-md transition-colors flex-shrink-0"
+            className="inline-flex min-h-11 flex-shrink-0 items-center gap-1.5 rounded-full border border-hair-strong bg-fill px-4 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] motion-reduce:transform-none"
           >
-            <Plus size={12} />
+            <Plus size={15} />
             {isTab ? t("resources.uploadCta") : t("resources.uploadShort")}
           </button>
         )}
       </header>
 
       {isLoading ? (
-        <div className="text-xs text-gray-400">…</div>
+        <div className="text-[13px] text-ink-3">…</div>
       ) : !visibleResources || visibleResources.length === 0 ? (
-        <div className="text-xs text-gray-400 px-1">
+        <div className="text-[15px] text-ink-3">
           {role === "teacher"
             ? t("resources.empty")
             : t("resources.emptyStudent")}
         </div>
       ) : (
-        <div className="space-y-1.5">
+        <div>
           {visibleResources.map((r: LearningResource) => (
             <ResourceItem
               key={r.id}
