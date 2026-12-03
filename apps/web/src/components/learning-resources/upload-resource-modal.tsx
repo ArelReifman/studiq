@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
 import { learningResourcesApi } from "@/lib/api";
@@ -107,25 +107,25 @@ export function UploadResourceModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <h2 className="text-base font-semibold text-gray-800">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
+      <div className="w-full rounded-tile bg-white shadow-lift max-w-md">
+        <div className="flex items-center justify-between gap-3 px-6 pb-2 pt-5">
+          <h2 className="text-xl font-semibold text-ink">
             {t("resources.uploadTitle")}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
+            className="-me-2 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-fill hover:text-ink"
             aria-label={t("resources.cancel")}
           >
             <X size={18} />
           </button>
         </div>
 
-        <div className="px-6 py-5 space-y-4">
+        <div className="space-y-4 px-6 py-4">
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("resources.titleLabel")}
             </label>
             <input
@@ -133,12 +133,12 @@ export function UploadResourceModal({
               onChange={(e) => setTitle(e.target.value)}
               maxLength={255}
               placeholder={t("resources.titlePlaceholder")}
-              className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-brand-400"
+              className="w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-11"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("resources.descriptionLabel")}
             </label>
             <textarea
@@ -147,22 +147,22 @@ export function UploadResourceModal({
               maxLength={2000}
               rows={2}
               placeholder={t("resources.descriptionPlaceholder")}
-              className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-brand-400 resize-none"
+              className="w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none py-3"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("resources.fileLabel")}
             </label>
             <input
               type="file"
               accept="application/pdf,image/jpeg,image/png,image/webp"
               onChange={(e) => handleFile(e.target.files?.[0] ?? null)}
-              className="block w-full text-sm text-gray-600 file:mr-3 file:rounded-md file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-gray-700 hover:file:bg-gray-200"
+              className="block w-full text-[15px] text-ink-2 file:me-3 file:min-h-11 file:cursor-pointer file:rounded-full file:border file:border-solid file:border-hair-strong file:bg-fill file:px-5 file:text-[15px] file:font-medium file:text-ink hover:file:bg-gray-200"
             />
             {file && (
-              <div className="text-[11px] text-gray-500 mt-1 truncate">
+              <div className="mt-1.5 truncate text-[13px] text-ink-3">
                 {file.name} · {Math.round(file.size / 1024)} KB
               </div>
             )}
@@ -170,31 +170,37 @@ export function UploadResourceModal({
 
           {topics.length > 0 && (
             <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
+              <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
                 {t("resources.scopeLabel")}
               </label>
-              <select
-                value={topicId}
-                onChange={(e) => setTopicId(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white"
-              >
-                <option value="">{t("resources.scopeWholeCourse")}</option>
-                {topics.map((topic) => (
-                  <option key={topic.id} value={topic.id}>
-                    {topic.depth ? "— " : ""}
-                    {topic.name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={topicId}
+                  onChange={(e) => setTopicId(e.target.value)}
+                  className="min-h-11 w-full appearance-none rounded-field border-0 bg-fill pe-11 ps-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
+                >
+                  <option value="">{t("resources.scopeWholeCourse")}</option>
+                  {topics.map((topic) => (
+                    <option key={topic.id} value={topic.id}>
+                      {topic.depth ? "— " : ""}
+                      {topic.name}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={16}
+                  className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-ink-3"
+                />
+              </div>
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("resources.visibilityLabel")}
             </label>
-            <div className="flex flex-col gap-1.5 text-sm">
-              <label className="flex items-center gap-2 cursor-pointer">
+            <div className="flex flex-col gap-1.5 text-base">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-base text-ink">
                 <input
                   type="radio"
                   name="vis"
@@ -203,7 +209,7 @@ export function UploadResourceModal({
                 />
                 {t("resources.visibilityTeacher")}
               </label>
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-base text-ink">
                 <input
                   type="radio"
                   name="vis"
@@ -216,13 +222,13 @@ export function UploadResourceModal({
           </div>
 
           {error && (
-            <div className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-md px-3 py-2">
+            <div className="rounded-tile-sm bg-red-50 px-4 py-3 text-[15px] font-medium text-status-red-ink">
               {error}
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-6 py-3 border-t border-gray-100 bg-gray-50 rounded-b-2xl">
+        <div className="flex flex-wrap items-center justify-end gap-2 px-6 pb-6 pt-2">
           <Button variant="ghost" onClick={onClose} disabled={upload.isPending}>
             {t("resources.cancel")}
           </Button>
