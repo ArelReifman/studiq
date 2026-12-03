@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { useT, useLocaleStore } from "@/i18n";
-import { Card } from "@/components/ui/card";
+import { Tile } from "@/components/ui/tile";
 import { BarChart2, Search, ChevronDown, ChevronUp } from "lucide-react";
 
 interface StudentActivityRow {
@@ -77,81 +77,89 @@ export default function AnalyticsPage() {
     });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-800">
+    <div className="space-y-4">
+      <div className="mb-8 motion-safe:animate-rise">
+        <h1 className="text-[34px] font-bold leading-tight text-ink sm:text-5xl">
           {t("analytics.title")}
         </h1>
-        <p className="text-sm text-gray-400 mt-1">{t("analytics.subtitle")}</p>
+        <p className="mt-1 text-base text-ink-2">{t("analytics.subtitle")}</p>
       </div>
 
       {rows.length > 0 && (
-        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
             <Search
-              size={15}
-              className="absolute top-1/2 -translate-y-1/2 start-3 text-gray-300"
+              size={17}
+              className="absolute start-4 top-1/2 -translate-y-1/2 text-ink-3"
             />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t("analytics.searchByName")}
-              className="w-full border border-gray-200 rounded-lg ps-9 pe-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+              className="min-h-12 w-full rounded-full border-0 bg-white pe-4 ps-11 text-base text-ink shadow-hair placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
           {courseOptions.length > 0 && (
-            <select
-              value={courseFilter}
-              onChange={(e) => setCourseFilter(e.target.value)}
-              className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 bg-white"
-            >
-              <option value="">{t("analytics.allCourses")}</option>
-              {courseOptions.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                value={courseFilter}
+                onChange={(e) => setCourseFilter(e.target.value)}
+                className="min-h-12 w-full appearance-none rounded-full border-0 bg-white pe-11 ps-5 text-[15px] font-medium text-ink shadow-hair focus:outline-none focus:ring-2 focus:ring-brand-500"
+              >
+                <option value="">{t("analytics.allCourses")}</option>
+                {courseOptions.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={16}
+                className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-ink-3"
+              />
+            </div>
           )}
         </div>
       )}
 
       {isLoading ? (
-        <p className="text-sm text-gray-400">{t("common.loading")}</p>
+        <p className="text-base text-ink-3">{t("common.loading")}</p>
       ) : rows.length === 0 ? (
-        <div className="text-center py-16 border border-dashed border-gray-200 rounded-xl bg-white">
-          <div className="w-12 h-12 rounded-full bg-brand-50 mx-auto mb-3 flex items-center justify-center">
-            <BarChart2 size={20} className="text-brand-500" />
+        <div className="flex flex-col items-center rounded-tile bg-brand-50 px-6 py-14 text-center">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white text-brand-600">
+            <BarChart2 size={22} />
           </div>
-          <p className="text-sm text-gray-500">{t("analytics.noStudents")}</p>
+          <p className="text-base text-ink-2">{t("analytics.noStudents")}</p>
         </div>
       ) : sorted.length === 0 ? (
-        <div className="text-center py-16 border border-dashed border-gray-200 rounded-xl bg-white">
-          <p className="text-sm text-gray-500">{t("analytics.noResults")}</p>
+        <div className="rounded-tile bg-white px-6 py-14 text-center shadow-hair">
+          <p className="text-base text-ink-2">{t("analytics.noResults")}</p>
         </div>
       ) : (
-        <Card className="p-0 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+        <Tile className="overflow-hidden px-0 py-2 max-sm:px-0">
+          {/* Phones show name, last seen, lessons opened and the expander;
+              logins and map opens join from the small-tablet width up. */}
+          <div className="overflow-x-auto px-2 sm:px-6">
+            <table className="w-full text-[15px] sm:min-w-[34rem]">
               <thead>
-                <tr className="border-b border-gray-100 text-start">
-                  <th className="text-start font-medium text-gray-500 px-4 py-3">
+                <tr className="border-b border-hair text-start">
+                  <th className="px-2 py-3 text-start text-[13px] sm:px-3 font-semibold text-ink-3">
                     {t("analytics.student")}
                   </th>
-                  <th className="text-start font-medium text-gray-500 px-4 py-3">
+                  <th className="px-2 py-3 text-start text-[13px] sm:px-3 font-semibold text-ink-3">
                     {t("analytics.lastSeen")}
                   </th>
-                  <th className="text-center font-medium text-gray-500 px-4 py-3">
+                  <th className="hidden px-2 py-3 text-center sm:px-3 text-[13px] font-semibold text-ink-3 sm:table-cell">
                     {t("analytics.logins")}
                   </th>
-                  <th className="text-center font-medium text-gray-500 px-4 py-3">
+                  <th className="px-2 py-3 text-center text-[13px] sm:px-3 font-semibold text-ink-3">
                     {t("analytics.lessonsOpened")}
                   </th>
-                  <th className="text-center font-medium text-gray-500 px-4 py-3">
+                  <th className="hidden px-2 py-3 text-center sm:px-3 text-[13px] font-semibold text-ink-3 sm:table-cell">
                     {t("analytics.mapOpened")}
                   </th>
-                  <th className="px-4 py-3" />
+                  <th className="w-12 px-1 py-3" />
                 </tr>
               </thead>
               <tbody>
@@ -161,7 +169,7 @@ export default function AnalyticsPage() {
               </tbody>
             </table>
           </div>
-        </Card>
+        </Tile>
       )}
     </div>
   );
@@ -196,17 +204,17 @@ function StudentActivityRow({
 
   return (
     <>
-      <tr className="border-b border-gray-50 last:border-0 hover:bg-gray-50/60 transition-colors">
-        <td className="px-4 py-3">
-          <p className="font-medium text-gray-900">{row.full_name}</p>
+      <tr className="border-b border-hair transition-colors last:border-0 hover:bg-fill/60">
+        <td className="px-2 py-3 sm:px-3">
+          <p className="font-semibold text-ink">{row.full_name}</p>
           {row.courses.length > 0 && (
-            <p className="text-xs text-gray-400 mt-0.5">
+            <p className="mt-0.5 text-[13px] text-ink-3">
               {row.courses.join(" · ")}
             </p>
           )}
         </td>
         <td
-          className={`px-4 py-3 ${stale ? "text-red-600" : "text-gray-600"}`}
+          className={`px-2 py-3 tabular-nums sm:px-3 ${stale ? "font-medium text-status-red-ink" : "text-ink-2"}`}
           title={
             row.login_dates.length
               ? `${t("analytics.loginHistory")}: ${row.login_dates
@@ -219,45 +227,45 @@ function StudentActivityRow({
             ? formatDateTime(row.supabase_last_sign_in_at, locale)
             : t("analytics.never")}
         </td>
-        <td className="px-4 py-3 text-center text-gray-600">
+        <td className="hidden px-2 py-3 text-center sm:px-3 font-semibold tabular-nums text-ink sm:table-cell">
           {row.login_count}
         </td>
-        <td className="px-4 py-3 text-center text-gray-600">
+        <td className="px-2 py-3 text-center font-semibold sm:px-3 tabular-nums text-ink">
           {row.lesson_opened_count}
         </td>
-        <td className="px-4 py-3 text-center text-gray-600">
+        <td className="hidden px-2 py-3 text-center sm:px-3 font-semibold tabular-nums text-ink sm:table-cell">
           {row.learning_map_opened_count}
         </td>
-        <td className="px-4 py-3 text-center">
+        <td className="px-1 py-1 text-center">
           {row.lesson_opened_count > 0 && (
             <button
               onClick={() => setExpanded((v) => !v)}
-              className="text-gray-400 hover:text-brand-500 transition-colors"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-fill hover:text-brand-700"
               aria-label={t("analytics.lessonsOpened")}
             >
               {expanded ? (
-                <ChevronUp size={16} />
+                <ChevronUp size={18} />
               ) : (
-                <ChevronDown size={16} />
+                <ChevronDown size={18} />
               )}
             </button>
           )}
         </td>
       </tr>
       {expanded && (
-        <tr className="bg-gray-50/60">
+        <tr className="bg-fill/60">
           <td colSpan={6} className="px-4 py-3">
             {lessonEventsLoading ? (
-              <p className="text-xs text-gray-400">{t("common.loading")}</p>
+              <p className="text-[13px] text-ink-3">{t("common.loading")}</p>
             ) : (
               <ul className="space-y-1">
                 {lessonOpens.map((ev, i) => (
                   <li
                     key={i}
-                    className="flex items-center justify-between text-xs text-gray-600"
+                    className="flex min-h-9 items-center justify-between gap-3 text-[15px] text-ink"
                   >
                     <span>{ev.lesson_title ?? ev.lesson_id ?? "—"}</span>
-                    <span className="text-gray-400">
+                    <span className="whitespace-nowrap text-[13px] tabular-nums text-ink-3">
                       {formatDateTime(ev.occurred_at, locale)}
                     </span>
                   </li>
