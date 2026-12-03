@@ -37,7 +37,7 @@ export function HideTopicDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <form
@@ -46,20 +46,20 @@ export function HideTopicDialog({
           e.preventDefault();
           if (!pending) onConfirm(lessonCount > 0 && deleteLessons);
         }}
-        className="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 flex flex-col gap-4"
+        className="w-full rounded-tile bg-white shadow-lift flex max-w-sm flex-col gap-4 p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-gray-900">
+            <h2 className="text-xl font-semibold text-ink">
               {t("hiddenTopics.title", { name: topic.name })}
             </h2>
-            <p className="text-xs text-gray-500 mt-0.5">{forWhom}</p>
+            <p className="mt-0.5 text-[13px] text-ink-3">{forWhom}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={t("common.cancel")}
-            className="text-gray-400 hover:text-gray-600"
+            className="-me-2 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-fill hover:text-ink"
           >
             <X size={18} />
           </button>
@@ -67,52 +67,52 @@ export function HideTopicDialog({
 
         {lessonCount > 0 ? (
           <fieldset className="flex flex-col gap-2">
-            <legend className="text-xs font-medium text-gray-700 mb-1">
+            <legend className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("hiddenTopics.lessonsQuestion", { count: lessonCount })}
             </legend>
-            <label className="flex items-start gap-2 text-sm text-gray-800 cursor-pointer">
+            <label className="flex min-h-11 cursor-pointer items-start gap-2.5 py-1.5 text-base text-ink">
               <input
                 type="radio"
                 name="lessons"
                 checked={!deleteLessons}
                 onChange={() => setDeleteLessons(false)}
-                className="mt-1"
+                className="mt-0.5 h-5 w-5 flex-shrink-0 accent-brand-600"
               />
               <span>{t("hiddenTopics.keepLessons")}</span>
             </label>
-            <label className="flex items-start gap-2 text-sm text-gray-800 cursor-pointer">
+            <label className="flex min-h-11 cursor-pointer items-start gap-2.5 py-1.5 text-base text-ink">
               <input
                 type="radio"
                 name="lessons"
                 checked={deleteLessons}
                 onChange={() => setDeleteLessons(true)}
-                className="mt-1"
+                className="mt-0.5 h-5 w-5 flex-shrink-0 accent-brand-600"
               />
               <span>{t("hiddenTopics.deleteLessons", { count: lessonCount })}</span>
             </label>
             {deleteLessons && (
-              <p className="text-xs text-red-600">{t("hiddenTopics.deleteWarning")}</p>
+              <p className="text-[13px] font-medium text-status-red-ink">{t("hiddenTopics.deleteWarning")}</p>
             )}
           </fieldset>
         ) : (
-          <p className="text-sm text-gray-700">{t("hiddenTopics.noLessons")}</p>
+          <p className="text-base text-ink">{t("hiddenTopics.noLessons")}</p>
         )}
 
-        {error && <p className="text-xs text-red-600">{t("hiddenTopics.error")}</p>}
+        {error && <p className="text-[13px] font-medium text-status-red-ink">{t("hiddenTopics.error")}</p>}
 
         <div className="flex items-center gap-2 justify-end">
           <button
             type="button"
             onClick={onClose}
             disabled={pending}
-            className="text-sm text-gray-500 hover:text-gray-700 px-3 py-2"
+            className="inline-flex min-h-11 items-center justify-center rounded-full px-5 text-base font-medium text-ink-2 transition-colors hover:bg-fill hover:text-ink"
           >
             {t("common.cancel")}
           </button>
           <button
             type="submit"
             disabled={pending}
-            className={`text-sm text-white rounded-lg px-4 py-2 disabled:opacity-50 ${
+            className={`inline-flex min-h-11 items-center justify-center rounded-full px-6 text-base font-medium text-white transition-colors disabled:opacity-50 ${
               deleteLessons && lessonCount > 0
                 ? "bg-red-600 hover:bg-red-700"
                 : "bg-brand-600 hover:bg-brand-700"

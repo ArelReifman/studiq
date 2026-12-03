@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import type { LearningMapTopic } from "@studiq/types";
 import { useT } from "@/i18n";
 
@@ -53,7 +53,7 @@ export function PersonalTopicDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <form
@@ -63,25 +63,25 @@ export function PersonalTopicDialog({
           if (canSubmit && !pending)
             onSubmit({ name: trimmed, parentId: parentId || null });
         }}
-        className="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 flex flex-col gap-4"
+        className="w-full rounded-tile bg-white shadow-lift flex max-w-sm flex-col gap-4 p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-gray-900">{title}</h2>
-            <p className="text-xs text-gray-500 mt-0.5">{forWhom}</p>
+            <h2 className="text-xl font-semibold text-ink">{title}</h2>
+            <p className="mt-0.5 text-[13px] text-ink-3">{forWhom}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={t("common.cancel")}
-            className="text-gray-400 hover:text-gray-600"
+            className="-me-2 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-fill hover:text-ink"
           >
             <X size={18} />
           </button>
         </div>
 
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-gray-700">
+          <span className="text-[13px] font-semibold text-ink-2">
             {t("personalTopics.nameLabel")}
           </span>
           <input
@@ -89,38 +89,44 @@ export function PersonalTopicDialog({
             value={name}
             maxLength={120}
             onChange={(e) => setName(e.target.value)}
-            className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-11"
           />
         </label>
 
         {mode === "edit" && topic?.original_name && (
-          <p className="text-xs text-gray-500">
+          <p className="text-[13px] text-ink-3">
             {t("personalTopics.originalName", { name: topic.original_name })}
           </p>
         )}
 
         {mode === "add" && (
           <label className="flex flex-col gap-1">
-            <span className="text-xs font-medium text-gray-700">
+            <span className="text-[13px] font-semibold text-ink-2">
               {t("personalTopics.parentLabel")}
             </span>
-            <select
-              value={parentId}
-              onChange={(e) => setParentId(e.target.value)}
-              className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
-            >
-              <option value="">{t("personalTopics.noParent")}</option>
-              {rootTopics.map((tp) => (
-                <option key={tp.id} value={tp.id}>
-                  {tp.name}
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                value={parentId}
+                onChange={(e) => setParentId(e.target.value)}
+                className="min-h-11 w-full appearance-none rounded-field border-0 bg-fill pe-11 ps-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
+              >
+                <option value="">{t("personalTopics.noParent")}</option>
+                {rootTopics.map((tp) => (
+                  <option key={tp.id} value={tp.id}>
+                    {tp.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={16}
+                className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-ink-3"
+              />
+            </div>
           </label>
         )}
 
         {error && (
-          <p className="text-xs text-red-600">{t("personalTopics.error")}</p>
+          <p className="text-[13px] font-medium text-status-red-ink">{t("personalTopics.error")}</p>
         )}
 
         <div className="flex items-center gap-2 justify-end flex-wrap">
@@ -129,7 +135,7 @@ export function PersonalTopicDialog({
               type="button"
               onClick={onRestore}
               disabled={pending}
-              className="me-auto text-xs text-gray-600 hover:text-brand-700 disabled:opacity-50"
+              className="me-auto inline-flex min-h-11 items-center rounded-full px-3 text-[15px] font-medium text-ink-2 hover:bg-fill hover:text-brand-700 disabled:opacity-50"
             >
               {t("personalTopics.restoreName")}
             </button>
@@ -138,14 +144,14 @@ export function PersonalTopicDialog({
             type="button"
             onClick={onClose}
             disabled={pending}
-            className="text-sm text-gray-500 hover:text-gray-700 px-3 py-2"
+            className="inline-flex min-h-11 items-center justify-center rounded-full px-5 text-base font-medium text-ink-2 transition-colors hover:bg-fill hover:text-ink"
           >
             {t("common.cancel")}
           </button>
           <button
             type="submit"
             disabled={!canSubmit || pending}
-            className="text-sm text-white bg-brand-600 hover:bg-brand-700 disabled:opacity-50 rounded-lg px-4 py-2"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand-600 px-6 text-base font-medium text-white transition-[transform,background-color] duration-150 ease-soft hover:bg-brand-700 active:translate-y-px active:scale-[.985] disabled:opacity-50 motion-reduce:transform-none"
           >
             {mode === "add" ? t("personalTopics.addSubmit") : t("common.save")}
           </button>
