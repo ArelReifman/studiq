@@ -92,26 +92,26 @@ export default function AuthCallbackPage() {
   }, [router, setAuth]);
 
   return (
-    <div className="bg-white rounded-2xl shadow-lg p-8 text-center">
-      <h1 className="text-2xl font-bold text-brand-700 mb-2">
+    <div className="relative rounded-tile bg-white p-8 shadow-lift ring-1 ring-hair max-sm:p-6 text-center">
+      <h1 className="mb-2 text-[28px] font-bold leading-tight text-ink">
         {t("callback.title")}
       </h1>
       {status === "processing" ? (
         <>
-          <p className="text-gray-600">{t("callback.verifying")}</p>
+          <p className="text-ink-2">{t("callback.verifying")}</p>
           <div className="mt-4 flex justify-center">
-            <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-brand-600 border-t-transparent motion-reduce:animate-none" />
           </div>
         </>
       ) : (
         <>
-          <p className="text-red-600 font-medium mb-2">
+          <p className="mb-2 font-medium text-status-red-ink">
             {t("callback.failed")}
           </p>
-          <p className="text-sm text-gray-500">{errorMsg}</p>
+          <p className="text-[15px] text-ink-2">{errorMsg}</p>
           <button
             onClick={() => router.push("/login")}
-            className="mt-4 text-brand-600 hover:underline text-sm"
+            className="mt-4 inline-flex min-h-11 items-center text-[15px] font-medium text-brand-700 hover:underline"
           >
             {t("callback.goToLogin")}
           </button>

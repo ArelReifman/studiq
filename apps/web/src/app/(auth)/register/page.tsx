@@ -7,6 +7,8 @@ import { api } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
 import { useT } from "@/i18n";
 import { LanguageToggle } from "@/components/ui/language-toggle";
+import { Logo } from "@/components/brand/logo";
+import { ChevronDown } from "lucide-react";
 
 interface InviteInfo {
   token: string;
@@ -128,16 +130,16 @@ export default function RegisterPage() {
 
   if (hasInvite && inviteError) {
     return (
-      <div className="bg-white rounded-2xl shadow-lg p-8 text-center relative">
+      <div className="relative rounded-tile bg-white p-8 shadow-lift ring-1 ring-hair max-sm:p-6 text-center">
         <div className="absolute top-4 end-4">
           <LanguageToggle />
         </div>
-        <h1 className="text-2xl font-bold text-brand-700 mb-2">{t("register.title")}</h1>
-        <p className="text-red-600 font-medium mb-2">{t("register.inviteInvalid")}</p>
-        <p className="text-sm text-gray-500">{inviteError}</p>
+        <h1 className="mb-2 text-[28px] font-bold leading-tight text-ink">{t("register.title")}</h1>
+        <p className="mb-2 font-medium text-status-red-ink">{t("register.inviteInvalid")}</p>
+        <p className="text-[15px] text-ink-2">{inviteError}</p>
         <Link
           href="/login"
-          className="mt-4 inline-block text-brand-600 hover:underline text-sm"
+          className="mt-4 inline-flex min-h-11 items-center text-[15px] font-medium text-brand-700 hover:underline"
         >
           {t("register.goToLogin")}
         </Link>
@@ -149,34 +151,35 @@ export default function RegisterPage() {
   // Self-signup students (?role=student, no token) skip this entirely.
   if (hasInvite && !invite) {
     return (
-      <div className="bg-white rounded-2xl shadow-lg p-8 text-center">
-        <h1 className="text-2xl font-bold text-brand-700 mb-2">{t("register.title")}</h1>
-        <p className="text-gray-500">{t("register.loadingInvite")}</p>
+      <div className="relative rounded-tile bg-white p-8 shadow-lift ring-1 ring-hair max-sm:p-6 text-center">
+        <h1 className="mb-2 text-[28px] font-bold leading-tight text-ink">{t("register.title")}</h1>
+        <p className="text-ink-2">{t("register.loadingInvite")}</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-lg p-8 relative">
+    <div className="relative rounded-tile bg-white p-8 shadow-lift ring-1 ring-hair max-sm:p-6">
       <div className="absolute top-4 end-4">
         <LanguageToggle />
       </div>
-      <div className="mb-6 text-center">
-        <h1 className="text-3xl font-bold text-brand-700">{t("register.title")}</h1>
-        <p className="text-gray-500 mt-1">
+      <div className="mb-6 flex flex-col items-center text-center">
+        <Logo size={44} className="mb-3" />
+        <h1 className="text-[34px] font-bold leading-tight text-ink">{t("register.title")}</h1>
+        <p className="mt-1 text-base text-ink-2">
           {isStudent ? t("register.studentSetup") : t("register.teacherSetup")}
         </p>
       </div>
 
       {hasInvite && invite && (
-        <div className="mb-4 bg-brand-50 border border-brand-100 rounded-lg px-4 py-3 text-sm text-brand-700">
+        <div className="mb-4 rounded-tile-sm bg-brand-50 px-4 py-3 text-[15px] text-brand-700">
           {t("register.welcomeStudent", { name: invite.full_name })}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
             {t("register.fullName")}
           </label>
           <input
@@ -185,12 +188,12 @@ export default function RegisterPage() {
             value={form.full_name}
             onChange={handleChange}
             required
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="min-h-11 w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
             {t("common.email")}
           </label>
           <input
@@ -199,12 +202,12 @@ export default function RegisterPage() {
             value={form.email}
             onChange={handleChange}
             required
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="min-h-11 w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
             {t("common.password")}
           </label>
           <input
@@ -214,32 +217,38 @@ export default function RegisterPage() {
             onChange={handleChange}
             required
             minLength={8}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="min-h-11 w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
-          <p className="text-xs text-gray-500 mt-1">{t("register.password8")}</p>
+          <p className="mt-1.5 text-[13px] text-ink-3">{t("register.password8")}</p>
         </div>
 
         {isStudentSelfSignup && courses.length > 0 && (
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("register.courseLabel")}
             </label>
-            <select
-              name="signup_course_id"
-              value={form.signup_course_id}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, signup_course_id: e.target.value }))
-              }
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white"
-            >
-              <option value="">{t("register.coursePlaceholder")}</option>
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <p className="text-xs text-gray-500 mt-1">
+            <div className="relative">
+              <select
+                name="signup_course_id"
+                value={form.signup_course_id}
+                onChange={(e) =>
+                  setForm((p) => ({ ...p, signup_course_id: e.target.value }))
+                }
+                className="min-h-11 w-full appearance-none rounded-field border-0 bg-fill pe-11 ps-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
+              >
+                <option value="">{t("register.coursePlaceholder")}</option>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={16}
+                className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-ink-3"
+              />
+            </div>
+            <p className="mt-1.5 text-[13px] text-ink-3">
               {t("register.courseHint")}
             </p>
           </div>
@@ -247,7 +256,7 @@ export default function RegisterPage() {
 
         {isStudentSelfSignup && (
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("register.signupNote")}
             </label>
             <textarea
@@ -257,13 +266,13 @@ export default function RegisterPage() {
               rows={3}
               maxLength={500}
               placeholder={t("register.signupNotePlaceholder")}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none"
+              className="min-h-11 w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none py-3"
             />
           </div>
         )}
 
         {error && (
-          <p className="text-red-500 text-sm bg-red-50 rounded-lg px-3 py-2">
+          <p className="rounded-tile-sm bg-red-50 px-4 py-3 text-[15px] font-medium text-status-red-ink">
             {error}
           </p>
         )}
@@ -271,16 +280,16 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-brand-600 text-white rounded-lg py-2.5 font-medium hover:bg-brand-700 disabled:opacity-50 transition-colors"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-600 px-6 text-base font-medium text-white transition-[transform,background-color] duration-150 ease-soft hover:bg-brand-700 active:translate-y-px active:scale-[.985] disabled:opacity-50 motion-reduce:transform-none"
         >
           {loading ? t("register.creatingAccount") : t("register.createAccount")}
         </button>
       </form>
 
       {!isStudent && (
-        <p className="text-center text-sm text-gray-500 mt-6">
+        <p className="mt-6 text-center text-[15px] text-ink-2">
           {t("register.alreadyHave")}{" "}
-          <Link href="/login" className="text-brand-600 hover:underline">
+          <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline">
             {t("register.signIn")}
           </Link>
         </p>
