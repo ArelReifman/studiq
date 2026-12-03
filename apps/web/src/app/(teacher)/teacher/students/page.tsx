@@ -5,11 +5,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useT } from "@/i18n";
-import { Card } from "@/components/ui/card";
+import { Tile } from "@/components/ui/tile";
 import {
   AlertTriangle,
-  ArrowLeft,
-  ChevronRight,
+  ChevronDown,
+  ChevronLeft,
   Copy,
   Loader2,
   Plus,
@@ -98,62 +98,61 @@ export default function StudentsPage() {
   const rest = filtered.filter((s) => s.unreviewed_difficulties === 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-800">
-          {t("teacher.students")}
+    <div className="space-y-4">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 motion-safe:animate-rise">
+        <div>
+          <h1 className="text-[34px] font-bold leading-tight text-ink sm:text-5xl">
+            {t("teacher.students")}
+          </h1>
           {students.length > 0 && (
-            <span className="ms-2 text-base font-normal text-gray-400">
-              (
+            <p className="mt-1 text-base text-ink-2">
               {students.length === 1
                 ? t("teacher.studentCount", { count: 1 })
                 : t("teacher.studentCountPlural", {
                     count: students.length,
                   })}
-              )
-            </span>
+            </p>
           )}
-        </h1>
+        </div>
         <button
           onClick={() => {
             setShowInvite((v) => !v);
             setInviteLink(null);
           }}
-          className="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg px-3 py-2 transition-colors"
+          className={primaryBtn}
         >
-          <Plus size={15} />
+          <Plus size={18} />
           {t("teacher.inviteStudent")}
         </button>
       </div>
 
       {/* Invite form */}
       {showInvite && (
-        <Card>
-          <h2 className="text-sm font-semibold text-gray-700 mb-3">
+        <Tile>
+          <h2 className="mb-3 text-lg font-semibold text-ink">
             {t("teacher.inviteTitle")}
           </h2>
 
           {inviteLink ? (
             <div className="space-y-3">
-              <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
+              <p className="rounded-tile-sm bg-green-50 px-4 py-3 text-[15px] font-medium text-status-green-ink">
                 {t("teacher.inviteCreated", { name: inviteName || "…" })}
               </p>
               <div className="flex gap-2">
                 <input
                   readOnly
                   value={inviteLink}
-                  className="flex-1 text-xs border border-gray-200 rounded-lg px-3 py-2 bg-gray-50 font-mono truncate"
+                  dir="ltr"
+                  className={cn(field, "min-w-0 flex-1 truncate text-[15px]")}
                 />
                 <button
                   onClick={copyLink}
                   className={cn(
-                    "inline-flex items-center gap-1.5 text-sm font-medium rounded-lg px-3 py-2 border transition-colors",
-                    copied
-                      ? "bg-green-50 border-green-200 text-green-700"
-                      : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50"
+                    secondaryBtn,
+                    copied && "border-transparent bg-green-50 text-status-green-ink"
                   )}
                 >
-                  <Copy size={14} />
+                  <Copy size={16} />
                   {copied ? t("common.copied") : t("common.copy")}
                 </button>
               </div>
@@ -162,126 +161,139 @@ export default function StudentsPage() {
                   setInviteLink(null);
                   setShowInvite(false);
                 }}
-                className="text-xs text-gray-400 hover:text-gray-600"
+                className="min-h-11 rounded-full px-3 text-[15px] font-medium text-ink-2 hover:bg-fill hover:text-ink"
               >
                 {t("common.close")}
               </button>
             </div>
           ) : (
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <input
                 type="text"
                 placeholder={t("common.fullName")}
                 value={inviteName}
                 onChange={(e) => setInviteName(e.target.value)}
-                className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+                className={cn(field, "flex-1")}
               />
               <input
                 type="text"
                 placeholder={t("teacher.gradeLevelOptional")}
                 value={inviteGrade}
                 onChange={(e) => setInviteGrade(e.target.value)}
-                className="w-36 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+                className={cn(field, "sm:w-56")}
               />
               <button
                 disabled={!inviteName.trim() || inviteMutation.isPending}
                 onClick={() => inviteMutation.mutate()}
-                className="inline-flex items-center justify-center gap-1.5 bg-brand-600 hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg px-4 py-2 transition-colors"
+                className={cn(secondaryBtn, "disabled:cursor-not-allowed disabled:opacity-50")}
               >
                 {inviteMutation.isPending ? (
-                  <Loader2 size={14} className="animate-spin" />
+                  <Loader2 size={16} className="animate-spin" />
                 ) : null}
                 {t("teacher.createInvite")}
               </button>
             </div>
           )}
-        </Card>
+        </Tile>
       )}
 
       {students.length > 0 && (
-        <div className="flex flex-col sm:flex-row gap-2">
-          {courseOptions.length > 0 && (
-            <select
-              value={courseFilter}
-              onChange={(e) => setCourseFilter(e.target.value)}
-              className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 bg-white"
-            >
-              <option value="">{t("teacher.allCourses")}</option>
-              {courseOptions.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          )}
-          {gradeOptions.length > 0 && (
-            <select
-              value={gradeFilter}
-              onChange={(e) => setGradeFilter(e.target.value)}
-              className="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400 bg-white"
-            >
-              <option value="">{t("teacher.allGrades")}</option>
-              {gradeOptions.map((g) => (
-                <option key={g} value={g}>
-                  {g}
-                </option>
-              ))}
-            </select>
-          )}
+        <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
             <Search
-              size={15}
-              className="absolute top-1/2 -translate-y-1/2 start-3 text-gray-300"
+              size={17}
+              className="absolute start-4 top-1/2 -translate-y-1/2 text-ink-3"
             />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t("teacher.searchStudents")}
-              className="w-full border border-gray-200 rounded-lg ps-9 pe-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+              className="min-h-12 w-full rounded-full border-0 bg-white pe-4 ps-11 text-base text-ink shadow-hair placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
             />
           </div>
+          {courseOptions.length > 0 && (
+            <div className="relative">
+              <select
+                value={courseFilter}
+                onChange={(e) => setCourseFilter(e.target.value)}
+                className={selectPill}
+              >
+                <option value="">{t("teacher.allCourses")}</option>
+                {courseOptions.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={16}
+                className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-ink-3"
+              />
+            </div>
+          )}
+          {gradeOptions.length > 0 && (
+            <div className="relative">
+              <select
+                value={gradeFilter}
+                onChange={(e) => setGradeFilter(e.target.value)}
+                className={selectPill}
+              >
+                <option value="">{t("teacher.allGrades")}</option>
+                {gradeOptions.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={16}
+                className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2 text-ink-3"
+              />
+            </div>
+          )}
         </div>
       )}
 
       {isLoading ? (
-        <p className="text-sm text-gray-400">{t("common.loading")}</p>
+        <p className="text-base text-ink-3">{t("common.loading")}</p>
       ) : students.length === 0 ? (
-        <div className="text-center py-16 border border-dashed border-gray-200 rounded-xl bg-white">
-          <div className="w-12 h-12 rounded-full bg-brand-50 mx-auto mb-3 flex items-center justify-center">
-            <Users size={20} className="text-brand-500" />
+        <Tile variant="soft" className="items-center py-14 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white text-brand-600">
+            <Users size={22} />
           </div>
-          <p className="text-sm text-gray-500">{t("teacher.noStudents")}</p>
-        </div>
+          <p className="text-base text-ink-2">{t("teacher.noStudents")}</p>
+        </Tile>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-16 border border-dashed border-gray-200 rounded-xl bg-white">
-          <p className="text-sm text-gray-500">{t("teacher.noStudentsMatch")}</p>
-        </div>
+        <Tile className="items-center py-14 text-center">
+          <p className="text-base text-ink-2">{t("teacher.noStudentsMatch")}</p>
+        </Tile>
       ) : (
         <div className="space-y-4">
           {/* Needs attention first */}
           {needsAttention.length > 0 && (
-            <section className="space-y-2">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-orange-500 px-1">
+            <Tile>
+              <h2 className="mb-1 flex items-center gap-2 text-[13px] font-semibold text-ink-2">
+                <span className="h-2 w-2 rounded-full bg-[#d70015]" aria-hidden="true" />
                 {t("teacher.needsAttention")}
               </h2>
               {needsAttention.map((s) => (
                 <StudentCard key={s.id} student={s} />
               ))}
-            </section>
+            </Tile>
           )}
 
           {rest.length > 0 && (
-            <section className="space-y-2">
+            <Tile>
               {needsAttention.length > 0 && (
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400 px-1">
+                <h2 className="mb-1 text-[13px] font-semibold text-ink-2">
                   {t("teacher.allStudents")}
                 </h2>
               )}
               {rest.map((s) => (
                 <StudentCard key={s.id} student={s} />
               ))}
-            </section>
+            </Tile>
           )}
         </div>
       )}
@@ -289,34 +301,47 @@ export default function StudentsPage() {
   );
 }
 
+const primaryBtn =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand-600 px-6 text-base font-medium text-white transition-[transform,background-color] duration-150 ease-soft hover:bg-brand-700 active:translate-y-px active:scale-[.985] active:duration-[90ms] motion-reduce:transform-none";
+const secondaryBtn =
+  "inline-flex min-h-11 flex-shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-5 text-base font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] motion-reduce:transform-none";
+const field =
+  "min-h-11 rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500";
+const selectPill =
+  "min-h-12 w-full appearance-none rounded-full border-0 bg-white pe-11 ps-5 text-[15px] font-medium text-ink shadow-hair focus:outline-none focus:ring-2 focus:ring-brand-500";
+
 function StudentCard({ student }: { student: StudentRow }) {
   const t = useT();
   return (
     <Link
       href={`/teacher/students/${student.id}`}
-      className="flex items-center justify-between gap-3 bg-white border border-gray-100 rounded-xl px-4 py-3 hover:border-brand-200 hover:bg-brand-50/30 transition-colors group"
+      className="group -mx-2 flex min-h-16 items-center gap-3 rounded-xl border-b border-hair px-2 py-3 transition-colors duration-150 ease-soft last:border-b-0 hover:bg-fill"
     >
-      <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <p className="font-medium text-gray-900 truncate">{student.full_name}</p>
-          {student.unreviewed_difficulties > 0 && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-orange-600 bg-orange-50 border border-orange-100 rounded-full px-2 py-0.5">
-              <AlertTriangle size={11} />
-              {t("teacher.unreviewedDifficulties", {
-                count: student.unreviewed_difficulties,
-              })}
-            </span>
-          )}
-        </div>
-        <p className="text-xs text-gray-400 truncate mt-0.5">
+      <span
+        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-fill text-[15px] font-semibold text-ink-2"
+        aria-hidden="true"
+      >
+        {student.full_name.trim().charAt(0)}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-base font-semibold text-ink">{student.full_name}</p>
+        <p className="mt-0.5 truncate text-[13px] text-ink-3">
           {student.grade_level ? `${student.grade_level} · ` : ""}
           {student.email}
           {student.courses.length > 0 ? ` · ${student.courses.join(", ")}` : ""}
         </p>
       </div>
-      <ArrowLeft
-        size={16}
-        className="text-gray-300 group-hover:text-brand-400 flex-shrink-0 rtl:rotate-0 ltr:rotate-180 transition-colors"
+      {student.unreviewed_difficulties > 0 && (
+        <span className="inline-flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-red-50 px-2.5 py-0.5 text-[13px] font-semibold text-status-red-ink">
+          <AlertTriangle size={13} />
+          {t("teacher.unreviewedDifficulties", {
+            count: student.unreviewed_difficulties,
+          })}
+        </span>
+      )}
+      <ChevronLeft
+        size={18}
+        className="flex-shrink-0 text-ink-3 transition-colors group-hover:text-ink-2 ltr:rotate-180"
       />
     </Link>
   );

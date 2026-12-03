@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/api";
-import { Card } from "@/components/ui/card";
+import { Tile } from "@/components/ui/tile";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatPercent } from "@/lib/utils";
@@ -288,44 +288,41 @@ export default function StudentDetailPage() {
     <div>
       <Link
         href="/teacher/dashboard"
-        className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-6"
+        className="mb-3 inline-flex min-h-11 items-center gap-1 text-[15px] font-medium text-brand-700 hover:text-brand-600"
       >
-        <ArrowLeft size={14} className="rtl:rotate-180" /> {t("studentDetail.backToStudents")}
+        <ArrowLeft size={16} className="rtl:rotate-180" /> {t("studentDetail.backToStudents")}
       </Link>
 
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold">{student?.full_name}</h1>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-[34px] font-bold leading-tight text-ink motion-safe:animate-rise sm:text-5xl">{student?.full_name}</h1>
         </div>
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex flex-wrap gap-2">
           <Link
             href={`/teacher/students/${id}/map`}
-            className="inline-flex items-center gap-1.5 border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg px-3 py-2 text-sm font-medium"
+            className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-5 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] motion-reduce:transform-none"
           >
-            <Map size={15} />
+            <Map size={17} />
             {t("studentDetail.learningMap")}
           </Link>
           <button
             type="button"
             onClick={() => { setShowAddCourse(true); setAddCourseError(null); setAddCourseSuccess(false); }}
-            className="inline-flex items-center gap-1.5 border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+            className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-5 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] motion-reduce:transform-none"
           >
-            <BookPlus size={15} />
+            <BookPlus size={17} />
             {t("teacher.addCourse")}
           </button>
           <button
             type="button"
             onClick={() => setShowScheduleLesson(true)}
-            className="inline-flex items-center gap-1.5 border border-brand-300 text-brand-700 hover:bg-brand-50 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+            className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-5 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] motion-reduce:transform-none"
           >
-            <CheckCircle2 size={15} />
+            <CheckCircle2 size={17} />
             {t("teacher.scheduleLesson")}
           </button>
-          <Button
-            onClick={() => setShowCreateLesson(true)}
-            className="shadow-brand-ring hover:shadow-brand-glow transition-shadow"
-          >
-            <Sparkles size={15} className="animate-ai-pulse" />
+          <Button onClick={() => setShowCreateLesson(true)} size="sm">
+            <Sparkles size={17} className="animate-ai-pulse" />
             {t("createLesson.title")}
           </Button>
         </div>
@@ -335,16 +332,16 @@ export default function StudentDetailPage() {
           below to one of the student's active courses. Same tab styling as
           the student-side self-practice dashboard. */}
       {hasMultipleCourses && (
-        <div className="flex flex-wrap gap-2 mb-6">
+        <div className="mb-6 inline-flex max-w-full flex-wrap gap-1 rounded-tile-sm bg-black/[0.045] p-1">
           {(student?.courses ?? []).map((c) => (
             <button
               key={c.id}
               type="button"
               onClick={() => setViewCourseId(c.id)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+              className={`min-h-11 rounded-xl px-4 text-[15px] font-medium transition-colors duration-150 ease-soft ${
                 c.id === viewCourseId
-                  ? "bg-brand-500 text-white"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                  ? "bg-white text-ink shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                  : "text-ink-2 hover:text-ink"
               }`}
             >
               {c.name}
@@ -363,25 +360,28 @@ export default function StudentDetailPage() {
         studentName={student?.full_name}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 items-start gap-3 md:gap-6 lg:grid-cols-3">
         {/* AI Profile */}
         <div className="lg:col-span-1">
-          <Card>
-            <h2 className="font-semibold mb-3 text-sm text-gray-600">{t("studentDetail.aiProfile")}</h2>
+          <Tile>
+            <h2 className="mb-4 flex items-center gap-1.5 text-lg font-semibold text-ink">
+              <Sparkles size={17} className="text-brand-600" />
+              {t("studentDetail.aiProfile")}
+            </h2>
 
             {profile ? (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div>
-                  <p className="text-xs text-gray-400 mb-1">{t("studentDetail.completionRate")}</p>
-                  <p className="font-semibold text-lg">
+                  <p className="mb-1.5 text-[13px] font-semibold text-ink-3">{t("studentDetail.completionRate")}</p>
+                  <p className="text-[34px] font-bold leading-none tabular-nums text-ink sm:text-5xl">
                     {formatPercent(profile.avg_completion_rate)}
                   </p>
                 </div>
 
                 {profile.strong_topics.length > 0 && (
                   <div>
-                    <p className="text-xs text-gray-400 mb-1">{t("studentDetail.strongTopics")}</p>
-                    <div className="flex flex-wrap gap-1">
+                    <p className="mb-1.5 text-[13px] font-semibold text-ink-3">{t("studentDetail.strongTopics")}</p>
+                    <div className="flex flex-wrap gap-1.5">
                       {profile.strong_topics.map((topic) => (
                         <Badge key={topic} variant="success">{topic}</Badge>
                       ))}
@@ -391,8 +391,8 @@ export default function StudentDetailPage() {
 
                 {profile.weak_topics.length > 0 && (
                   <div>
-                    <p className="text-xs text-gray-400 mb-1">{t("studentDetail.needsWork")}</p>
-                    <div className="flex flex-wrap gap-1">
+                    <p className="mb-1.5 text-[13px] font-semibold text-ink-3">{t("studentDetail.needsWork")}</p>
+                    <div className="flex flex-wrap gap-1.5">
                       {profile.weak_topics.map((topic) => (
                         <Badge key={topic} variant="danger">{topic}</Badge>
                       ))}
@@ -402,25 +402,25 @@ export default function StudentDetailPage() {
 
                 {profile.ai_summary && (
                   <div>
-                    <p className="text-xs text-gray-400 mb-1">{t("studentDetail.aiSummary")}</p>
-                    <p className="text-sm text-gray-700">{profile.ai_summary}</p>
+                    <p className="mb-1.5 text-[13px] font-semibold text-ink-3">{t("studentDetail.aiSummary")}</p>
+                    <p className="text-base leading-relaxed text-ink-2">{profile.ai_summary}</p>
                   </div>
                 )}
 
-                <div className="flex gap-4 pt-2 border-t border-gray-50 text-xs text-gray-400">
+                <div className="flex gap-4 border-t border-hair pt-3 text-[13px] tabular-nums text-ink-3">
                   <span>{profile.total_lessons} {t("studentDetail.lessons")}</span>
                   <span>{profile.total_failures} {t("studentDetail.failures")}</span>
                 </div>
               </div>
             ) : (
-              <p className="text-gray-400 text-sm">{t("studentDetail.noAiProfile")}</p>
+              <p className="text-base text-ink-3">{t("studentDetail.noAiProfile")}</p>
             )}
-          </Card>
+          </Tile>
 
           {/* Student Background + Insights — replaces the old free-form
               "feedback to digital teacher" form. Two structured fields the
               AI uses for personalization. */}
-          <div className="mt-4">
+          <div className="mt-3 md:mt-6">
             <StudentContextCard
               studentId={id}
               initialBackground={student?.background_note ?? null}
@@ -431,21 +431,21 @@ export default function StudentDetailPage() {
               Archived courses (is_active = false) are excluded server-side and
               not shown here. Re-adding the same course via the "Add course"
               dialog reactivates it. */}
-          <div className="mt-4">
-            <Card>
-              <h2 className="font-semibold mb-3 text-sm text-gray-600">
+          <div className="mt-3 md:mt-6">
+            <Tile>
+              <h2 className="mb-2 text-lg font-semibold text-ink">
                 {t("teacher.activeCourses")}
               </h2>
               {(student?.courses?.length ?? 0) === 0 ? (
-                <p className="text-gray-400 text-sm">{t("teacher.noCourses")}</p>
+                <p className="text-base text-ink-3">{t("teacher.noCourses")}</p>
               ) : (
-                <ul className="space-y-1">
+                <ul>
                   {student?.courses?.map((c) => (
                     <li
                       key={c.id}
-                      className="flex items-center justify-between gap-2 py-1.5"
+                      className="flex min-h-12 items-center justify-between gap-2 border-b border-hair py-1 last:border-b-0"
                     >
-                      <span className="text-sm text-gray-700 truncate min-w-0 flex-1">
+                      <span className="min-w-0 flex-1 truncate text-base text-ink">
                         {c.name}
                       </span>
                       <button
@@ -458,20 +458,20 @@ export default function StudentDetailPage() {
                         }}
                         aria-label={t("teacher.archiveCourse")}
                         title={t("teacher.archiveCourse")}
-                        className="text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-md p-1.5 transition-colors flex-shrink-0"
+                        className="flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150 ease-soft flex-shrink-0 text-ink-3 hover:bg-amber-50 hover:text-status-amber-ink"
                       >
-                        <Archive size={14} />
+                        <Archive size={17} />
                       </button>
                     </li>
                   ))}
                 </ul>
               )}
-            </Card>
+            </Tile>
           </div>
         </div>
 
         {/* Lessons + Difficulties */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="space-y-3 md:space-y-6 lg:col-span-2">
           {/* Recent Difficulties — only the unreviewed ones. Once a
               difficulty is marked reviewed (either explicitly or via a
               "next_level"/"next_topic" lesson decision) it falls out of
@@ -480,66 +480,66 @@ export default function StudentDetailPage() {
             const openDifficulties = difficulties.filter((d) => !d.reviewed);
             if (openDifficulties.length === 0) return null;
             return (
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <AlertTriangle size={15} className="text-red-400" />
-                  <h2 className="font-semibold text-sm text-gray-600">
+              <Tile>
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#d70015]" aria-hidden="true" />
+                  <h2 className="text-lg font-semibold text-ink">
                     {t("studentDetail.recentDifficulties", { count: openDifficulties.length })}
                   </h2>
                 </div>
-                <div className="space-y-2">
+                <div>
                   {openDifficulties.slice(0, 5).map((d) => (
-                    <Card key={d.id} className="p-3">
-                      <div className="flex items-start justify-between gap-2">
+                    <div key={d.id} className="border-b border-hair py-3 last:border-b-0">
+                      <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs text-gray-700">{d.description}</p>
-                          <div className="flex flex-wrap gap-1 mt-1">
+                          <p className="text-base text-ink">{d.description}</p>
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
                             {d.topic_tags.map((tag) => (
-                              <Badge key={tag} variant="warning" className="text-xs">{tag}</Badge>
+                              <Badge key={tag} variant="warning">{tag}</Badge>
                             ))}
                           </div>
-                          <p className="text-xs text-gray-300 mt-1">{formatDate(d.created_at)}</p>
+                          <p className="mt-1 text-[13px] tabular-nums text-ink-3">{formatDate(d.created_at)}</p>
                         </div>
-                        <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
+                        <div className="flex flex-shrink-0 flex-col items-end gap-2">
                           <Badge variant="danger">{t("studentDetail.new")}</Badge>
                           <button
                             type="button"
                             onClick={() => markReviewed.mutate(d.id)}
                             disabled={markReviewed.isPending}
                             title={t("studentDetail.markReviewedHint")}
-                            className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 disabled:opacity-50 rounded px-2 py-1 transition-colors"
+                            className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-5 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] motion-reduce:transform-none disabled:opacity-50"
                           >
-                            <Check size={12} />
+                            <Check size={16} />
                             {t("studentDetail.markReviewed")}
                           </button>
                         </div>
                       </div>
-                    </Card>
+                    </div>
                   ))}
                 </div>
-              </div>
+              </Tile>
             );
           })()}
 
           {/* Lessons */}
-          <div>
-            <h2 className="font-semibold text-sm text-gray-600 mb-3">
+          <Tile>
+            <h2 className="mb-2 text-lg font-semibold text-ink">
               {t("lessons.count", { count: lessons.length })}
             </h2>
-            <div className="space-y-2">
+            <div>
               {lessons.map((l) => (
-                <Card key={l.id} className="p-3">
+                <div key={l.id} className="border-b border-hair py-3 last:border-b-0">
                   <div className="flex items-center justify-between gap-2">
                     <Link
                       href={`/teacher/students/${id}/lessons/${l.id}`}
-                      className="flex-1 min-w-0 group"
+                      className="group min-w-0 flex-1"
                     >
-                      <p className="text-sm font-medium truncate group-hover:text-brand-600 transition-colors">
+                      <p className="truncate text-base font-semibold text-ink transition-colors group-hover:text-brand-700">
                         {l.title}
                       </p>
-                      <p className="text-xs text-gray-400">{formatDate(l.generated_at)}</p>
+                      <p className="text-[13px] tabular-nums text-ink-3">{formatDate(l.generated_at)}</p>
                     </Link>
-                    <div className="flex items-center gap-2 flex-shrink-0">
+                    <div className="flex flex-shrink-0 items-center">
                       <Badge
                         variant={
                           l.status === "completed"
@@ -553,20 +553,20 @@ export default function StudentDetailPage() {
                       </Badge>
                       <Link
                         href={`/teacher/students/${id}/lessons/${l.id}`}
-                        className="text-gray-400 hover:text-brand-600 transition-colors p-2"
+                        className="flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150 ease-soft text-ink-3 hover:bg-fill hover:text-brand-700"
                         aria-label={t("studentDetail.openLesson")}
                         title={t("studentDetail.openLesson")}
                       >
-                        <ExternalLink size={14} />
+                        <ExternalLink size={17} />
                       </Link>
                       <button
                         type="button"
                         onClick={() => setReviewLesson(l)}
-                        className="text-gray-400 hover:text-brand-600 transition-colors p-2"
+                        className="flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150 ease-soft text-ink-3 hover:bg-fill hover:text-brand-700"
                         aria-label={t("lessonReview.openButton")}
                         title={t("lessonReview.openButton")}
                       >
-                        <ClipboardCheck size={14} />
+                        <ClipboardCheck size={17} />
                       </button>
                       <button
                         type="button"
@@ -576,88 +576,88 @@ export default function StudentDetailPage() {
                           }
                         }}
                         disabled={deleteLesson.isPending}
-                        className="text-gray-300 hover:text-red-500 disabled:opacity-40 transition-colors p-2"
+                        className="flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150 ease-soft text-ink-3 hover:bg-red-50 hover:text-status-red-ink disabled:opacity-40"
                         aria-label={t("studentDetail.deleteLesson")}
                         title={t("studentDetail.deleteLesson")}
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={17} />
                       </button>
                     </div>
                   </div>
                   {l.student_reflection && (
-                    <div className="mt-2 pt-2 border-t border-gray-50 flex items-start gap-2">
-                      <MessageSquare size={12} className="text-brand-400 flex-shrink-0 mt-0.5" />
-                      <p className="text-xs text-gray-600 whitespace-pre-wrap break-words">
+                    <div className="mt-2 flex items-start gap-2 rounded-tile-sm bg-fill px-4 py-3">
+                      <MessageSquare size={15} className="mt-0.5 flex-shrink-0 text-ink-3" />
+                      <p className="whitespace-pre-wrap break-words text-[15px] text-ink-2">
                         {l.student_reflection}
                       </p>
                     </div>
                   )}
                   {l.teacher_decision && (
-                    <div className="mt-2 pt-2 border-t border-gray-50 flex items-start gap-2">
+                    <div className="mt-2 flex items-start gap-2">
                       {l.teacher_decision === "repeat" && (
-                        <RotateCw size={12} className="text-orange-500 flex-shrink-0 mt-0.5" />
+                        <RotateCw size={15} className="mt-0.5 flex-shrink-0 text-status-amber-ink" />
                       )}
                       {l.teacher_decision === "next_level" && (
-                        <ArrowUp size={12} className="text-brand-500 flex-shrink-0 mt-0.5" />
+                        <ArrowUp size={15} className="mt-0.5 flex-shrink-0 text-brand-600" />
                       )}
                       {l.teacher_decision === "next_topic" && (
-                        <CheckCircle2 size={12} className="text-green-500 flex-shrink-0 mt-0.5" />
+                        <CheckCircle2 size={15} className="mt-0.5 flex-shrink-0 text-status-green-ink" />
                       )}
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-gray-700">
+                        <p className="text-[15px] font-medium text-ink">
                           {t(`lessonReview.${
                             l.teacher_decision === "repeat" ? "repeat" :
                             l.teacher_decision === "next_level" ? "nextLevel" : "nextTopic"
                           }`)}
                         </p>
                         {l.teacher_review_note && (
-                          <p className="text-xs text-gray-500 whitespace-pre-wrap break-words mt-0.5">
+                          <p className="mt-0.5 whitespace-pre-wrap break-words text-[15px] text-ink-2">
                             {l.teacher_review_note}
                           </p>
                         )}
                       </div>
                     </div>
                   )}
-                </Card>
+                </div>
               ))}
               {lessons.length === 0 && (
-                <p className="text-gray-400 text-sm">{t("studentDetail.noLessons")}</p>
+                <p className="text-base text-ink-3">{t("studentDetail.noLessons")}</p>
               )}
             </div>
-          </div>
+          </Tile>
 
           {/* Progress Reports */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
+          <Tile>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <FileBarChart2 size={15} className="text-gray-400" />
-                <h2 className="font-semibold text-sm text-gray-600">
+                <FileBarChart2 size={18} className="text-ink-3" />
+                <h2 className="text-lg font-semibold text-ink">
                   {t("reports.sectionTitle")}
                   {reports.length > 0 && (
-                    <span className="text-gray-400 font-normal ms-1">({reports.length})</span>
+                    <span className="ms-1 font-normal tabular-nums text-ink-3">({reports.length})</span>
                   )}
                 </h2>
               </div>
               <button
                 onClick={() => generateReport.mutate()}
                 disabled={generateReport.isPending}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:border-brand-300 hover:text-brand-700 hover:bg-brand-50 disabled:opacity-50 transition-colors"
+                className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-5 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] motion-reduce:transform-none disabled:opacity-50"
               >
-                <Sparkles size={12} className={generateReport.isPending ? "animate-ai-pulse" : ""} />
+                <Sparkles size={16} className={generateReport.isPending ? "animate-ai-pulse" : ""} />
                 {generateReport.isPending ? t("reports.generating") : t("reports.generate")}
               </button>
             </div>
 
             {reports.length === 0 ? (
-              <p className="text-gray-400 text-sm">{t("reports.noReports")}</p>
+              <p className="text-base text-ink-3">{t("reports.noReports")}</p>
             ) : (
-              <div className="space-y-3">
+              <div>
                 {reports.map((report) => {
                   const recs = report.ai_recommendations;
                   return (
-                    <Card key={report.id} className="p-3">
-                      <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
-                        <div className="flex items-center gap-2 flex-wrap">
+                    <div key={report.id} className="border-b border-hair py-3 last:border-b-0">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <Badge variant="neutral">
                             {formatDate(report.period_start)} — {formatDate(report.period_end)}
                           </Badge>
@@ -667,7 +667,7 @@ export default function StudentDetailPage() {
                             </Badge>
                           )}
                           {report.difficulty_count !== null && report.difficulty_count > 0 && (
-                            <span className="text-xs text-gray-400">
+                            <span className="text-[13px] text-ink-3">
                               {report.difficulty_count} {t("reports.difficulties")}
                             </span>
                           )}
@@ -678,20 +678,20 @@ export default function StudentDetailPage() {
                               deleteReport.mutate(report.id);
                             }
                           }}
-                          className="text-gray-400 hover:text-red-600 transition-colors shrink-0"
+                          className="flex h-11 w-11 items-center justify-center rounded-full transition-colors duration-150 ease-soft shrink-0 text-ink-3 hover:bg-red-50 hover:text-status-red-ink"
                           aria-label={t("reports.delete")}
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={17} />
                         </button>
                       </div>
                       {report.summary && (
-                        <p dir="rtl" lang="he" className="text-sm text-gray-700 mb-2">{report.summary}</p>
+                        <p dir="rtl" lang="he" className="mb-3 text-base leading-relaxed text-ink">{report.summary}</p>
                       )}
                       {recs && (
-                        <div dir="rtl" lang="he" className="bg-brand-50 rounded-lg p-2.5 text-xs text-brand-700 space-y-2">
+                        <div dir="rtl" lang="he" className="space-y-3 rounded-tile-sm bg-brand-50 p-4 text-[15px] text-ink">
                           {(recs.improve ?? []).length > 0 && (
                             <div>
-                              <p className="font-medium mb-1">{t("reports.improve")}</p>
+                              <p className="mb-1 text-[13px] font-semibold text-brand-700">{t("reports.improve")}</p>
                               <ul className="list-disc ps-4 space-y-0.5">
                                 {(recs.improve ?? []).map((point, i) => (
                                   <li key={i}>{point}</li>
@@ -701,7 +701,7 @@ export default function StudentDetailPage() {
                           )}
                           {(recs.maintain ?? []).length > 0 && (
                             <div>
-                              <p className="font-medium mb-1">{t("reports.maintain")}</p>
+                              <p className="mb-1 text-[13px] font-semibold text-brand-700">{t("reports.maintain")}</p>
                               <ul className="list-disc ps-4 space-y-0.5">
                                 {(recs.maintain ?? []).map((point, i) => (
                                   <li key={i}>{point}</li>
@@ -710,18 +710,18 @@ export default function StudentDetailPage() {
                             </div>
                           )}
                           {recs.suggested_difficulty && (
-                            <p className="text-brand-500 font-medium">
+                            <p className="text-[13px] font-semibold text-brand-700">
                               {t("reports.suggestedDifficulty")}: {t(`reports.difficulty.${recs.suggested_difficulty}`)}
                             </p>
                           )}
                         </div>
                       )}
-                    </Card>
+                    </div>
                   );
                 })}
               </div>
             )}
-          </div>
+          </Tile>
         </div>
       </div>
 
@@ -755,12 +755,12 @@ export default function StudentDetailPage() {
       {/* Add / change course modal */}
       {showAddCourse && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
-            <h2 className="font-semibold text-base mb-4">
+          <div className="w-full max-w-sm rounded-tile bg-white p-6 shadow-lift">
+            <h2 className="mb-4 text-lg font-semibold text-ink">
               {t("teacher.addCourseTitle")}
             </h2>
             {addCourseSuccess ? (
-              <div className="flex items-center gap-2 text-emerald-600 text-sm py-4 justify-center">
+              <div className="flex items-center justify-center gap-2 py-4 text-base font-medium text-status-green-ink">
                 <CheckCircle2 size={16} />
                 {t("teacher.addCourseSuccess")}
               </div>
@@ -775,18 +775,18 @@ export default function StudentDetailPage() {
               return (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs text-gray-500 mb-1">
+                  <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
                     {t("teacher.selectCourse")}
                   </label>
                   {noneAvailable ? (
-                    <p className="text-xs text-gray-500 px-3 py-2 bg-gray-50 rounded-lg">
+                    <p className="rounded-field bg-fill px-4 py-3 text-[15px] text-ink-2">
                       {t("teacher.allCoursesAssigned")}
                     </p>
                   ) : (
                     <select
                       value={selectedCourseId}
                       onChange={(e) => { setSelectedCourseId(e.target.value); setAddCourseError(null); }}
-                      className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      className="min-h-11 w-full rounded-field border-0 bg-fill px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
                     >
                       <option value="">{t("teacher.selectCourse")}</option>
                       {availableCourses.map((c) => (
@@ -796,13 +796,13 @@ export default function StudentDetailPage() {
                   )}
                 </div>
                 {addCourseError && (
-                  <p className="text-xs text-red-500">{addCourseError}</p>
+                  <p className="text-[15px] font-medium text-status-red-ink">{addCourseError}</p>
                 )}
                 <div className="flex gap-2 justify-end">
                   <button
                     type="button"
                     onClick={() => { setShowAddCourse(false); setSelectedCourseId(""); setAddCourseError(null); }}
-                    className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 rounded-lg border border-gray-200 transition-colors"
+                    className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-5 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] motion-reduce:transform-none"
                   >
                     {t("common.cancel")}
                   </button>
@@ -829,18 +829,18 @@ export default function StudentDetailPage() {
               retry sends ?force=true. */}
       {archiveTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6">
+          <div className="w-full max-w-sm rounded-tile bg-white p-6 shadow-lift">
             {archiveSuccess ? (
-              <div className="flex items-center gap-2 text-emerald-600 text-sm py-4 justify-center">
+              <div className="flex items-center justify-center gap-2 py-4 text-base font-medium text-status-green-ink">
                 <CheckCircle2 size={16} />
                 {t("teacher.archiveCourseSuccess")}
               </div>
             ) : (
               <>
-                <h2 className="font-semibold text-base mb-1">
+                <h2 className="mb-1 text-lg font-semibold text-ink">
                   {t("teacher.archiveCourseConfirmTitle")}
                 </h2>
-                <p className="text-sm text-gray-600 mb-3 break-words">
+                <p className="mb-3 break-words text-base text-ink-2">
                   {archiveTarget.name}
                 </p>
 
@@ -849,12 +849,12 @@ export default function StudentDetailPage() {
                     future-lessons message takes priority). */}
                 {archiveFutureCount === null &&
                   (student?.courses?.length ?? 0) === 1 && (
-                    <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3 mb-3">
+                    <div className="mb-3 flex items-start gap-2 rounded-tile-sm bg-amber-50 p-4">
                       <AlertTriangle
                         size={14}
-                        className="text-amber-600 mt-0.5 flex-shrink-0"
+                        className="mt-0.5 flex-shrink-0 text-status-amber-ink"
                       />
-                      <p className="text-xs text-amber-800">
+                      <p className="text-[15px] text-ink">
                         {t("teacher.archiveCourseLastWarning")}
                       </p>
                     </div>
@@ -862,12 +862,12 @@ export default function StudentDetailPage() {
 
                 {/* Future-lessons warning — populated from the 409 response. */}
                 {archiveFutureCount !== null && (
-                  <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-lg p-3 mb-3">
+                  <div className="mb-3 flex items-start gap-2 rounded-tile-sm bg-amber-50 p-4">
                     <AlertTriangle
                       size={14}
-                      className="text-amber-600 mt-0.5 flex-shrink-0"
+                      className="mt-0.5 flex-shrink-0 text-status-amber-ink"
                     />
-                    <p className="text-xs text-amber-800">
+                    <p className="text-[15px] text-ink">
                       {t("teacher.archiveCourseWarningBody", {
                         count: archiveFutureCount,
                       })}
@@ -876,7 +876,7 @@ export default function StudentDetailPage() {
                 )}
 
                 {archiveError && (
-                  <p className="text-xs text-red-500 mb-3">{archiveError}</p>
+                  <p className="mb-3 text-[15px] font-medium text-status-red-ink">{archiveError}</p>
                 )}
 
                 <div className="flex flex-wrap gap-2 justify-end">
@@ -888,7 +888,7 @@ export default function StudentDetailPage() {
                       setArchiveError(null);
                     }}
                     disabled={archiveCourse.isPending}
-                    className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-50 rounded-lg border border-gray-200 transition-colors disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-hair-strong bg-fill px-5 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] active:duration-[90ms] motion-reduce:transform-none disabled:opacity-50"
                   >
                     {t("common.cancel")}
                   </button>
@@ -901,7 +901,7 @@ export default function StudentDetailPage() {
                       })
                     }
                     disabled={archiveCourse.isPending}
-                    className="px-4 py-2 text-sm rounded-lg bg-amber-600 hover:bg-amber-700 text-white disabled:opacity-50 transition-colors"
+                    className="inline-flex min-h-11 items-center rounded-full bg-amber-600 px-5 text-[15px] font-medium text-white transition-colors hover:bg-amber-700 disabled:opacity-50"
                   >
                     {archiveCourse.isPending
                       ? "..."
