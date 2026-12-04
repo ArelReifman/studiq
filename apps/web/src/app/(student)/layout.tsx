@@ -48,15 +48,15 @@ export default function StudentLayout({
 
   const sidebarContent = (
     <>
-      <div className="px-6 py-5 border-b border-gray-100 text-start">
+      <div className="border-b border-hair px-6 py-5 text-start">
         <Link
           href="/student/map"
           aria-label="Studiq"
-          className="block w-fit hover:opacity-90 transition-opacity"
+          className="flex min-h-11 w-fit items-center transition-opacity hover:opacity-90"
         >
           <Logo size={28} withWordmark />
         </Link>
-        <p className="text-xs text-gray-500 mt-2">{user?.full_name}</p>
+        <p className="mt-2 text-[15px] font-medium text-ink">{user?.full_name}</p>
       </div>
 
       {/* CourseSelector uses useSearchParams internally; Suspense keeps the
@@ -74,10 +74,10 @@ export default function StudentLayout({
             key={href}
             href={href}
             className={cn(
-              "flex min-h-11 items-center gap-3 px-3 py-2 rounded-lg text-[15px] transition-colors",
+              "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[15px] transition-colors",
               pathname === href
                 ? "bg-brand-50 text-brand-700 font-medium"
-                : "text-gray-600 hover:bg-gray-50"
+                : "text-ink-2 hover:bg-fill hover:text-ink"
             )}
           >
             <Icon size={16} />
@@ -86,11 +86,11 @@ export default function StudentLayout({
         ))}
       </nav>
 
-      <div className="px-3 py-4 border-t border-gray-100 space-y-1">
-        <LanguageToggle className="w-full justify-center min-h-11 text-sm" />
+      <div className="space-y-1 border-t border-hair px-3 py-4">
+        <LanguageToggle className="w-full justify-center" />
         <button
           onClick={handleLogout}
-          className="flex min-h-11 items-center gap-3 px-3 py-2 w-full text-[15px] text-ink-2 hover:text-ink hover:bg-gray-50 rounded-lg transition-colors"
+          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-[15px] text-ink-2 transition-colors hover:bg-fill hover:text-ink"
         >
           <LogOut size={16} />
           {t("common.signOut")}

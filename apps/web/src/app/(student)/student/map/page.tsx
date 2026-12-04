@@ -79,7 +79,7 @@ export default function StudentLearningMapPage() {
       )}
 
       {error && (
-        <div className="text-gray-400 text-sm py-10 text-center">
+        <div className="py-10 text-center text-base text-ink-3">
           {t("map.studentEmpty")}
         </div>
       )}
