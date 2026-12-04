@@ -23,15 +23,16 @@ export function CourseSelector({ compact = false }: { compact?: boolean } = {}) 
   // kept for screen readers only.
   if (compact) {
     return (
-      <div>
+      <div className="relative">
         <label htmlFor="student-course-selector-top" className="sr-only">
           {t("student.courseLabel")}
         </label>
+        {/* Our own chevron: the native arrow sits on the pill's edge in RTL. */}
         <select
           id="student-course-selector-top"
           value={displayCourseId ?? ""}
           onChange={(e) => setSelectedCourseId(e.target.value)}
-          className="h-9 max-w-32 cursor-pointer truncate lg:max-w-44 rounded-full border border-hair bg-white ps-3 pe-8 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
+          className="h-9 max-w-32 cursor-pointer appearance-none truncate rounded-full border border-hair bg-white pe-9 ps-3 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-brand-500 lg:max-w-44"
         >
           {courses.map((c) => (
             <option key={c.id} value={c.id}>
@@ -39,6 +40,10 @@ export function CourseSelector({ compact = false }: { compact?: boolean } = {}) 
             </option>
           ))}
         </select>
+        <ChevronDown
+          size={15}
+          className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-ink-3"
+        />
       </div>
     );
   }
