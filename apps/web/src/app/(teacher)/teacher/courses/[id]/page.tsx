@@ -408,7 +408,7 @@ export default function CourseDetailPage() {
                 <>
                   <span className="min-w-[9rem] flex-1 break-words py-2 text-base leading-snug font-semibold text-ink">{parent.name}</span>
                   <div className="ms-auto flex flex-shrink-0 items-center gap-1">
-                  <span className="hidden whitespace-nowrap text-[13px] text-ink-3 sm:inline">{t("courses.subTopicsCount", { count: parent.children.length })}</span>
+                  <span className="whitespace-nowrap text-[13px] text-ink-3">{t("courses.subTopicsCount", { count: parent.children.length })}</span>
 
                   <button
                     onClick={() => patchTopic.mutate({ id: parent.id, body: { is_shared: !parent.is_shared } })}
