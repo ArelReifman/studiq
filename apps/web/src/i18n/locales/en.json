@@ -185,6 +185,7 @@
   "reports.suggestedDifficulty": "Suggested difficulty",
   "reports.improve": "To improve",
   "reports.maintain": "To maintain",
+  "reports.noRecommendations": "No recommendations for this period yet. They will appear here as topics on your learning map are updated.",
   "reports.difficulty.easier": "Easier",
   "reports.difficulty.same": "Same",
   "reports.difficulty.harder": "Harder",
@@ -604,6 +605,8 @@
   "teacher.tomorrowLessons": "Tomorrow",
   "teacher.noTodayLessons": "No approved lessons today",
   "teacher.noTomorrowLessons": "No approved lessons tomorrow",
+  "teacher.nextToday": "Next lesson today",
+  "teacher.noMoreToday": "No more lessons today",
   "teacher.scheduleLesson": "Schedule Lesson",
   "teacher.editLesson": "Edit Lesson",
   "teacher.scheduleLessonTitle": "Schedule a Lesson",
@@ -646,6 +649,11 @@
 
   "nav.openMenu": "Open menu",
   "nav.closeMenu": "Close menu",
+  "nav.more": "More",
+  "nav.short.map": "Map",
+  "nav.short.practice": "Practice",
+  "nav.short.book": "Book",
+  "nav.short.profile": "Profile",
 
   "error.generateReport": "Failed to generate report",
   "error.deleteReport": "Failed to delete report",

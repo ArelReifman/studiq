@@ -235,54 +235,54 @@ export default function CourseDetailPage() {
     });
   }
 
-  if (isLoading) return <div className="text-gray-400">{t("common.loading")}</div>;
-  if (!course)   return <div className="text-gray-500">{t("courses.notFound")}</div>;
+  if (isLoading) return <div className="text-base text-ink-3">{t("common.loading")}</div>;
+  if (!course)   return <div className="text-base text-ink-2">{t("courses.notFound")}</div>;
 
   return (
     <div>
       <Link
         href="/teacher/courses"
-        className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-brand-600 mb-4"
+        className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-medium text-brand-700 hover:text-brand-600"
       >
-        <ArrowLeft size={14} /> {t("courses.backToList")}
+        <ArrowLeft size={16} /> {t("courses.backToList")}
       </Link>
 
       {/* ── course header ── */}
       <div className="mb-6">
         {editingCourse ? (
-          <div className="space-y-2">
+          <div className="space-y-3 rounded-tile bg-white p-6 shadow-hair max-sm:p-5">
             <input
               autoFocus
               type="text"
               value={courseName}
               onChange={(e) => setCourseName(e.target.value)}
-              className="w-full text-2xl font-bold border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className={`${field} min-h-14 text-2xl font-bold`}
             />
             <textarea
               value={courseDesc}
               onChange={(e) => setCourseDesc(e.target.value)}
               rows={2}
               placeholder={t("courses.descriptionPlaceholder")}
-              className="w-full text-sm border border-gray-200 rounded-lg px-3 py-2 resize-none focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className={`${field} resize-none py-3`}
             />
             <div>
-              <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600 mb-1">
-                <CalendarDays size={13} />
+              <label className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-ink-2">
+                <CalendarDays size={15} />
                 {t("courses.examDateLabel")}
               </label>
               <input
                 type="date"
                 value={courseExamDate}
                 onChange={(e) => setCourseExamDate(e.target.value)}
-                className="w-full sm:w-64 border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className={`${field} min-h-11 sm:w-64`}
               />
-              <p className="text-xs text-gray-400 mt-1">
+              <p className="mt-1.5 text-[13px] text-ink-3">
                 {t("courses.examDateHint")}
               </p>
             </div>
             <div className="flex gap-2">
               <Button size="sm" disabled={!courseName.trim() || saveCourse.isPending} onClick={() => saveCourse.mutate()}>
-                <Check size={14} className="me-1" /> {t("common.save")}
+                <Check size={16} /> {t("common.save")}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setEditingCourse(false)}>
                 {t("common.cancel")}
@@ -290,11 +290,11 @@ export default function CourseDetailPage() {
             </div>
           </div>
         ) : (
-          <div className="group flex items-start gap-2">
-            <div className="flex-1">
-              <h1 className="text-2xl font-bold">{course.name}</h1>
+          <div className="group flex items-start gap-2 motion-safe:animate-rise">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-[34px] font-bold leading-tight text-ink sm:text-5xl">{course.name}</h1>
               {course.description && (
-                <p className="text-sm text-gray-500 mt-1">{course.description}</p>
+                <p className="mt-2 text-base text-ink-2">{course.description}</p>
               )}
               <CourseExamBadge examDateIso={course.exam_date} />
             </div>
@@ -309,34 +309,34 @@ export default function CourseDetailPage() {
                 );
                 setEditingCourse(true);
               }}
-              className="text-gray-300 hover:text-brand-500 opacity-0 group-hover:opacity-100 transition-opacity mt-1"
+              className={`${iconBtn} mt-1 hover:bg-fill hover:text-brand-700 ${touchVisible}`}
             >
-              <Pencil size={16} />
+              <Pencil size={18} />
             </button>
           </div>
         )}
       </div>
 
       {/* ── tabs ── */}
-      <div className="flex items-center gap-1 mb-3 border-b border-gray-100">
+      <div className="mb-4 inline-flex max-w-full flex-wrap gap-1 rounded-tile-sm bg-black/[0.045] p-1">
         <button
           type="button"
           onClick={() => setActiveTab("topics")}
-          className={`px-3 py-2 text-sm font-semibold border-b-2 -mb-px transition-colors ${
+          className={`min-h-11 rounded-xl px-4 text-[15px] font-medium transition-colors duration-150 ease-soft ${
             activeTab === "topics"
-              ? "border-brand-500 text-brand-700"
-              : "border-transparent text-gray-500 hover:text-gray-700"
+              ? "bg-white text-ink shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+              : "text-ink-2 hover:text-ink"
           }`}
         >
-          {t("courses.pageTitle")}
+          {t("courses.topics")}
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("resources")}
-          className={`px-3 py-2 text-sm font-semibold border-b-2 -mb-px transition-colors ${
+          className={`min-h-11 rounded-xl px-4 text-[15px] font-medium transition-colors duration-150 ease-soft ${
             activeTab === "resources"
-              ? "border-brand-500 text-brand-700"
-              : "border-transparent text-gray-500 hover:text-gray-700"
+              ? "bg-white text-ink shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+              : "text-ink-2 hover:text-ink"
           }`}
         >
           {t("resources.tabTitle")}
@@ -344,7 +344,7 @@ export default function CourseDetailPage() {
       </div>
 
       {activeTab === "resources" && (
-        <div className="bg-white border border-gray-100 rounded-xl p-5">
+        <div className="rounded-tile bg-white p-6 shadow-hair max-sm:p-5">
           <ResourcesSection
             role="teacher"
             courseId={courseId}
@@ -357,163 +357,166 @@ export default function CourseDetailPage() {
       {activeTab === "topics" && (
       <>
       {/* ── topic tree ── */}
-      <div className="bg-white border border-gray-100 rounded-xl p-5 space-y-3">
+      <div className="space-y-3 rounded-tile bg-white p-6 shadow-hair max-sm:p-4">
 
         {/* add parent topic */}
-        <div className="flex items-center gap-2 pb-4 border-b border-gray-100">
+        <div className="flex items-center gap-2 pb-1">
           <input
             type="text"
             value={newParent}
             onChange={(e) => setNewParent(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && newParent.trim()) addParent.mutate(); }}
             placeholder={t("courses.addParentPlaceholder")}
-            className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className={`${field} min-h-11 min-w-0 flex-1`}
           />
           <Button size="sm" disabled={!newParent.trim() || addParent.isPending} onClick={() => addParent.mutate()}>
-            <Plus size={14} />
+            <Plus size={18} />
           </Button>
         </div>
 
         {tree.length === 0 && (
-          <p className="text-sm text-gray-400 text-center py-6">{t("courses.noTopics")}</p>
+          <p className="py-6 text-center text-base text-ink-3">{t("courses.noTopics")}</p>
         )}
 
         {tree.map((parent, pi) => (
-          <div key={parent.id} className="border border-gray-100 rounded-lg overflow-hidden">
+          <div key={parent.id} className="overflow-hidden rounded-tile-sm bg-fill">
 
             {/* Parent row */}
-            <div className="flex items-center gap-2 px-3 py-2.5 bg-gray-50 group">
+            <div className="group flex min-h-12 flex-wrap items-center gap-x-1.5 px-2 py-1">
               {/* reorder */}
-              <div className="flex flex-col">
-                <button onClick={() => moveParent(pi, -1)} disabled={pi === 0} className="text-gray-300 hover:text-brand-500 disabled:opacity-20">
-                  <ChevronUp size={13} />
+              <div className="flex flex-shrink-0 flex-col">
+                <button onClick={() => moveParent(pi, -1)} disabled={pi === 0} className={reorderBtn}>
+                  <ChevronUp size={16} />
                 </button>
-                <button onClick={() => moveParent(pi, 1)} disabled={pi === tree.length - 1} className="text-gray-300 hover:text-brand-500 disabled:opacity-20">
-                  <ChevronDown size={13} />
+                <button onClick={() => moveParent(pi, 1)} disabled={pi === tree.length - 1} className={reorderBtn}>
+                  <ChevronDown size={16} />
                 </button>
               </div>
 
               {editingId === parent.id ? (
-                <div className="flex items-center gap-2 flex-1">
+                <div className="flex flex-1 items-center gap-1">
                   <input
                     autoFocus
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
-                    className="flex-1 border border-gray-200 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    className="min-h-11 min-w-0 flex-1 rounded-field border-0 bg-white px-3 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
-                  <button onClick={() => saveEdit(parent)} className="text-brand-600 hover:text-brand-700"><Check size={14} /></button>
-                  <button onClick={cancelEdit} className="text-gray-400 hover:text-gray-600"><X size={14} /></button>
+                  <button onClick={() => saveEdit(parent)} className={`${iconBtn} text-brand-700 hover:bg-white`}><Check size={18} /></button>
+                  <button onClick={cancelEdit} className={`${iconBtn} hover:bg-white`}><X size={18} /></button>
                 </div>
               ) : (
                 <>
-                  <span className="flex-1 text-sm font-semibold text-gray-800">{parent.name}</span>
-                  <span className="text-xs text-gray-400">{t("courses.subTopicsCount", { count: parent.children.length })}</span>
+                  <span className="min-w-[9rem] flex-1 break-words py-2 text-base leading-snug font-semibold text-ink">{parent.name}</span>
+                  <div className="ms-auto flex flex-shrink-0 items-center gap-1">
+                  <span className="whitespace-nowrap text-[13px] text-ink-3">{t("courses.subTopicsCount", { count: parent.children.length })}</span>
 
                   <button
                     onClick={() => patchTopic.mutate({ id: parent.id, body: { is_shared: !parent.is_shared } })}
-                    className={`flex items-center gap-1 text-xs px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity ${
-                      parent.is_shared ? "bg-brand-50 text-brand-600" : "text-gray-400 hover:text-gray-600"
+                    className={`${sharedPill} ${touchVisible} ${
+                      parent.is_shared ? "bg-brand-50 text-brand-700" : "text-ink-2 hover:bg-white"
                     }`}
                     title={t("courses.toggleSharedHint")}
                   >
-                    <Share2 size={11} />
+                    <Share2 size={14} />
                     {parent.is_shared ? t("courses.shared") : t("courses.unique")}
                   </button>
 
-                  <button onClick={() => startEdit(parent)} className="text-gray-300 hover:text-brand-500 opacity-0 group-hover:opacity-100">
-                    <Pencil size={13} />
+                  <button onClick={() => startEdit(parent)} className={`${iconBtn} hover:bg-white hover:text-brand-700 ${touchVisible}`}>
+                    <Pencil size={16} />
                   </button>
                   <button
                     onClick={() => { if (confirm(t("courses.deleteTopicConfirm", { name: parent.name }))) deleteTopic.mutate(parent.id); }}
-                    className="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100"
+                    className={`${iconBtn} hover:bg-red-50 hover:text-status-red-ink ${touchVisible}`}
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={16} />
                   </button>
+                  </div>
                 </>
               )}
             </div>
 
             {/* Children */}
-            <div className="divide-y divide-gray-50">
+            <div className="mx-2 mb-2 divide-y divide-[rgba(29,29,31,0.08)] rounded-xl bg-white">
               {parent.children.map((child, ci) => (
-                <div key={child.id} className="flex items-center gap-2 px-4 py-2 group bg-white hover:bg-gray-50">
+                <div key={child.id} className="group flex min-h-12 flex-wrap items-center gap-x-1.5 px-2 py-0.5">
                   {/* reorder — same chevron pattern as parents, just nested */}
-                  <div className="flex flex-col flex-shrink-0">
+                  <div className="flex flex-shrink-0 flex-col">
                     <button
                       onClick={() => moveChild(parent, ci, -1)}
                       disabled={ci === 0}
-                      className="text-gray-300 hover:text-brand-500 disabled:opacity-20"
+                      className={reorderBtn}
                       aria-label={t("courses.moveUp")}
                       title={t("courses.moveUp")}
                     >
-                      <ChevronUp size={12} />
+                      <ChevronUp size={16} />
                     </button>
                     <button
                       onClick={() => moveChild(parent, ci, 1)}
                       disabled={ci === parent.children.length - 1}
-                      className="text-gray-300 hover:text-brand-500 disabled:opacity-20"
+                      className={reorderBtn}
                       aria-label={t("courses.moveDown")}
                       title={t("courses.moveDown")}
                     >
-                      <ChevronDown size={12} />
+                      <ChevronDown size={16} />
                     </button>
                   </div>
-                  <span className="w-4 text-gray-200 text-xs flex-shrink-0">└</span>
 
                   {editingId === child.id ? (
-                    <div className="flex items-center gap-2 flex-1">
+                    <div className="flex flex-1 items-center gap-1">
                       <input
                         autoFocus
                         value={editName}
                         onChange={(e) => setEditName(e.target.value)}
-                        className="flex-1 border border-gray-200 rounded px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
+                        className="min-h-11 min-w-0 flex-1 rounded-field border-0 bg-fill px-3 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
                       />
-                      <button onClick={() => saveEdit(child)} className="text-brand-600"><Check size={13} /></button>
-                      <button onClick={cancelEdit} className="text-gray-400"><X size={13} /></button>
+                      <button onClick={() => saveEdit(child)} className={`${iconBtn} text-brand-700 hover:bg-fill`}><Check size={18} /></button>
+                      <button onClick={cancelEdit} className={`${iconBtn} hover:bg-fill`}><X size={18} /></button>
                     </div>
                   ) : (
                     <>
-                      <span className="flex-1 text-sm text-gray-700">{child.name}</span>
+                      <span className="min-w-[9rem] flex-1 break-words py-2 text-base leading-snug text-ink">{child.name}</span>
+                      <div className="ms-auto flex flex-shrink-0 items-center gap-1">
                       <button
                         onClick={() => patchTopic.mutate({ id: child.id, body: { is_shared: !child.is_shared } })}
-                        className={`flex items-center gap-1 text-xs px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity ${
-                          child.is_shared ? "bg-brand-50 text-brand-600" : "text-gray-400 hover:text-gray-600"
+                        className={`${sharedPill} ${touchVisible} ${
+                          child.is_shared ? "bg-brand-50 text-brand-700" : "text-ink-2 hover:bg-fill"
                         }`}
                       >
-                        <Share2 size={11} />
+                        <Share2 size={14} />
                         {child.is_shared ? t("courses.shared") : t("courses.unique")}
                       </button>
-                      <button onClick={() => startEdit(child)} className="text-gray-300 hover:text-brand-500 opacity-0 group-hover:opacity-100">
-                        <Pencil size={13} />
+                      <button onClick={() => startEdit(child)} className={`${iconBtn} hover:bg-fill hover:text-brand-700 ${touchVisible}`}>
+                        <Pencil size={16} />
                       </button>
                       <button
                         onClick={() => { if (confirm(t("courses.deleteTopicConfirm", { name: child.name }))) deleteTopic.mutate(child.id); }}
-                        className="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100"
+                        className={`${iconBtn} hover:bg-red-50 hover:text-status-red-ink ${touchVisible}`}
                       >
-                        <Trash2 size={13} />
+                        <Trash2 size={16} />
                       </button>
+                      </div>
                     </>
                   )}
                 </div>
               ))}
 
               {/* Add child row */}
-              <div className="flex items-center gap-2 px-4 py-2 bg-white">
-                <span className="w-4 text-gray-200 text-xs flex-shrink-0">+</span>
+              <div className="flex min-h-12 items-center gap-2 px-3">
+                <Plus size={16} className="flex-shrink-0 text-ink-3" />
                 <input
                   type="text"
                   value={newChild[parent.id] ?? ""}
                   onChange={(e) => setNewChild((prev) => ({ ...prev, [parent.id]: e.target.value }))}
                   onKeyDown={(e) => { if (e.key === "Enter") addChildFor(parent.id, parent.children.length); }}
                   placeholder={t("courses.addChildPlaceholder")}
-                  className="flex-1 text-xs text-gray-500 border-0 border-b border-gray-100 py-1 focus:outline-none focus:border-brand-400 bg-transparent"
+                  className="min-h-11 min-w-0 flex-1 border-0 bg-transparent text-[15px] text-ink placeholder:text-ink-3 focus:outline-none"
                 />
                 {newChild[parent.id]?.trim() && (
                   <button
                     onClick={() => addChildFor(parent.id, parent.children.length)}
-                    className="text-brand-500 hover:text-brand-700"
+                    className={`${iconBtn} text-brand-700 hover:bg-brand-50`}
                   >
-                    <Plus size={13} />
+                    <Plus size={18} />
                   </button>
                 )}
               </div>
@@ -521,13 +524,26 @@ export default function CourseDetailPage() {
           </div>
         ))}
 
-        <p className="text-xs text-gray-400 pt-1">{t("courses.sharedHint")}</p>
+        <p className="pt-1 text-[13px] text-ink-3">{t("courses.sharedHint")}</p>
       </div>
       </>
       )}
     </div>
   );
 }
+
+const field =
+  "w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500";
+const iconBtn =
+  "flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors duration-150 ease-soft";
+// Two stacked arrows share one 44px-wide, 48px-tall target column.
+const reorderBtn =
+  "flex h-6 w-11 items-center justify-center rounded-lg text-ink-3 transition-colors hover:text-brand-700 disabled:opacity-25";
+const sharedPill =
+  "inline-flex min-h-9 flex-shrink-0 items-center gap-1 rounded-full px-3 text-[13px] font-semibold transition-[opacity,background-color]";
+// Hover-only on a mouse, always visible on touch screens (no hover there).
+const touchVisible =
+  "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100";
 
 /** Inline pill that surfaces the course exam date + days-until in the
  *  course header. Hidden when no exam date has been set. */
@@ -548,15 +564,15 @@ function CourseExamBadge({ examDateIso }: { examDateIso: string | null }) {
   // Past exam → muted. Future → brand. Today → amber.
   const tone =
     days < 0
-      ? "border-gray-200 text-gray-400 bg-gray-50"
+      ? "bg-fill text-ink-3"
       : days <= 14
-        ? "border-amber-200 text-amber-700 bg-amber-50"
-        : "border-brand-200 text-brand-700 bg-brand-50";
+        ? "bg-amber-50 text-status-amber-ink"
+        : "bg-brand-50 text-brand-700";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 mt-2 text-xs font-medium border rounded-full px-2.5 py-1 ${tone}`}
+      className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold ${tone}`}
     >
-      <CalendarDays size={12} />
+      <CalendarDays size={14} />
       {t("courses.examOn", { date: formatted })}
       <span className="opacity-70">·</span>
       <span className="tabular-nums">

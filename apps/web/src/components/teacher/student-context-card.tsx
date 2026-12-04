@@ -22,7 +22,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2, Save, Check } from "lucide-react";
 import { api } from "@/lib/api";
-import { Card } from "@/components/ui/card";
+import { Tile } from "@/components/ui/tile";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/i18n";
 import type { StudentInsight } from "@studiq/types";
@@ -95,13 +95,13 @@ export function StudentContextCard({
   });
 
   return (
-    <Card className="space-y-5">
+    <Tile className="space-y-6">
       {/* ── Background section ────────────────────────────────────────── */}
       <div>
-        <h2 className="font-semibold text-sm text-gray-600 mb-1">
+        <h2 className="mb-1 text-lg font-semibold text-ink">
           {t("studentContext.backgroundTitle")}
         </h2>
-        <p className="text-xs text-gray-400 mb-2">
+        <p className="mb-3 text-[13px] text-ink-3">
           {t("studentContext.backgroundHint")}
         </p>
         <textarea
@@ -110,16 +110,16 @@ export function StudentContextCard({
           placeholder={t("studentContext.backgroundPlaceholder")}
           rows={4}
           maxLength={4000}
-          className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-brand-500"
+          className="w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none py-3 leading-relaxed"
         />
         <div className="flex items-center justify-between mt-2">
-          <span className="text-xs text-gray-400">
+          <span className="text-[13px] tabular-nums text-ink-3">
             {background.length}/4000
           </span>
           <div className="flex items-center gap-2">
             {bgSaved && (
-              <span className="inline-flex items-center gap-1 text-xs text-green-600">
-                <Check size={12} /> {t("studentContext.saved")}
+              <span className="inline-flex items-center gap-1 text-[13px] font-medium text-status-green-ink">
+                <Check size={14} /> {t("studentContext.saved")}
               </span>
             )}
             <Button
@@ -128,7 +128,7 @@ export function StudentContextCard({
               disabled={!isBgDirty || saveBackground.isPending}
               onClick={() => saveBackground.mutate()}
             >
-              <Save size={13} />
+              <Save size={16} />
               {saveBackground.isPending
                 ? t("studentContext.saving")
                 : t("studentContext.saveBackground")}
@@ -138,11 +138,11 @@ export function StudentContextCard({
       </div>
 
       {/* ── Insights section ──────────────────────────────────────────── */}
-      <div className="border-t border-gray-100 pt-4">
-        <h2 className="font-semibold text-sm text-gray-600 mb-1">
+      <div className="border-t border-hair pt-5">
+        <h2 className="mb-1 text-lg font-semibold text-ink">
           {t("studentContext.insightsTitle")}
         </h2>
-        <p className="text-xs text-gray-400 mb-3">
+        <p className="mb-3 text-[13px] text-ink-3">
           {t("studentContext.insightsHint")}
         </p>
 
@@ -154,7 +154,7 @@ export function StudentContextCard({
             onChange={(e) => setNewInsight(e.target.value)}
             placeholder={t("studentContext.insightPlaceholder")}
             maxLength={500}
-            className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="min-h-11 min-w-0 flex-1 w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
             onKeyDown={(e) => {
               if (e.key === "Enter" && newInsight.trim() && !addInsight.isPending) {
                 addInsight.mutate();
@@ -163,28 +163,29 @@ export function StudentContextCard({
           />
           <Button
             size="sm"
+            variant="secondary"
             disabled={!newInsight.trim() || addInsight.isPending}
             onClick={() => addInsight.mutate()}
           >
-            <Plus size={14} />
+            <Plus size={16} />
             {t("studentContext.addInsight")}
           </Button>
         </div>
 
         {/* Insight list */}
         {insights.length === 0 ? (
-          <p className="text-xs text-gray-400 italic">
+          <p className="text-[15px] text-ink-3">
             {t("studentContext.insightsEmpty")}
           </p>
         ) : (
-          <ul className="space-y-2">
+          <ul>
             {insights.map((ins) => (
               <li
                 key={ins.id}
-                className="group flex items-start gap-2 text-sm bg-gray-50 rounded-lg px-3 py-2"
+                className="group flex min-h-12 items-center gap-2 border-b border-hair py-1.5 text-base last:border-b-0"
               >
-                <span className="flex-1 text-gray-700">{ins.content}</span>
-                <span className="text-xs text-gray-400 flex-shrink-0 mt-0.5">
+                <span className="min-w-0 flex-1 text-ink">{ins.content}</span>
+                <span className="flex-shrink-0 text-[13px] tabular-nums text-ink-3">
                   {formatShortDate(ins.created_at)}
                 </span>
                 <button
@@ -195,16 +196,16 @@ export function StudentContextCard({
                     }
                   }}
                   disabled={removeInsight.isPending}
-                  className="text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-0.5"
+                  className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink-3 opacity-0 transition-opacity hover:bg-red-50 hover:text-status-red-ink focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
                   aria-label={t("studentContext.removeInsight")}
                 >
-                  <Trash2 size={12} />
+                  <Trash2 size={16} />
                 </button>
               </li>
             ))}
           </ul>
         )}
       </div>
-    </Card>
+    </Tile>
   );
 }

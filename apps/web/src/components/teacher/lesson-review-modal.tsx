@@ -55,9 +55,9 @@ const DECISIONS: Array<{
 ];
 
 const TONE_CLASSES: Record<"warning" | "info" | "success", string> = {
-  warning: "border-orange-300 bg-orange-50 text-orange-700",
-  info: "border-brand-300 bg-brand-50 text-brand-700",
-  success: "border-green-300 bg-green-50 text-green-700",
+  warning: "bg-amber-50 text-status-amber-ink ring-2 ring-amber-300",
+  info: "bg-brand-50 text-brand-700 ring-2 ring-brand-300",
+  success: "bg-green-50 text-status-green-ink ring-2 ring-green-300",
 };
 
 export function LessonReviewModal({ lesson, onClose }: LessonReviewModalProps) {
@@ -147,22 +147,22 @@ export function LessonReviewModal({ lesson, onClose }: LessonReviewModalProps) {
 
   return (
     <div
-      className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
       onClick={requestClose}
     >
       <div
-        className="bg-white rounded-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto"
+        className="w-full rounded-tile bg-white shadow-lift max-h-[90vh] max-w-lg overflow-y-auto p-6 max-sm:p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between mb-4">
           <div>
-            <h2 className="text-lg font-semibold">{t("lessonReview.title")}</h2>
-            <p className="text-xs text-gray-400 mt-0.5">{lesson.title}</p>
+            <h2 className="text-xl font-semibold text-ink">{t("lessonReview.title")}</h2>
+            <p className="mt-0.5 text-[13px] text-ink-3">{lesson.title}</p>
           </div>
           <button
             onClick={requestClose}
             disabled={retryPending}
-            className="text-gray-400 hover:text-gray-600 p-1 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="-me-2 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-fill hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
             aria-label={t("common.close")}
           >
             <X size={18} />
@@ -171,11 +171,11 @@ export function LessonReviewModal({ lesson, onClose }: LessonReviewModalProps) {
 
         {/* Student reflection (read-only context) */}
         {lesson.student_reflection && (
-          <div className="mb-4 p-3 bg-gray-50 rounded-lg border border-gray-100">
-            <p className="text-xs text-gray-400 mb-1">
+          <div className="mb-4 rounded-tile-sm bg-fill p-4">
+            <p className="mb-1 text-[13px] font-semibold text-ink-3">
               {t("lessonReview.studentSaid")}
             </p>
-            <p className="text-sm text-gray-700 whitespace-pre-wrap">
+            <p className="whitespace-pre-wrap text-base text-ink">
               {lesson.student_reflection}
             </p>
           </div>
@@ -183,7 +183,7 @@ export function LessonReviewModal({ lesson, onClose }: LessonReviewModalProps) {
 
         {/* Decision picker */}
         <div className="mb-4">
-          <label className="block text-sm font-medium mb-2">
+          <label className="mb-2 block text-[13px] font-semibold text-ink-2">
             {t("lessonReview.decisionLabel")}
           </label>
           <div className="space-y-2">
@@ -195,17 +195,17 @@ export function LessonReviewModal({ lesson, onClose }: LessonReviewModalProps) {
                   type="button"
                   onClick={() => setDecision(value)}
                   disabled={showRetryCta}
-                  className={`w-full text-start border-2 rounded-lg p-3 transition-all disabled:opacity-60 disabled:cursor-not-allowed ${
+                  className={`min-h-11 w-full rounded-tile-sm p-4 text-start transition-[box-shadow,background-color] duration-150 ease-soft disabled:cursor-not-allowed disabled:opacity-60 ${
                     selected
                       ? TONE_CLASSES[tone]
-                      : "border-gray-200 bg-white hover:border-gray-300"
+                      : "bg-white text-ink ring-1 ring-hair-strong hover:bg-fill"
                   }`}
                 >
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="mb-1 flex items-center gap-2">
                     <Icon size={16} />
-                    <span className="font-medium text-sm">{t(labelKey)}</span>
+                    <span className="text-base font-semibold">{t(labelKey)}</span>
                   </div>
-                  <p className="text-xs opacity-80 ms-6">{t(hintKey)}</p>
+                  <p className="ms-6 text-[13px] opacity-90">{t(hintKey)}</p>
                 </button>
               );
             })}
@@ -214,7 +214,7 @@ export function LessonReviewModal({ lesson, onClose }: LessonReviewModalProps) {
 
         {/* Optional note */}
         <div className="mb-4">
-          <label className="block text-sm font-medium mb-2">
+          <label className="mb-2 block text-[13px] font-semibold text-ink-2">
             {t("lessonReview.noteLabel")}
           </label>
           <textarea
@@ -224,13 +224,13 @@ export function LessonReviewModal({ lesson, onClose }: LessonReviewModalProps) {
             rows={3}
             maxLength={2000}
             disabled={showRetryCta}
-            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-60 disabled:bg-gray-50"
+            className="w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none py-3 disabled:opacity-60"
           />
-          <p className="text-xs text-gray-400 mt-1">{t("lessonReview.noteHint")}</p>
+          <p className="mt-1.5 text-[13px] text-ink-3">{t("lessonReview.noteHint")}</p>
         </div>
 
         {submit.isError && !showRetryCta && (
-          <p className="text-sm text-red-500 mb-3">
+          <p className="mb-3 text-[15px] font-medium text-status-red-ink">
             {submit.error instanceof Error
               ? submit.error.message
               : t("lessonReview.saveFailed")}
@@ -241,21 +241,21 @@ export function LessonReviewModal({ lesson, onClose }: LessonReviewModalProps) {
         {showRetryCta ? (
           <div>
             {retry.isSuccess ? (
-              <div className="flex items-center gap-2 rounded-lg border border-green-300 bg-green-50 p-3 text-sm text-green-700">
+              <div className="flex items-center gap-2 rounded-tile-sm bg-green-50 p-4 text-[15px] font-medium text-status-green-ink">
                 <CheckCircle2 size={16} />
                 <span>{t("lessonReview.retrySuccess")}</span>
               </div>
             ) : (
               <>
-                <div className="mb-3 flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 p-3 text-sm text-orange-700">
+                <div className="mb-3 flex items-center gap-2 rounded-tile-sm bg-amber-50 p-4 text-[15px] text-status-amber-ink">
                   <CheckCircle2 size={16} />
                   <span>{t("lessonReview.repeatSaved")}</span>
                 </div>
-                <p className="mb-3 text-xs text-gray-500">
+                <p className="mb-3 text-[13px] text-ink-3">
                   {t("lessonReview.retryHint")}
                 </p>
                 {retry.isError && (
-                  <p className="mb-3 text-sm text-red-500">
+                  <p className="mb-3 text-[15px] font-medium text-status-red-ink">
                     {retry.error instanceof Error
                       ? retry.error.message
                       : t("lessonReview.retryFailed")}

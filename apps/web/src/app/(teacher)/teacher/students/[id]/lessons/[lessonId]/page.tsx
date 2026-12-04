@@ -26,7 +26,8 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/lib/api";
-import { Card } from "@/components/ui/card";
+import { Tile } from "@/components/ui/tile";
+import { FileTypeIcon, fileKind } from "@/components/ui/file-type-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LessonReviewModal } from "@/components/teacher/lesson-review-modal";
@@ -45,9 +46,9 @@ export default function TeacherLessonDetailPage() {
   });
 
   if (isLoading)
-    return <div className="text-gray-400">{t("common.loading")}</div>;
+    return <div className="text-base text-ink-3">{t("common.loading")}</div>;
   if (!lesson)
-    return <div className="text-gray-400">{t("lessons.notFound")}</div>;
+    return <div className="text-base text-ink-3">{t("lessons.notFound")}</div>;
 
   const hasMaterial = !!lesson.material_url;
   const allItems = [...lesson.homework_items, ...lesson.todo_items];
@@ -56,81 +57,83 @@ export default function TeacherLessonDetailPage() {
     <div>
       <Link
         href={`/teacher/students/${id}`}
-        className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-6"
+        className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-medium text-brand-700 hover:text-brand-600"
       >
-        <ArrowLeft size={14} className="rtl:rotate-180" />{" "}
+        <ArrowLeft size={16} className="rtl:rotate-180" />{" "}
         {t("studentDetail.backToStudent")}
       </Link>
 
-      <div className="flex items-start justify-between mb-6 gap-3">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 motion-safe:animate-rise">
         <div className="min-w-0">
-          <Badge variant="default" className="mb-2">
+          <Badge variant="default" className="mb-3">
             {t(`status.${lesson.status}`)}
           </Badge>
-          <h1 className="text-2xl font-bold">{lesson.title}</h1>
+          <h1 className="text-[34px] font-bold leading-tight text-ink sm:text-5xl">{lesson.title}</h1>
           {lesson.description && (
-            <p className="text-gray-500 mt-1">{lesson.description}</p>
+            <p className="mt-2 text-base text-ink-2">{lesson.description}</p>
           )}
-          <p className="text-xs text-gray-400 mt-2">
+          <p className="mt-2 text-[13px] tabular-nums text-ink-3">
             {formatDate(lesson.generated_at)}
           </p>
         </div>
         <Button
           onClick={() => setReviewOpen(true)}
           variant="secondary"
-          className="flex items-center gap-1.5 flex-shrink-0"
+          className="flex-shrink-0"
         >
-          <ClipboardCheck size={15} />
+          <ClipboardCheck size={17} />
           {t("lessonReview.openButton")}
         </Button>
       </div>
 
+      {/* Material and the student's solution side by side on wide screens,
+          the same pair the student sees. */}
+      <div className={`mb-4 grid gap-4 ${hasMaterial ? "sm:grid-cols-2" : ""}`}>
       {/* Lesson material PDF */}
       {hasMaterial && (
-        <Card className="mb-6">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-brand-50 flex items-center justify-center flex-shrink-0">
-              <FileText size={18} className="text-brand-500" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs text-gray-400 mb-0.5">
+        <Tile className="justify-center">
+          <div className="flex items-center gap-4">
+            <FileTypeIcon
+              kind={fileKind(null, lesson.material_name ?? lesson.material_url)}
+              size={44}
+              className="flex-shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="mb-0.5 text-[13px] font-semibold text-ink-2">
                 {t("student.lessonMaterial")}
               </p>
               <a
                 href={withDownloadName(lesson.material_url!, lesson.material_name)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm font-medium text-brand-600 hover:underline truncate block"
+                className="block truncate text-base font-semibold text-brand-700 hover:underline"
               >
                 {lesson.material_name || t("createLesson.material")}
               </a>
             </div>
           </div>
-        </Card>
+        </Tile>
       )}
 
       {/* Student-uploaded solution — read-only on the teacher side. The
           student is the only one who can upload or remove. We always
           render the slot so the teacher knows the feature exists; the
           empty state explains who's expected to fill it. */}
-      <Card className="mb-6">
-        <div className="flex items-center gap-3">
-          <div
-            className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
-              lesson.student_solution_url ? "bg-green-50" : "bg-gray-50"
-            }`}
-          >
-            <FileText
-              size={18}
-              className={
-                lesson.student_solution_url
-                  ? "text-green-600"
-                  : "text-gray-300"
-              }
+      <Tile className="justify-center">
+        <div className="flex items-center gap-4">
+          {lesson.student_solution_url ? (
+            <FileTypeIcon
+              kind={fileKind(null, lesson.student_solution_name ?? lesson.student_solution_url)}
+              size={44}
+              className="flex-shrink-0"
             />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs text-gray-400 mb-0.5">
+          ) : (
+            <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-fill">
+              <FileText size={20} className="text-ink-3" />
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="mb-0.5 text-[13px] font-semibold text-ink-2">
               {t("student.yourSolution")}
             </p>
             {lesson.student_solution_url ? (
@@ -138,26 +141,27 @@ export default function TeacherLessonDetailPage() {
                 href={withDownloadName(lesson.student_solution_url, lesson.student_solution_name)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm font-medium text-green-700 hover:underline truncate block"
+                className="block truncate text-base font-semibold text-status-green-ink hover:underline"
               >
                 {lesson.student_solution_name || t("student.yourSolution")}
               </a>
             ) : (
-              <p className="text-sm text-gray-400">
+              <p className="text-base text-ink-3">
                 {t("studentDetail.solutionEmpty")}
               </p>
             )}
           </div>
         </div>
-      </Card>
+      </Tile>
+      </div>
 
       {/* Tasks — read-only for teacher */}
       {allItems.length > 0 && (
-        <div className="mb-6">
-          <h2 className="text-base font-semibold mb-3">
+        <Tile className="mb-4">
+          <h2 className="mb-1 text-[22px] font-semibold text-ink">
             {t("student.tasks")}
           </h2>
-          <div className="space-y-2">
+          <div className="divide-y divide-[rgba(29,29,31,0.12)]">
             {allItems.map((item) => (
               <ReadOnlyTaskRow
                 key={item.id}
@@ -167,52 +171,52 @@ export default function TeacherLessonDetailPage() {
               />
             ))}
           </div>
-        </div>
+        </Tile>
       )}
 
       {/* Student reflection — read-only */}
-      <Card>
-        <div className="flex items-center gap-2 mb-3">
-          <MessageSquare size={16} className="text-brand-500" />
-          <h2 className="text-base font-semibold">
+      <Tile>
+        <div className="mb-2 flex items-center gap-2">
+          <MessageSquare size={18} className="text-ink-2" />
+          <h2 className="text-[22px] font-semibold text-ink">
             {t("student.reflection")}
           </h2>
         </div>
         {lesson.student_reflection ? (
-          <p className="text-sm text-gray-700 whitespace-pre-wrap break-words">
+          <blockquote className="whitespace-pre-wrap break-words rounded-tile-sm bg-fill px-4 py-3 text-base text-ink">
             {lesson.student_reflection}
-          </p>
+          </blockquote>
         ) : (
-          <p className="text-sm text-gray-400">
+          <p className="text-base text-ink-3">
             {t("studentDetail.reflectionEmpty")}
           </p>
         )}
-      </Card>
+      </Tile>
 
       {/* Teacher review verdict — show what was already decided */}
       {lesson.teacher_decision && (
-        <Card className="mt-4">
-          <div className="flex items-start gap-2">
+        <Tile className="mt-4">
+          <div className="flex items-start gap-3">
             {lesson.teacher_decision === "repeat" && (
               <RotateCw
-                size={16}
-                className="text-orange-500 flex-shrink-0 mt-0.5"
+                size={20}
+                className="mt-0.5 flex-shrink-0 text-status-amber-ink"
               />
             )}
             {lesson.teacher_decision === "next_level" && (
               <ArrowUp
-                size={16}
-                className="text-brand-500 flex-shrink-0 mt-0.5"
+                size={20}
+                className="mt-0.5 flex-shrink-0 text-brand-600"
               />
             )}
             {lesson.teacher_decision === "next_topic" && (
               <CheckCircle2
-                size={16}
-                className="text-green-500 flex-shrink-0 mt-0.5"
+                size={20}
+                className="mt-0.5 flex-shrink-0 text-status-green-ink"
               />
             )}
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-gray-700">
+            <div className="min-w-0 flex-1">
+              <p className="text-lg font-semibold text-ink">
                 {t(
                   `lessonReview.${
                     lesson.teacher_decision === "repeat"
@@ -224,13 +228,13 @@ export default function TeacherLessonDetailPage() {
                 )}
               </p>
               {lesson.teacher_review_note && (
-                <p className="text-sm text-gray-600 whitespace-pre-wrap break-words mt-1">
+                <p className="mt-1 whitespace-pre-wrap break-words text-base text-ink-2">
                   {lesson.teacher_review_note}
                 </p>
               )}
             </div>
           </div>
-        </Card>
+        </Tile>
       )}
 
       {reviewOpen && (
@@ -255,38 +259,30 @@ function ReadOnlyTaskRow({
   const isCompleted = status === "completed";
   const isFailed = status === "failed";
   return (
-    <div
-      className={`flex items-start gap-3 p-4 rounded-lg border ${
-        isCompleted
-          ? "bg-green-50 border-green-100"
-          : isFailed
-          ? "bg-red-50 border-red-100"
-          : "bg-white border-gray-100"
-      }`}
-    >
+    <div className="flex items-start gap-3 py-4">
       <div className="mt-0.5 flex-shrink-0">
         {isCompleted && (
-          <CheckCircle2 size={20} className="text-green-500" />
+          <CheckCircle2 size={22} className="text-green-600" />
         )}
-        {isFailed && <XCircle size={20} className="text-red-400" />}
+        {isFailed && <XCircle size={22} className="text-red-500" />}
         {!isCompleted && !isFailed && (
-          <Circle size={20} className="text-gray-300" />
+          <Circle size={22} className="text-ink-3" />
         )}
       </div>
-      <div className="flex-1 min-w-0">
+      <div className="min-w-0 flex-1">
         <p
-          className={`text-sm font-medium ${
+          className={`text-base font-medium ${
             isCompleted
-              ? "text-green-700 line-through"
+              ? "text-ink-3 line-through"
               : isFailed
-              ? "text-red-600"
-              : "text-gray-800"
+              ? "text-status-red-ink"
+              : "text-ink"
           }`}
         >
           {title}
         </p>
         {description && (
-          <p className="text-xs text-gray-500 mt-1">{description}</p>
+          <p className="mt-1 text-[15px] text-ink-2">{description}</p>
         )}
       </div>
     </div>

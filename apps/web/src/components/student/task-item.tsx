@@ -2,7 +2,8 @@
 
 import { useState, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, XCircle, Paperclip, FileText, X, Upload, Undo2 } from "lucide-react";
+import { CheckCircle2, XCircle, Paperclip, X, Upload, Undo2 } from "lucide-react";
+import { FileTypeIcon, fileKind } from "@/components/ui/file-type-icon";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { withDownloadName } from "@/lib/download-url";
@@ -90,59 +91,54 @@ export function TaskItem({ item, type, lessonId }: TaskItemProps) {
   const hasFile = hwItem?.file_url && hwItem?.file_name;
 
   return (
-    <div
-      className={cn(
-        "flex items-start gap-3 p-4 rounded-lg border transition-colors",
-        isCompleted && "bg-green-50 border-green-100",
-        isFailed && "bg-red-50 border-red-100",
-        isPending_ && "bg-white border-gray-100"
-      )}
-    >
+    // A row inside the lesson's tasks tile; the status shows as an icon and
+    // the text, not as a tinted box.
+    <div className="flex flex-wrap items-start gap-x-3 gap-y-3 py-4">
       {/* Status icon — only render once the student has marked the task.
           The empty circle on a pending task read like a checkbox the
           student should click, which it isn't. */}
       {(isCompleted || isFailed) && (
         <div className="mt-0.5 flex-shrink-0">
-          {isCompleted && <CheckCircle2 size={20} className="text-green-500" />}
-          {isFailed && <XCircle size={20} className="text-red-400" />}
+          {isCompleted && <CheckCircle2 size={22} className="text-green-600" />}
+          {isFailed && <XCircle size={22} className="text-red-500" />}
         </div>
       )}
 
       {/* Content */}
-      <div className="flex-1 min-w-0">
+      <div className="min-w-[12rem] flex-1">
         <p
           className={cn(
-            "text-sm font-medium",
-            isCompleted && "text-green-700 line-through",
-            isFailed && "text-red-600",
-            isPending_ && "text-gray-800"
+            "text-base font-medium",
+            isCompleted && "text-ink-3 line-through",
+            isFailed && "text-status-red-ink",
+            isPending_ && "text-ink"
           )}
         >
           {item.title}
         </p>
         {"description" in item && item.description && (
-          <p className="text-xs text-gray-500 mt-1">{item.description}</p>
+          <p className="mt-1 text-[15px] text-ink-2">{item.description}</p>
         )}
 
         {/* File attachment display */}
         {isHomework && hasFile && (
-          <div className="flex items-center gap-2 mt-2 bg-gray-50 rounded-md px-2.5 py-1.5 w-fit">
-            <FileText size={14} className="text-brand-500 flex-shrink-0" />
+          <div className="mt-2 flex w-fit max-w-full items-center gap-2 rounded-full bg-fill py-0.5 pe-0.5 ps-3">
+            <FileTypeIcon kind={fileKind(null, hwItem!.file_name)} size={18} className="flex-shrink-0" />
             <a
               href={withDownloadName(hwItem!.file_url!, hwItem!.file_name)}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-xs text-brand-600 hover:underline truncate max-w-[200px]"
+              className="max-w-[200px] truncate text-[15px] font-medium text-brand-700 hover:underline"
             >
               {hwItem!.file_name}
             </a>
             <button
               onClick={() => removeMutation.mutate()}
               disabled={removeMutation.isPending}
-              className="text-gray-400 hover:text-red-500 transition-colors flex-shrink-0"
+              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-red-50 hover:text-status-red-ink"
               title={t("upload.remove")}
             >
-              <X size={12} />
+              <X size={15} />
             </button>
           </div>
         )}
@@ -160,22 +156,22 @@ export function TaskItem({ item, type, lessonId }: TaskItemProps) {
             <button
               onClick={() => fileInputRef.current?.click()}
               disabled={uploadMutation.isPending}
-              className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-brand-500 transition-colors disabled:opacity-50"
+              className="-ms-1 flex min-h-11 items-center gap-1.5 rounded-full px-1 text-[15px] font-medium text-brand-700 transition-colors hover:text-brand-800 disabled:opacity-50"
             >
               {uploadMutation.isPending ? (
                 <>
-                  <Upload size={13} className="animate-pulse" />
+                  <Upload size={15} className="animate-pulse" />
                   {t("upload.uploading")}
                 </>
               ) : (
                 <>
-                  <Paperclip size={13} />
+                  <Paperclip size={15} />
                   {t("upload.attachFile")}
                 </>
               )}
             </button>
             {uploadMutation.isError && (
-              <p className="text-xs text-red-500 mt-1">
+              <p className="mt-1 text-[13px] text-status-red-ink">
                 {uploadMutation.error.message}
               </p>
             )}
@@ -186,21 +182,21 @@ export function TaskItem({ item, type, lessonId }: TaskItemProps) {
       {/* Actions — pending items get the two big buttons; already-marked
           items get a small "undo" button so a misclick is recoverable. */}
       {isPending_ ? (
-        <div className="flex gap-2 flex-shrink-0">
+        <div className="ms-auto flex flex-shrink-0 gap-2">
           <button
             onClick={() => mutate("completed")}
             disabled={isPending}
-            className="flex items-center gap-1 text-xs px-2.5 py-1.5 bg-green-500 text-white rounded-md hover:bg-green-600 disabled:opacity-50 transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-hair-strong bg-fill px-4 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] disabled:opacity-50 motion-reduce:transform-none"
           >
-            <CheckCircle2 size={13} />
+            <CheckCircle2 size={16} className="text-green-600" />
             {t("student.markDone")}
           </button>
           <button
             onClick={() => mutate("failed")}
             disabled={isPending}
-            className="flex items-center gap-1 text-xs px-2.5 py-1.5 bg-red-400 text-white rounded-md hover:bg-red-500 disabled:opacity-50 transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-hair-strong bg-fill px-4 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] disabled:opacity-50 motion-reduce:transform-none"
           >
-            <XCircle size={13} />
+            <XCircle size={16} className="text-red-500" />
             {t("student.markStuck")}
           </button>
         </div>
@@ -209,14 +205,9 @@ export function TaskItem({ item, type, lessonId }: TaskItemProps) {
           onClick={() => mutate("pending")}
           disabled={isPending}
           aria-label={t("student.undoMarkAria")}
-          className={cn(
-            "flex items-center gap-1 text-xs px-2 py-1 rounded-md border bg-white transition-colors disabled:opacity-50 flex-shrink-0",
-            isCompleted &&
-              "border-green-200 text-green-700 hover:bg-green-100",
-            isFailed && "border-red-200 text-red-600 hover:bg-red-100"
-          )}
+          className="ms-auto flex-shrink-0 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-hair-strong bg-fill px-4 text-[15px] font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] disabled:opacity-50 motion-reduce:transform-none"
         >
-          <Undo2 size={12} />
+          <Undo2 size={15} />
           {t("student.undoMark")}
         </button>
       )}

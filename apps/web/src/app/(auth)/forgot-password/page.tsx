@@ -5,6 +5,7 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { useT } from "@/i18n";
 import { ArrowLeft, Mail } from "lucide-react";
+import { Logo } from "@/components/brand/logo";
 
 export default function ForgotPasswordPage() {
   const t = useT();
@@ -29,30 +30,31 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-lg p-8">
-      <div className="mb-6 text-center">
-        <h1 className="text-2xl font-bold text-brand-700">
+    <div className="relative rounded-tile bg-white p-8 shadow-lift ring-1 ring-hair max-sm:p-6">
+      <div className="mb-6 flex flex-col items-center text-center">
+        <Logo size={44} className="mb-3" />
+        <h1 className="text-[28px] font-bold leading-tight text-ink">
           {t("forgot.title")}
         </h1>
-        <p className="text-gray-500 text-sm mt-1">
+        <p className="mt-1 text-[15px] text-ink-2">
           {t("forgot.subtitle")}
         </p>
       </div>
 
       {sent ? (
         <div className="text-center space-y-4">
-          <div className="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center mx-auto">
-            <Mail size={24} className="text-green-600" />
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-green-50">
+            <Mail size={24} className="text-status-green-ink" />
           </div>
-          <p className="text-sm text-gray-700">
+          <p className="text-base text-ink">
             {t("forgot.sent")}
           </p>
-          <p className="text-xs text-gray-500">
+          <p className="text-[13px] text-ink-3">
             {t("forgot.checkSpam")}
           </p>
           <Link
             href="/login"
-            className="inline-flex items-center gap-1 text-sm text-brand-600 hover:underline mt-4"
+            className="mt-4 inline-flex min-h-11 items-center gap-1 text-[15px] font-medium text-brand-700 hover:underline"
           >
             <ArrowLeft size={14} className="rtl:rotate-180" />
             {t("forgot.backToLogin")}
@@ -62,7 +64,7 @@ export default function ForgotPasswordPage() {
         <>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
                 {t("common.email")}
               </label>
               <input
@@ -70,13 +72,13 @@ export default function ForgotPasswordPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="min-h-11 w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
                 placeholder={t("forgot.emailPlaceholder")}
               />
             </div>
 
             {error && (
-              <p className="text-red-500 text-sm bg-red-50 rounded-lg px-3 py-2">
+              <p className="rounded-tile-sm bg-red-50 px-4 py-3 text-[15px] font-medium text-status-red-ink">
                 {error}
               </p>
             )}
@@ -84,7 +86,7 @@ export default function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-brand-600 text-white rounded-lg py-2.5 font-medium hover:bg-brand-700 disabled:opacity-50 transition-colors"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-600 px-6 text-base font-medium text-white transition-[transform,background-color] duration-150 ease-soft hover:bg-brand-700 active:translate-y-px active:scale-[.985] disabled:opacity-50 motion-reduce:transform-none"
             >
               {loading ? t("forgot.sending") : t("forgot.sendLink")}
             </button>
@@ -93,7 +95,7 @@ export default function ForgotPasswordPage() {
           <div className="mt-6 text-center">
             <Link
               href="/login"
-              className="inline-flex items-center gap-1 text-xs text-gray-500 hover:text-brand-600 hover:underline"
+              className="inline-flex min-h-11 items-center gap-1 text-[15px] text-ink-2 hover:text-brand-700"
             >
               <ArrowLeft size={12} className="rtl:rotate-180" />
               {t("forgot.backToLogin")}

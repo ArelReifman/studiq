@@ -36,18 +36,18 @@ export function CreateCourseModal({ onClose, onCreated }: Props) {
   const isValid = name.trim().length > 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-          <h2 className="text-lg font-semibold">{t("courses.createTitle")}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
+      <div className="w-full rounded-tile bg-white shadow-lift max-w-md">
+        <div className="flex items-center justify-between gap-3 px-6 pb-2 pt-5">
+          <h2 className="text-xl font-semibold text-ink">{t("courses.createTitle")}</h2>
+          <button onClick={onClose} className="-me-2 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink-3 transition-colors hover:bg-fill hover:text-ink">
             <X size={20} />
           </button>
         </div>
 
-        <div className="px-6 py-5 space-y-4">
+        <div className="space-y-4 px-6 py-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("courses.name")} *
             </label>
             <input
@@ -55,12 +55,12 @@ export function CreateCourseModal({ onClose, onCreated }: Props) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t("courses.namePlaceholder")}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500 min-h-11"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="mb-1.5 block text-[13px] font-semibold text-ink-2">
               {t("courses.description")} {t("common.optional")}
             </label>
             <textarea
@@ -68,12 +68,12 @@ export function CreateCourseModal({ onClose, onCreated }: Props) {
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
               placeholder={t("courses.descriptionPlaceholder")}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full rounded-field border-0 bg-fill px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500 resize-none py-3"
             />
           </div>
         </div>
 
-        <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-100">
+        <div className="flex flex-wrap items-center justify-end gap-2 px-6 pb-6 pt-2">
           <Button variant="ghost" onClick={onClose}>
             {t("common.cancel")}
           </Button>
@@ -84,7 +84,7 @@ export function CreateCourseModal({ onClose, onCreated }: Props) {
             {createMutation.isPending ? t("common.loading") : t("courses.create")}
           </Button>
           {createMutation.isError && (
-            <p className="text-xs text-red-500 self-center">
+            <p className="self-center text-[13px] font-medium text-status-red-ink">
               {createMutation.error.message}
             </p>
           )}

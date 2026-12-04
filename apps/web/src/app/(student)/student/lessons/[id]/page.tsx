@@ -4,16 +4,16 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Tile } from "@/components/ui/tile";
 import { Button } from "@/components/ui/button";
+import { FileTypeIcon, fileKind } from "@/components/ui/file-type-icon";
 import { TaskItem } from "@/components/student/task-item";
 import { LessonSolutionUpload } from "@/components/student/lesson-solution-upload";
 import { formatDate } from "@/lib/utils";
 import { withDownloadName } from "@/lib/download-url";
 import type { LessonWithItems } from "@studiq/types";
 import Link from "next/link";
-import { ArrowLeft, FileText, MessageSquare, Check, Map, Pencil, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, MessageSquare, Check, Map, Pencil, CheckCircle2 } from "lucide-react";
 import { useT } from "@/i18n";
 
 export default function LessonDetailPage() {
@@ -53,21 +53,21 @@ export default function LessonDetailPage() {
     },
   });
 
-  if (isLoading) return <div className="text-gray-400">{t("common.loading")}</div>;
+  if (isLoading) return <div className="text-base text-ink-3">{t("common.loading")}</div>;
   if (!lesson) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] text-center px-4">
-        <h2 className="text-lg font-semibold text-gray-700 mb-2">
+        <h2 className="mb-2 text-[22px] font-semibold text-ink">
           {t("lessons.notFound")}
         </h2>
-        <p className="text-sm text-gray-500 mb-5 max-w-md">
+        <p className="mb-5 max-w-md text-base text-ink-2">
           {t("lessons.notFoundHint")}
         </p>
         <Link
           href="/student/map"
-          className="inline-flex items-center gap-1.5 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-lg px-4 py-2 transition-colors"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-600 px-6 text-base font-medium text-white transition-[transform,background-color] duration-150 ease-soft hover:bg-brand-700 active:translate-y-px active:scale-[.985] motion-reduce:transform-none"
         >
-          <Map size={14} />
+          <Map size={16} />
           {t("student.backToMap")}
         </Link>
       </div>
@@ -89,48 +89,51 @@ export default function LessonDetailPage() {
           if (window.history.length > 1) router.back();
           else router.push("/student/map");
         }}
-        className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 mb-6"
+        className="-ms-1 mb-4 inline-flex min-h-11 items-center gap-1.5 rounded-full px-1 text-[15px] font-medium text-brand-700 transition-colors hover:text-brand-800"
       >
-        <ArrowLeft size={14} className="rtl:rotate-180" /> {t("lessons.back")}
+        <ArrowLeft size={16} className="rtl:rotate-180" /> {t("lessons.back")}
       </button>
 
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <Badge variant="default" className="mb-2">
-            {t(`status.${lesson.status}`)}
-          </Badge>
-          <h1 className="text-2xl font-bold">{lesson.title}</h1>
-          {lesson.description && (
-            <p className="text-gray-500 mt-1">{lesson.description}</p>
-          )}
-          <p className="text-xs text-gray-400 mt-2">
-            {formatDate(lesson.generated_at)}
-          </p>
-        </div>
+      <div className="mb-8 motion-safe:animate-rise">
+        <span className="mb-3 inline-flex items-center rounded-full bg-brand-50 px-2.5 py-1 text-[13px] font-semibold text-brand-700">
+          {t(`status.${lesson.status}`)}
+        </span>
+        <h1 className="text-[34px] font-bold leading-tight text-ink sm:text-5xl">{lesson.title}</h1>
+        {lesson.description && (
+          <p className="mt-2 text-base text-ink-2">{lesson.description}</p>
+        )}
+        <p className="mt-2 text-[13px] text-ink-3">
+          {formatDate(lesson.generated_at)}
+        </p>
       </div>
 
+      {/* Material and the student's solution side by side on wide screens:
+          "see the questions, then submit my answers" in one glance. */}
+      <div className={`mb-4 grid gap-4 ${hasMaterial ? "sm:grid-cols-2" : ""}`}>
       {/* Lesson material PDF */}
       {hasMaterial && (
-        <Card className="mb-6">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-brand-50 flex items-center justify-center flex-shrink-0">
-              <FileText size={18} className="text-brand-500" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs text-gray-400 mb-0.5">
+        <Tile className="justify-center">
+          <div className="flex items-center gap-4">
+            <FileTypeIcon
+              kind={fileKind(null, lesson.material_name ?? lesson.material_url)}
+              size={44}
+              className="flex-shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="mb-0.5 text-[13px] font-semibold text-ink-2">
                 {t("student.lessonMaterial")}
               </p>
               <a
                 href={withDownloadName(lesson.material_url!, lesson.material_name)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm font-medium text-brand-600 hover:underline truncate block"
+                className="block truncate text-base font-semibold text-brand-700 hover:underline"
               >
                 {lesson.material_name || t("createLesson.material")}
               </a>
             </div>
           </div>
-        </Card>
+        </Tile>
       )}
 
       {/* Student's own solution upload — sits right under the teacher's
@@ -141,11 +144,12 @@ export default function LessonDetailPage() {
         solutionUrl={lesson.student_solution_url}
         solutionName={lesson.student_solution_name}
       />
+      </div>
 
       {(lesson.homework_items.length > 0 || lesson.todo_items.length > 0) && (
-        <div className="mb-6">
-          <h2 className="text-base font-semibold mb-3">{t("student.tasks")}</h2>
-          <div className="space-y-2">
+        <Tile className="mb-4">
+          <h2 className="mb-1 text-[22px] font-semibold text-ink">{t("student.tasks")}</h2>
+          <div className="divide-y divide-[rgba(29,29,31,0.12)]">
             {/* Legacy homework items (older lessons) */}
             {lesson.homework_items.map((item) => (
               <TaskItem key={item.id} item={item} type="homework" lessonId={id} />
@@ -154,7 +158,7 @@ export default function LessonDetailPage() {
               <TaskItem key={item.id} item={item} type="todo" lessonId={id} />
             ))}
           </div>
-        </div>
+        </Tile>
       )}
 
       {/* Student reflection */}
@@ -164,48 +168,46 @@ export default function LessonDetailPage() {
           left them stranded after they hit save — no signal that the loop
           had closed. */}
       {originalReflection && !editing ? (
-        <Card>
+        <Tile>
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center flex-shrink-0">
-              <CheckCircle2 size={20} className="text-emerald-600" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h2 className="text-base font-semibold text-emerald-900">
+            <CheckCircle2 size={24} className="mt-0.5 flex-shrink-0 text-green-600" />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[22px] font-semibold text-ink">
                 {t("student.reflectionSubmittedTitle")}
               </h2>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="mt-1 text-base text-ink-2">
                 {t("student.reflectionSubmittedBody")}
               </p>
-              <blockquote className="mt-3 border-s-2 border-emerald-200 ps-3 text-sm text-gray-600 whitespace-pre-wrap">
+              <blockquote className="mt-3 whitespace-pre-wrap rounded-tile-sm bg-fill px-4 py-3 text-base text-ink-2">
                 {originalReflection}
               </blockquote>
-              <div className="flex items-center gap-2 mt-4">
+              <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Link
                   href="/student/map"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-white bg-brand-600 hover:bg-brand-700 rounded-lg px-3 py-2 transition-colors"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-600 px-6 text-base font-medium text-white transition-[transform,background-color] duration-150 ease-soft hover:bg-brand-700 active:translate-y-px active:scale-[.985] motion-reduce:transform-none"
                 >
-                  <Map size={14} />
+                  <Map size={16} />
                   {t("student.backToMap")}
                 </Link>
                 <button
                   type="button"
                   onClick={() => setEditing(true)}
-                  className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-800 hover:bg-gray-50 rounded-lg px-3 py-2 transition-colors"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-hair-strong bg-fill px-5 text-base font-medium text-ink transition-[transform,background-color] duration-150 ease-soft hover:bg-gray-200 active:translate-y-px active:scale-[.985] motion-reduce:transform-none"
                 >
-                  <Pencil size={13} />
+                  <Pencil size={15} />
                   {t("student.editReflection")}
                 </button>
               </div>
             </div>
           </div>
-        </Card>
+        </Tile>
       ) : (
-        <Card>
-          <div className="flex items-center gap-2 mb-3">
-            <MessageSquare size={16} className="text-brand-500" />
-            <h2 className="text-base font-semibold">{t("student.reflection")}</h2>
+        <Tile>
+          <div className="mb-2 flex items-center gap-2">
+            <MessageSquare size={18} className="text-ink-2" />
+            <h2 className="text-[22px] font-semibold text-ink">{t("student.reflection")}</h2>
           </div>
-          <p className="text-xs text-gray-400 mb-3">
+          <p className="mb-3 text-[15px] text-ink-2">
             {t("student.reflectionHint")}
           </p>
           <textarea
@@ -214,16 +216,16 @@ export default function LessonDetailPage() {
             placeholder={t("student.reflectionPlaceholder")}
             rows={4}
             maxLength={2000}
-            className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full resize-none rounded-field border-0 bg-fill px-4 py-3 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
-          <div className="flex items-center justify-between mt-3">
-            <span className="text-xs text-gray-400">
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <span className="text-[13px] text-ink-3 tabular-nums">
               {reflection.length}/2000
             </span>
             <div className="flex items-center gap-2">
               {justSaved && (
-                <span className="inline-flex items-center gap-1 text-xs text-green-600">
-                  <Check size={12} /> {t("student.reflectionSaved")}
+                <span className="inline-flex items-center gap-1 text-[13px] font-medium text-status-green-ink">
+                  <Check size={14} /> {t("student.reflectionSaved")}
                 </span>
               )}
               {editing && originalReflection && (
@@ -233,7 +235,7 @@ export default function LessonDetailPage() {
                     setReflection(originalReflection);
                     setEditing(false);
                   }}
-                  className="text-xs text-gray-400 hover:text-gray-600 px-2"
+                  className="min-h-11 rounded-full px-3 text-[15px] text-ink-2 transition-colors hover:bg-fill hover:text-ink"
                 >
                   {t("common.cancel")}
                 </button>
@@ -250,11 +252,11 @@ export default function LessonDetailPage() {
             </div>
           </div>
           {saveReflection.isError && (
-            <p className="text-xs text-red-500 mt-2">
+            <p className="mt-2 text-[13px] text-status-red-ink">
               {saveReflection.error.message}
             </p>
           )}
-        </Card>
+        </Tile>
       )}
     </div>
   );

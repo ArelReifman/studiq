@@ -6,4 +6,22 @@
   * {
     box-sizing: border-box;
   }
+
+  /* No grey flash on tap, and no double-tap-zoom delay on controls. */
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  a,
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  /* Page titles in the Hebrew serif. Size, weight and colour still come from
+     each page's own utility classes. */
+  h1 {
+    font-family: theme("fontFamily.display");
+    line-height: 1.2;
+    text-wrap: balance;
+  }
 }

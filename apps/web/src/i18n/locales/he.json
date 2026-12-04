@@ -185,6 +185,7 @@
   "reports.suggestedDifficulty": "רמת קושי מוצעת",
   "reports.improve": "לשיפור",
   "reports.maintain": "לשימור",
+  "reports.noRecommendations": "עוד אין המלצות לתקופה הזו. הן יופיעו כאן כשיתעדכנו הנושאים במפת הלמידה.",
   "reports.difficulty.easier": "קלה יותר",
   "reports.difficulty.same": "ללא שינוי",
   "reports.difficulty.harder": "קשה יותר",
@@ -604,6 +605,8 @@
   "teacher.tomorrowLessons": "שיעורים מחר",
   "teacher.noTodayLessons": "אין שיעורים מאושרים היום",
   "teacher.noTomorrowLessons": "אין שיעורים מאושרים מחר",
+  "teacher.nextToday": "השיעור הבא היום",
+  "teacher.noMoreToday": "אין עוד שיעורים היום",
   "teacher.scheduleLesson": "קביעת שיעור",
   "teacher.editLesson": "עריכת שיעור",
   "teacher.scheduleLessonTitle": "קביעת שיעור לתלמיד/ה",
@@ -646,6 +649,11 @@
 
   "nav.openMenu": "פתיחת תפריט",
   "nav.closeMenu": "סגירת תפריט",
+  "nav.more": "עוד",
+  "nav.short.map": "מפה",
+  "nav.short.practice": "תרגול",
+  "nav.short.book": "יומן",
+  "nav.short.profile": "פרופיל",
 
   "error.generateReport": "יצירת הדוח נכשלה",
   "error.deleteReport": "מחיקת הדוח נכשלה",
