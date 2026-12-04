@@ -68,23 +68,9 @@ export default function StudentLayout({
         </Suspense>
       )}
 
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {nav.map(({ href, label, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            className={cn(
-              "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-[15px] transition-colors",
-              pathname === href
-                ? "bg-brand-50 text-brand-700 font-medium"
-                : "text-ink-2 hover:bg-fill hover:text-ink"
-            )}
-          >
-            <Icon size={16} />
-            {label}
-          </Link>
-        ))}
-      </nav>
+      {/* Every page is already in the phone tab bar, so the drawer keeps
+          only what the bar lacks: course, language and sign-out. */}
+      <div className="flex-1" />
 
       <div className="space-y-1 border-t border-hair px-3 py-4">
         <LanguageToggle className="w-full justify-center" />

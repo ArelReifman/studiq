@@ -93,6 +93,15 @@ export default function TeacherLayout({
     void logout(qc);
   }
 
+  // The phone tab bar holds these four; the drawer lists only the rest
+  // (courses, analytics) so nothing appears twice on a phone.
+  const bottomHrefs = [
+    "/teacher/dashboard",
+    "/teacher/approvals",
+    "/teacher/students",
+    "/teacher/schedule",
+  ];
+
   const sidebarContent = (
     <>
       <div className="border-b border-hair px-6 py-5 text-start">
@@ -110,7 +119,7 @@ export default function TeacherLayout({
       </div>
 
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {nav.map(({ href, label, icon: Icon, badge, badgeTone }) => (
+        {nav.filter((n) => !bottomHrefs.includes(n.href)).map(({ href, label, icon: Icon, badge, badgeTone }) => (
           <Link
             key={href}
             href={href}
@@ -152,13 +161,6 @@ export default function TeacherLayout({
 
   // Phone tab bar: the four daily destinations; courses and activity sit
   // behind "more" (the drawer), next to language and sign out.
-  const bottomHrefs = [
-    "/teacher/dashboard",
-    "/teacher/approvals",
-    "/teacher/students",
-    "/teacher/schedule",
-  ];
-
   return (
     <AppShell
       homeHref="/teacher/dashboard"
