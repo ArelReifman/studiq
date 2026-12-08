@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import { eq, and, desc, inArray, or, isNull } from "drizzle-orm";
+import { waitUntil } from "@vercel/functions";
 import { db } from "../db/client.js";
 import {
   lessonSessions,
@@ -666,18 +667,27 @@ export const lessonRoutes = new Hono()
           .where(eq(lessonSessions.id, lessonId));
       }
 
-      // Fire-and-forget: refresh student AI profile so the teacher's verdict
-      // is immediately incorporated before the next lesson is planned.
-      updateStudentProfile(updated.student_id, updated.id, updated.title).catch(
-        (err) => console.error("[student-profile] review update failed:", err)
-      );
+      // Neither job delays the response. waitUntil keeps the Vercel function
+      // alive until both finish; without it they can be cut off midway.
+      const aiJobs = Promise.all([
+        // Fire-and-forget: refresh student AI profile so the teacher's verdict
+        // is immediately incorporated before the next lesson is planned.
+        updateStudentProfile(updated.student_id, updated.id, updated.title).catch(
+          (err) => console.error("[student-profile] review update failed:", err)
+        ),
 
-      // Also feed this decision into the teacher's style profile — without
-      // this, no teacher style updates would happen now that the freeform
-      // feedback form is gone. Throttled internally to every Nth signal.
-      updateTeacherStyleIfDue(teacherId).catch((err) =>
-        console.error("[teacher-style] review update failed:", err)
-      );
+        // Also feed this decision into the teacher's style profile — without
+        // this, no teacher style updates would happen now that the freeform
+        // feedback form is gone. Throttled internally to every Nth signal.
+        updateTeacherStyleIfDue(teacherId).catch((err) =>
+          console.error("[teacher-style] review update failed:", err)
+        ),
+      ]);
+      try {
+        waitUntil(aiJobs);
+      } catch {
+        // Outside Vercel (local dev, tests) the jobs simply keep running.
+      }
 
       return c.json(updated);
     }
