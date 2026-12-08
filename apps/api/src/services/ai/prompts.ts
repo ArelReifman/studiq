@@ -240,24 +240,6 @@ Respond ONLY with valid JSON:
 }`;
 }
 
-export function buildDifficultyTaggingPrompt(
-  taskTitle: string,
-  taskDescription: string
-): string {
-  return `You are classifying a student's failed task into academic topic tags.
-
-Failed task: "${taskTitle}"
-${taskDescription ? `Description: "${taskDescription}"` : ""}
-
-Identify 1–3 specific academic topics this task relates to. Choose from common academic topics like: algebra, geometry, fractions, word problems, reading comprehension, grammar, writing, programming, etc.
-
-Respond ONLY with valid JSON:
-{
-  "topic_tags": ["string", "string"],
-  "confidence": number  // 0.0 to 1.0
-}`;
-}
-
 const DECISION_LABEL: Record<string, string> = {
   repeat:     "חזרה על אותה רמה, התלמיד עוד לא מוכן",
   next_level: "מעבר לרמה הבאה באותו נושא",
