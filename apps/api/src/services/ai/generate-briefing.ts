@@ -110,7 +110,10 @@ export async function generateNextSessionBriefing(
   // a course-scoped briefing for the teacher's per-course view — the global
   // write above is untouched and keeps serving every other caller.
   if (courseId) {
-    await generateCourseScopedBriefing(studentId, courseId, studentRow, insights);
+    await generateCourseScopedBriefing(studentId, courseId, studentRow, insights, {
+      prompt,
+      briefing: parsed.briefing,
+    });
   }
 }
 
@@ -118,7 +121,8 @@ async function generateCourseScopedBriefing(
   studentId: string,
   courseId: string,
   studentRow: { full_name: string; background_note: string | null },
-  insights: { content: string }[]
+  insights: { content: string }[],
+  globalBriefing: { prompt: string; briefing: string }
 ): Promise<void> {
   const [courseProfile, lastCourseLesson] = await Promise.all([
     db
@@ -171,18 +175,24 @@ async function generateCourseScopedBriefing(
     recentInsights: insights,
   });
 
-  const parsed = await callClaude(
-    prompt,
-    (text) => {
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error("no JSON in response");
-      return JSON.parse(jsonMatch[0]) as { briefing: string };
-    },
-    { model: BRIEFING_MODEL }
-  ).catch((err) => {
-    console.error("[briefing] course-scoped Claude parse failed:", err);
-    return null;
-  });
+  // For most students the course prompt comes out exactly equal to the global
+  // one just answered. Reuse that text instead of paying for the same call
+  // twice; any difference at all falls through to a real call.
+  const parsed =
+    prompt === globalBriefing.prompt
+      ? { briefing: globalBriefing.briefing }
+      : await callClaude(
+          prompt,
+          (text) => {
+            const jsonMatch = text.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) throw new Error("no JSON in response");
+            return JSON.parse(jsonMatch[0]) as { briefing: string };
+          },
+          { model: BRIEFING_MODEL }
+        ).catch((err) => {
+          console.error("[briefing] course-scoped Claude parse failed:", err);
+          return null;
+        });
 
   if (!parsed?.briefing) return;
 
