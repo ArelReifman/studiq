@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import { eq, and } from "drizzle-orm";
+import { waitUntil } from "@vercel/functions";
 import { db } from "../db/client.js";
 import {
   todoItems,
@@ -126,7 +127,7 @@ export const todoRoutes = new Hono()
         difficultyReport = report;
 
         if (report) {
-          tagDifficulty(report.id, updated.title, updated.description ?? "")
+          const tagging = tagDifficulty(report.id, updated.title, updated.description ?? "")
             .then(async (tags) => {
               await db
                 .update(difficultyReports)
@@ -154,6 +155,11 @@ export const todoRoutes = new Hono()
               }
             })
             .catch(console.error);
+          try {
+            waitUntil(tagging);
+          } catch {
+            // Outside Vercel (local dev, tests) the job simply keeps running.
+          }
         }
       }
 

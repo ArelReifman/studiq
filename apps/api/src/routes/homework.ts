@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import { eq, and, isNotNull } from "drizzle-orm";
+import { waitUntil } from "@vercel/functions";
 import { db } from "../db/client.js";
 import {
   homeworkItems,
@@ -169,7 +170,7 @@ export const homeworkRoutes = new Hono()
 
         // 4. Tag difficulty with AI (async — don't block response)
         if (report) {
-          tagDifficulty(report.id, updated.title, updated.description ?? "")
+          const tagging = tagDifficulty(report.id, updated.title, updated.description ?? "")
             .then(async (tags) => {
               await db
                 .update(difficultyReports)
@@ -198,6 +199,11 @@ export const homeworkRoutes = new Hono()
               }
             })
             .catch(console.error);
+          try {
+            waitUntil(tagging);
+          } catch {
+            // Outside Vercel (local dev, tests) the job simply keeps running.
+          }
         }
       }
 
