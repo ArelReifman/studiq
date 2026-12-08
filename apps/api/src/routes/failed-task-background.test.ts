@@ -28,13 +28,13 @@ vi.mock("../middleware/auth.js", () => ({
   requireRole: () => async (_c: any, next: any) => next(),
 }));
 
-// Each test decides when, and whether, the AI tagging finishes.
-vi.mock("../services/ai/tag-difficulty.js", () => ({ tagDifficulty: vi.fn() }));
+// Each test decides when, and whether, the tagging finishes.
+vi.mock("../lib/topic-visibility.js", () => ({ getLessonTopicTags: vi.fn() }));
 vi.mock("@vercel/functions", () => ({ waitUntil: vi.fn() }));
 
 import { waitUntil } from "@vercel/functions";
 import { initTestDb, testDb } from "../test/pglite-db.js";
-import { tagDifficulty } from "../services/ai/tag-difficulty.js";
+import { getLessonTopicTags } from "../lib/topic-visibility.js";
 import { todoRoutes } from "./todos.js";
 import { homeworkRoutes } from "./homework.js";
 import {
@@ -152,7 +152,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.mocked(waitUntil).mockReset();
-  vi.mocked(tagDifficulty).mockReset().mockResolvedValue(["matrices"]);
+  vi.mocked(getLessonTopicTags).mockReset().mockResolvedValue(["matrices"]);
   errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -165,14 +165,14 @@ describe.each(KINDS)(
     async function seedItem() {
       const { studentId, lessonId } = await seedStudentWithLesson();
       const [item] = await insertItem(lessonId, studentId);
-      return { studentId, itemId: item!.id };
+      return { studentId, lessonId, itemId: item!.id };
     }
 
     it("response: same content, sent while the tagging is still running", async () => {
       // A job that never finishes: if the response waited for it, this test
       // would time out.
-      vi.mocked(tagDifficulty).mockReturnValue(new Promise(() => {}));
-      const { itemId } = await seedItem();
+      vi.mocked(getLessonTopicTags).mockReturnValue(new Promise(() => {}));
+      const { studentId, lessonId, itemId } = await seedItem();
 
       const res = await mark(itemId, "failed");
 
@@ -183,12 +183,12 @@ describe.each(KINDS)(
         difficulty_report: { id: report.id },
       });
       expect(report).toMatchObject({ source_type: kind, topic_tags: [] });
-      expect(tagDifficulty).toHaveBeenCalledTimes(1);
-      expect(tagDifficulty).toHaveBeenCalledWith(report.id, TITLE, DESCRIPTION);
+      expect(getLessonTopicTags).toHaveBeenCalledTimes(1);
+      expect(getLessonTopicTags).toHaveBeenCalledWith(lessonId, studentId);
     });
 
     it("response: 200 and the task stays marked when the tagging fails", async () => {
-      vi.mocked(tagDifficulty).mockRejectedValue(new Error("tagging down"));
+      vi.mocked(getLessonTopicTags).mockRejectedValue(new Error("tagging down"));
       const { itemId } = await seedItem();
 
       const res = await mark(itemId, "failed");
@@ -219,13 +219,13 @@ describe.each(KINDS)(
       expect((await mark(itemId, "completed")).status).toBe(200);
       expect((await mark(itemId, "pending")).status).toBe(200);
 
-      expect(tagDifficulty).not.toHaveBeenCalled();
+      expect(getLessonTopicTags).not.toHaveBeenCalled();
       expect(waitUntil).not.toHaveBeenCalled();
     });
 
     it("keep alive: Vercel gets one promise, open until topic and profile are saved", async () => {
       let finishTagging!: (tags: string[]) => void;
-      vi.mocked(tagDifficulty).mockReturnValue(
+      vi.mocked(getLessonTopicTags).mockReturnValue(
         new Promise((resolve) => {
           finishTagging = resolve;
         })
@@ -254,7 +254,7 @@ describe.each(KINDS)(
     });
 
     it("keep alive: a failed job never rejects the promise given to Vercel", async () => {
-      vi.mocked(tagDifficulty).mockRejectedValue(new Error("tagging down"));
+      vi.mocked(getLessonTopicTags).mockRejectedValue(new Error("tagging down"));
       const { itemId } = await seedItem();
 
       await mark(itemId, "failed");

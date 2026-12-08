@@ -12,7 +12,7 @@ import {
   lessonSessions,
 } from "../db/schema.js";
 import { authMiddleware, requireRole } from "../middleware/auth.js";
-import { tagDifficulty } from "../services/ai/tag-difficulty.js";
+import { getLessonTopicTags } from "../lib/topic-visibility.js";
 import { uuidParamSchema } from "../lib/validators.js";
 
 const lessonIdRequiredQuery = z.object({ lesson_id: z.string().uuid() });
@@ -120,14 +120,14 @@ export const todoRoutes = new Hono()
             source_id: itemId,
             course_id: lesson?.course_id ?? null,
             topic_tags: [],
-            description: `Failed todo: ${updated.title}`,
+            description: `קושי במשימה: ${updated.title}`,
           })
           .returning();
 
         difficultyReport = report;
 
         if (report) {
-          const tagging = tagDifficulty(report.id, updated.title, updated.description ?? "")
+          const tagging = getLessonTopicTags(updated.lesson_id, studentId)
             .then(async (tags) => {
               await db
                 .update(difficultyReports)

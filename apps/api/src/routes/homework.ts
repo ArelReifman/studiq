@@ -13,7 +13,7 @@ import {
   lessonSessions,
 } from "../db/schema.js";
 import { authMiddleware, requireRole } from "../middleware/auth.js";
-import { tagDifficulty } from "../services/ai/tag-difficulty.js";
+import { getLessonTopicTags } from "../lib/topic-visibility.js";
 import { uuidParamSchema } from "../lib/validators.js";
 
 // "pending" is the undo path — student tapped completed/failed by mistake
@@ -162,15 +162,15 @@ export const homeworkRoutes = new Hono()
             source_id: itemId,
             course_id: lesson?.course_id ?? null,
             topic_tags: [],
-            description: `Failed: ${updated.title}`,
+            description: `קושי בשיעורי הבית: ${updated.title}`,
           })
           .returning();
 
         difficultyReport = report;
 
-        // 4. Tag difficulty with AI (async — don't block response)
+        // 4. Tag it with the lesson's topic (async — don't block response)
         if (report) {
-          const tagging = tagDifficulty(report.id, updated.title, updated.description ?? "")
+          const tagging = getLessonTopicTags(updated.lesson_id, studentId)
             .then(async (tags) => {
               await db
                 .update(difficultyReports)

@@ -394,7 +394,7 @@ export default function StudentDetailPage() {
                     <p className="mb-1.5 text-[13px] font-semibold text-ink-3">{t("studentDetail.needsWork")}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {profile.weak_topics.map((topic) => (
-                        <Badge key={topic} variant="danger">{topic}</Badge>
+                        <Badge key={topic} variant="danger" className="whitespace-normal rounded-2xl">{topic}</Badge>
                       ))}
                     </div>
                   </div>
@@ -495,7 +495,7 @@ export default function StudentDetailPage() {
                           <p className="text-base text-ink">{d.description}</p>
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             {d.topic_tags.map((tag) => (
-                              <Badge key={tag} variant="warning">{tag}</Badge>
+                              <Badge key={tag} variant="warning" className="whitespace-normal rounded-2xl">{tag}</Badge>
                             ))}
                           </div>
                           <p className="mt-1 text-[13px] tabular-nums text-ink-3">{formatDate(d.created_at)}</p>

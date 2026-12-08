@@ -12,9 +12,11 @@
  * course_topics filtered only by course_id would leak personal topics.
  */
 import { and, eq, exists, inArray, isNull, notExists, or, sql, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "../db/client.js";
 import {
   courseTopics,
+  lessonSessions,
   studentHiddenTopics,
   studentTopicNames,
   studentTopicOrder,
@@ -109,6 +111,46 @@ export async function getTopicNameOverrides(
       )
     );
   return new Map(rows.map((r) => [r.topic_id, r.name]));
+}
+
+/**
+ * Topic tag for a task the student got stuck on: the map topic of its lesson,
+ * by the names this student sees. A subtopic comes with its main topic
+ * ("גבולות: חלק שני"), because many subtopic names say little on their own.
+ * A lesson that is not linked to a topic is tagged with its title.
+ *
+ * The topic is reached through the student's own lesson, so it can't be
+ * another student's personal topic.
+ */
+export async function getLessonTopicTags(
+  lessonId: string,
+  studentId: string
+): Promise<string[]> {
+  const mainTopics = alias(courseTopics, "main_topics");
+  const [lesson] = await db
+    .select({
+      title: lessonSessions.title,
+      topicId: courseTopics.id,
+      topicName: courseTopics.name,
+      mainId: mainTopics.id,
+      mainName: mainTopics.name,
+    })
+    .from(lessonSessions)
+    .leftJoin(courseTopics, eq(courseTopics.id, lessonSessions.topic_id))
+    .leftJoin(mainTopics, eq(mainTopics.id, courseTopics.parent_topic_id))
+    .where(eq(lessonSessions.id, lessonId))
+    .limit(1);
+
+  if (!lesson) return [];
+  if (!lesson.topicId || !lesson.topicName) return [lesson.title];
+
+  const custom = await getTopicNameOverrides(
+    studentId,
+    lesson.mainId ? [lesson.topicId, lesson.mainId] : [lesson.topicId]
+  );
+  const topic = custom.get(lesson.topicId) ?? lesson.topicName;
+  if (!lesson.mainId) return [topic];
+  return [`${custom.get(lesson.mainId) ?? lesson.mainName}: ${topic}`];
 }
 
 /** topic_id → this student's position among its siblings (migration 035). */
