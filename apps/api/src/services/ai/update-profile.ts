@@ -243,9 +243,10 @@ export async function updateStudentProfile(
         });
     }
 
-    // Fire-and-forget: refresh the pre-session briefing so the teacher sees
-    // the latest "where we stopped / what to focus on" before the next lesson.
-    generateNextSessionBriefing(studentId, courseId).catch((err) =>
+    // Refresh the pre-session briefing so the teacher sees the latest "where we
+    // stopped / what to focus on" before the next lesson. Awaited so that the
+    // caller's waitUntil covers the briefing too, not only the profile.
+    await generateNextSessionBriefing(studentId, courseId).catch((err) =>
       console.error("[briefing] generation failed:", err)
     );
   } catch (err) {
