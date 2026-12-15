@@ -2,7 +2,6 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
 import { eq, and, or, sql, desc, gte, inArray, isNull } from "drizzle-orm";
-import { createClient } from "@supabase/supabase-js";
 import { db } from "../db/client.js";
 import {
   students,
@@ -32,6 +31,7 @@ import {
   topicsVisibleTo,
 } from "../lib/topic-visibility.js";
 import { deleteLessons } from "../services/delete-lessons.js";
+import { deleteStudent } from "../services/delete-student.js";
 import { getIsraelToday } from "../lib/time.js";
 import { authMiddleware, requireRole } from "../middleware/auth.js";
 import { uuidParamSchema, courseIdQuerySchema } from "../lib/validators.js";
@@ -547,35 +547,18 @@ export const studentRoutes = new Hono()
     }
   )
 
-  // DELETE /students/:id — remove a student entirely
+  // DELETE /students/:id — remove a student entirely: every row, their files,
+  // their upcoming calendar events and their login. See services/delete-student.ts.
   .delete("/:id", zValidator("param", uuidParamSchema), async (c) => {
     const teacherId = c.get("userId");
     const studentId = c.req.valid("param").id;
 
-    // Verify ownership
-    const [student] = await db
-      .select({ id: students.id })
-      .from(students)
-      .where(
-        and(eq(students.id, studentId), eq(students.teacher_id, teacherId))
-      )
-      .limit(1);
-
-    if (!student) return c.json({ error: "Student not found" }, 404);
-
-    // Delete student row (cascades to profile via FK, which cascades lessons, homework, etc.)
-    await db.delete(students).where(eq(students.id, studentId));
-    await db.delete(profiles).where(eq(profiles.id, studentId));
-
-    // Delete the Supabase auth user too
-    try {
-      const supabase = createClient(
-        process.env["SUPABASE_URL"]!,
-        process.env["SUPABASE_SERVICE_ROLE_KEY"]!
-      );
-      await supabase.auth.admin.deleteUser(studentId);
-    } catch {
-      // Auth user may already be gone — that's fine
+    const result = await deleteStudent(teacherId, studentId);
+    if (!result.ok) {
+      if (result.reason === "not_found") {
+        return c.json({ error: "Student not found" }, 404);
+      }
+      return c.json({ error: "Failed to delete the student's login" }, 500);
     }
 
     return c.json({ message: "Student deleted" });
