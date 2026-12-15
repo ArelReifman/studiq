@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/api";
@@ -18,6 +18,7 @@ import { LessonFormModal } from "@/components/teacher/LessonFormModal";
 import { LessonReviewModal } from "@/components/teacher/lesson-review-modal";
 import { StudentContextCard } from "@/components/teacher/student-context-card";
 import { StudentBriefingCard } from "@/components/teacher/student-briefing-card";
+import { DeleteStudentDialog } from "@/components/teacher/delete-student-dialog";
 import { useTeacherStudentCourse } from "@/hooks/use-teacher-student-course";
 
 interface StudentDetail {
@@ -58,6 +59,9 @@ export default function StudentDetailPage() {
   const [archiveFutureCount, setArchiveFutureCount] = useState<number | null>(null);
   const [archiveError, setArchiveError] = useState<string | null>(null);
   const [archiveSuccess, setArchiveSuccess] = useState(false);
+
+  const router = useRouter();
+  const [showDeleteStudent, setShowDeleteStudent] = useState(false);
 
   const { data: student } = useQuery<StudentDetail>({
     queryKey: ["students", id],
@@ -281,6 +285,22 @@ export default function StudentDetailPage() {
       qc.invalidateQueries({ queryKey: ["learning-map"] });
       // Student card stats (completion rate, weak topics) recompute.
       qc.invalidateQueries({ queryKey: ["students"] });
+    },
+  });
+
+  // Deletes the student for good: rows, files, upcoming calendar lessons and
+  // the login. Only the teacher's other tabs need telling; the student's own
+  // session stops working on its next request.
+  const deleteStudent = useMutation({
+    meta: { notify: "teacher" },
+    mutationFn: () => api.delete(`/students/${id}`),
+    onSuccess: () => {
+      // The student shows up on many screens (list, dashboard, schedule,
+      // approvals, analytics). Mark everything stale without refetching this
+      // page's queries for a student that no longer exists; each screen
+      // refetches what it needs when it next opens.
+      qc.invalidateQueries({ refetchType: "none" });
+      router.replace("/teacher/students");
     },
   });
 
@@ -724,6 +744,41 @@ export default function StudentDetailPage() {
           </Tile>
         </div>
       </div>
+
+      {/* Delete student: kept apart at the very bottom, away from the
+          everyday actions, so it's never hit by accident. */}
+      {student && (
+        <Tile className="mt-3 md:mt-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0">
+              <h2 className="text-lg font-semibold text-ink">{t("deleteStudent.sectionTitle")}</h2>
+              <p className="mt-0.5 text-[15px] text-ink-2">{t("teacher.deleteWarning")}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                deleteStudent.reset();
+                setShowDeleteStudent(true);
+              }}
+              className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-red-200 bg-white px-5 text-[15px] font-medium text-status-red-ink transition-colors hover:bg-red-50"
+            >
+              <Trash2 size={17} />
+              {t("deleteStudent.sectionTitle")}
+            </button>
+          </div>
+        </Tile>
+      )}
+
+      {showDeleteStudent && student && (
+        <DeleteStudentDialog
+          studentName={student.full_name}
+          // Stays locked after success too, until the redirect lands.
+          pending={deleteStudent.isPending || deleteStudent.isSuccess}
+          error={deleteStudent.isError}
+          onConfirm={() => deleteStudent.mutate()}
+          onClose={() => setShowDeleteStudent(false)}
+        />
+      )}
 
       {showCreateLesson && (
         <CreateLessonModal
