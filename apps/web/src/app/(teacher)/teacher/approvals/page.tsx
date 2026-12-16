@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, X, Mail, Clock, MessageSquare, CalendarClock, UserPlus, AlertTriangle, BookOpen, RotateCcw } from "lucide-react";
+import { Check, X, Mail, Clock, MessageSquare, CalendarClock, UserPlus, AlertTriangle, BookOpen, RotateCcw, Lock } from "lucide-react";
 import { api } from "@/lib/api";
 import { useT } from "@/i18n";
 import { Tile } from "@/components/ui/tile";
@@ -21,6 +21,14 @@ interface PendingProfile {
   reapproval_requested_at?: string | null;
   /** When that student last used the app. */
   last_seen_at?: string | null;
+  /** Set when the teacher locked the student by hand; their message. */
+  lock_reason?: string | null;
+  /** The course a locked student asked to join, if any. */
+  requested_course_name?: string | null;
+  /** True when they had that course before ("repeat a course"). */
+  requested_course_repeat?: boolean | null;
+  /** When the locked student sent that request. */
+  course_requested_at?: string | null;
 }
 
 interface PendingBooking {
@@ -541,7 +549,10 @@ export default function ApprovalsPage() {
           <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-6">
           {pendingRegs.map((u) => {
             const busy = actionState[u.id];
-            const returning = !!u.reapproval_requested_at;
+            // A locked student is "back" too (reapproval_requested_at is when
+            // they tried), but gets its own box with the teacher's reason.
+            const locked = !!u.lock_reason;
+            const returning = !!u.reapproval_requested_at && !locked;
             return (
               <Tile key={u.id}>
                 <div className="flex items-start justify-between gap-4 mb-3">
@@ -552,9 +563,33 @@ export default function ApprovalsPage() {
                     </div>
                   </div>
                   <span className="whitespace-nowrap text-[13px] tabular-nums text-ink-3">
-                    {new Date(u.reapproval_requested_at ?? u.created_at).toLocaleDateString()}
+                    {new Date(u.course_requested_at ?? u.reapproval_requested_at ?? u.created_at).toLocaleDateString()}
                   </span>
                 </div>
+
+                {locked && (
+                  <div className="mb-3 rounded-tile-sm bg-amber-50 p-4 text-[15px] text-ink">
+                    <div className="mb-1 flex items-center gap-1.5 font-semibold text-status-amber-ink">
+                      <Lock size={14} className="flex-shrink-0" />
+                      <span>{t("approvals.lockedLabel")}</span>
+                    </div>
+                    <p className="mb-1 whitespace-pre-line break-words">{u.lock_reason}</p>
+                    {u.reapproval_requested_at && (
+                      <div className="text-status-amber-ink">
+                        {t("approvals.lockedTriedAt")}:{" "}
+                        <span className="tabular-nums">
+                          {new Date(u.reapproval_requested_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                    )}
+                    {u.requested_course_name && (
+                      <div className="mt-2 font-semibold text-ink">
+                        {t(u.requested_course_repeat ? "approvals.requestedRepeat" : "approvals.requestedCourse")}{" "}
+                        <span className="text-brand-700">{u.requested_course_name}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {returning && (
                   <div className="mb-3 rounded-tile-sm bg-amber-50 p-4 text-[15px] text-ink">
@@ -593,7 +628,7 @@ export default function ApprovalsPage() {
                   </div>
                 )}
 
-                {!returning && (
+                {!returning && !locked && (
                 <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <input
                     type="text"

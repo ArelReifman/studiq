@@ -143,6 +143,17 @@ export const profiles = pgTable("profiles", {
   reapproval_requested_at: timestamp("reapproval_requested_at", {
     withTimezone: true,
   }),
+  // Manual lock by the teacher (routes/students.ts → POST /:id/lock). Same
+  // mechanism as the 60-day re-approval: status goes to 'pending' and the
+  // teacher approves again. lock_reason is shown to the student; the student
+  // only appears on the approvals page once they try to come back, which
+  // stamps reapproval_requested_at (lib/inactivity.ts).
+  lock_reason: text("lock_reason"),
+  locked_at: timestamp("locked_at", { withTimezone: true }),
+  // While locked, the student may ask to join a course (new, or one they
+  // took before). Approving the request enrolls them in it.
+  requested_course_id: uuid("requested_course_id"),
+  course_requested_at: timestamp("course_requested_at", { withTimezone: true }),
   created_at: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

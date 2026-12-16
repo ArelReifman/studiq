@@ -137,6 +137,8 @@ async function gateInput(id: string): Promise<InactivityProfile> {
     last_seen_at: p.last_seen_at,
     full_name: p.full_name,
     email: p.email,
+    lock_reason: p.lock_reason,
+    reapproval_requested_at: p.reapproval_requested_at,
   };
 }
 

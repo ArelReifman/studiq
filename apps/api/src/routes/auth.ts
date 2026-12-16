@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
-import { eq, and, isNull } from "drizzle-orm";
+import { eq, and, isNull, isNotNull } from "drizzle-orm";
 import { createClient } from "@supabase/supabase-js";
 import { setCookie, deleteCookie } from "hono/cookie";
 import { db } from "../db/client.js";
@@ -11,9 +11,10 @@ import {
   studentInvites,
   studentAiProfiles,
   courses,
+  studentCourses,
 } from "../db/schema.js";
 import { authMiddleware } from "../middleware/auth.js";
-import { notifyTelegram, escapeTelegramHtml } from "../lib/notify.js";
+import { notifyTelegram, notifyTelegramAsync, escapeTelegramHtml } from "../lib/notify.js";
 import { audit } from "../lib/audit.js";
 import { logActivity } from "../lib/activity-log.js";
 import { applyInactivityGate } from "../lib/inactivity.js";
@@ -81,6 +82,42 @@ function getAdminClient() {
     process.env["SUPABASE_URL"]!,
     process.env["SUPABASE_SERVICE_ROLE_KEY"]!
   );
+}
+
+/**
+ * The student behind this session, if the teacher locked them by hand
+ * (pending + lock_reason, see POST /students/:id/lock). Course requests are
+ * only for them, not for a new signup or a student back after 60 days.
+ */
+async function lockedStudent(userId: string) {
+  const [row] = await db
+    .select({
+      id: profiles.id,
+      full_name: profiles.full_name,
+      requested_course_id: profiles.requested_course_id,
+      teacher_id: students.teacher_id,
+    })
+    .from(profiles)
+    .innerJoin(students, eq(students.id, profiles.id))
+    .where(
+      and(
+        eq(profiles.id, userId),
+        eq(profiles.role, "student"),
+        eq(profiles.status, "pending"),
+        isNotNull(profiles.lock_reason)
+      )
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+/** Courses the student had at some point, active or archived. */
+async function takenCourseIds(studentId: string): Promise<Set<string>> {
+  const rows = await db
+    .select({ id: studentCourses.course_id })
+    .from(studentCourses)
+    .where(eq(studentCourses.student_id, studentId));
+  return new Set(rows.map((r) => r.id));
 }
 
 export const authRoutes = new Hono()
@@ -298,6 +335,8 @@ export const authRoutes = new Hono()
         last_seen_at: profiles.last_seen_at,
         full_name: profiles.full_name,
         email: profiles.email,
+        lock_reason: profiles.lock_reason,
+        reapproval_requested_at: profiles.reapproval_requested_at,
       })
       .from(profiles)
       .where(eq(profiles.id, data.user.id))
@@ -397,6 +436,74 @@ export const authRoutes = new Hono()
       profile,
     });
   })
+
+  // GET /auth/course-request — for a student the teacher locked by hand: the
+  // teacher's courses, each marked `taken` when the student had it before
+  // (active or archived, i.e. "repeat a course"), plus their current request.
+  .get("/course-request", authMiddleware, async (c) => {
+    const locked = await lockedStudent(c.get("userId"));
+    if (!locked) return c.json({ error: "Only a locked student can request a course" }, 403);
+
+    const teacherCourses = await db
+      .select({ id: courses.id, name: courses.name })
+      .from(courses)
+      .where(eq(courses.teacher_id, locked.teacher_id))
+      .orderBy(courses.name);
+    const taken = await takenCourseIds(locked.id);
+
+    const requested = teacherCourses.find((x) => x.id === locked.requested_course_id);
+    return c.json({
+      courses: teacherCourses.map((x) => ({ ...x, taken: taken.has(x.id) })),
+      requested: requested ? { ...requested, taken: taken.has(requested.id) } : null,
+    });
+  })
+
+  // POST /auth/course-request — the locked student asks to join a course
+  // (new, or one they took before). The teacher sees it on the approvals page
+  // and approving it enrolls them (routes/approvals.ts). Can be sent again to
+  // change the choice.
+  .post(
+    "/course-request",
+    authMiddleware,
+    zValidator("json", z.object({ course_id: z.string().uuid() })),
+    async (c) => {
+      const locked = await lockedStudent(c.get("userId"));
+      if (!locked) return c.json({ error: "Only a locked student can request a course" }, 403);
+      const { course_id } = c.req.valid("json");
+
+      // Only a course of the student's own teacher.
+      const [course] = await db
+        .select({ id: courses.id, name: courses.name })
+        .from(courses)
+        .where(and(eq(courses.id, course_id), eq(courses.teacher_id, locked.teacher_id)))
+        .limit(1);
+      if (!course) return c.json({ error: "Course not found" }, 404);
+
+      const now = new Date();
+      const saved = await db
+        .update(profiles)
+        .set({ requested_course_id: course.id, course_requested_at: now, updated_at: now })
+        .where(
+          and(
+            eq(profiles.id, locked.id),
+            eq(profiles.status, "pending"),
+            isNotNull(profiles.lock_reason)
+          )
+        )
+        .returning({ id: profiles.id });
+      if (saved.length === 0) return c.json({ error: "Only a locked student can request a course" }, 403);
+
+      const repeat = (await takenCourseIds(locked.id)).has(course.id);
+      notifyTelegramAsync(
+        (repeat ? `🔁 <b>תלמיד נעול מבקש לחזור על קורס</b>\n\n` : `📚 <b>תלמיד נעול מבקש להצטרף לקורס</b>\n\n`) +
+          `👤 <b>שם:</b> ${escapeTelegramHtml(locked.full_name)}\n` +
+          `📘 <b>קורס:</b> ${escapeTelegramHtml(course.name)}${repeat ? " (קורס חוזר)" : ""}\n\n` +
+          `👉 כנס ל-Studiq לאשר`
+      );
+
+      return c.json({ requested: { ...course, taken: repeat } });
+    }
+  )
 
   .post("/logout", (c) => {
     const isProduction = process.env["NODE_ENV"] === "production";
