@@ -14,7 +14,7 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { profiles, students, studentAiProfiles, studentCourses, courses } from "../db/schema.js";
 import { authMiddleware, requireRole } from "../middleware/auth.js";
@@ -44,11 +44,21 @@ export const approvalsRoutes = new Hono()
         signup_course_id: profiles.signup_course_id,
         signup_course_name: courses.name,
         created_at: profiles.created_at,
+        // Set only for a student sent back to 'pending' after a long break
+        // (lib/inactivity.ts). The UI labels those rows "returning".
+        reapproval_requested_at: profiles.reapproval_requested_at,
+        last_seen_at: profiles.last_seen_at,
       })
       .from(profiles)
       .leftJoin(courses, eq(courses.id, profiles.signup_course_id))
       .where(eq(profiles.status, "pending"))
-      .orderBy(desc(profiles.created_at));
+      // Newest request first. A returning student signed up long ago, so
+      // sorting by created_at alone would bury them at the bottom.
+      .orderBy(
+        desc(
+          sql`coalesce(${profiles.reapproval_requested_at}, ${profiles.created_at})`
+        )
+      );
 
     return c.json({ pending });
   })
@@ -103,6 +113,11 @@ export const approvalsRoutes = new Hono()
               approved_at: now,
               approved_by: teacherId,
               updated_at: now,
+              // Restart the inactivity clock. Without this a returning
+              // student would still look idle and be sent straight back to
+              // 'pending' on their very next request.
+              last_seen_at: now,
+              reapproval_requested_at: null,
             })
             .where(and(eq(profiles.id, userId), eq(profiles.status, "pending")))
             .returning({ id: profiles.id });

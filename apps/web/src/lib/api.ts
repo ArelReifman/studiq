@@ -123,6 +123,28 @@ class ApiClient {
         window.location.href = "/login";
         throw new Error("Session expired — redirecting to login");
       }
+      // The API moved this account back to 'pending' (a student returning
+      // after a long break, see apps/api/src/lib/inactivity.ts) while the
+      // browser still thinks it is approved. Record the new status so the
+      // routing cookie agrees, then show the pending screen instead of a
+      // page full of errors.
+      if (res.status === 403 && typeof window !== "undefined") {
+        const body = (await res
+          .clone()
+          .json()
+          .catch(() => null)) as { status?: string } | null;
+        if (body?.status === "pending") {
+          const { useAuthStore } = await import("@/store/auth");
+          const { user, token } = useAuthStore.getState();
+          if (user && token) {
+            useAuthStore.getState().setAuth({ ...user, status: "pending" }, token);
+          }
+          if (!window.location.pathname.startsWith("/auth/pending")) {
+            window.location.href = "/auth/pending";
+          }
+          throw new Error("Account pending approval — redirecting");
+        }
+      }
       throw new Error(await parseErrorResponse(res));
     }
 

@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { profiles } from "../db/schema.js";
 import { audit } from "../lib/audit.js";
+import { applyInactivityGate } from "../lib/inactivity.js";
 
 declare module "hono" {
   interface ContextVariableMap {
@@ -65,7 +66,14 @@ export async function authMiddleware(c: Context, next: Next) {
   // We always read the profile so a freshly-approved user picks up access
   // immediately on their next request, without re-issuing tokens.
   const [profile] = await db
-    .select({ status: profiles.status })
+    .select({
+      id: profiles.id,
+      role: profiles.role,
+      status: profiles.status,
+      last_seen_at: profiles.last_seen_at,
+      full_name: profiles.full_name,
+      email: profiles.email,
+    })
     .from(profiles)
     .where(eq(profiles.id, user.id))
     .limit(1);
@@ -75,17 +83,26 @@ export async function authMiddleware(c: Context, next: Next) {
     return c.json({ error: "Profile not found" }, 403);
   }
 
-  if (profile.status === "rejected") {
+  // A student back after a long break goes to 'pending' here, even when a
+  // saved session means they never went through the login form.
+  const status = await applyInactivityGate(profile);
+
+  if (status === "rejected") {
     return c.json({ error: "Account access denied", status: "rejected" }, 403);
   }
 
-  if (profile.status === "pending" && !PENDING_ALLOWED_PATHS.has(c.req.path)) {
+  // In production the API is mounted under /api inside Next.js
+  // (apps/web/src/app/api/[...path]/route.ts), and c.req.path includes that
+  // prefix; run standalone it has none. Compare without it, or a pending
+  // user could never reach /auth/me to learn they were approved.
+  const path = c.req.path.startsWith("/api/") ? c.req.path.slice(4) : c.req.path;
+  if (status === "pending" && !PENDING_ALLOWED_PATHS.has(path)) {
     return c.json({ error: "Account pending approval", status: "pending" }, 403);
   }
 
   c.set("userId", user.id);
   c.set("userRole", role);
-  c.set("userStatus", profile.status);
+  c.set("userStatus", status);
 
   await next();
 }
