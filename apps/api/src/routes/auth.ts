@@ -7,7 +7,6 @@ import { setCookie, deleteCookie } from "hono/cookie";
 import { db } from "../db/client.js";
 import {
   profiles,
-  teachers,
   students,
   studentInvites,
   studentAiProfiles,
@@ -99,15 +98,29 @@ export const authRoutes = new Hono()
 
   .post("/register", zValidator("json", registerSchema), async (c) => {
     const body = c.req.valid("json");
+
+    // Teacher accounts are not self-service. Studiq has a single teacher, and
+    // a teacher account sees and acts on every pending registration (see
+    // routes/approvals.ts), so letting anyone create one would hand over the
+    // whole sign-up queue. A new teacher is set up by hand until real
+    // multi-teacher support exists.
+    if (body.role !== "student") {
+      await audit(c, {
+        event: "auth.register_failed",
+        actor_email: body.email,
+        detail: { reason: "teacher_signup_closed" },
+      });
+      return c.json({ error: "Teacher registration is closed" }, 403);
+    }
+
     const supabase = getAdminClient();
 
     // Resolve invite (only when a token is supplied).
-    // Three valid paths:
-    //   teacher                              → auto-approved
+    // Two valid paths:
     //   student WITH invite token            → auto-approved (existing flow)
     //   student WITHOUT invite token         → pending, awaits teacher approval
     let invite: typeof studentInvites.$inferSelect | undefined;
-    if (body.role === "student" && body.teacher_invite_token) {
+    if (body.teacher_invite_token) {
       const [found] = await db
         .select()
         .from(studentInvites)
@@ -127,7 +140,7 @@ export const authRoutes = new Hono()
 
     // pendingApproval = student who showed up with no invite token.
     // Their account is created but locked at the middleware until a teacher approves.
-    const pendingApproval = body.role === "student" && !invite;
+    const pendingApproval = !invite;
 
     // Create Supabase auth user
     const { data: authData, error: authError } =
@@ -152,20 +165,7 @@ export const authRoutes = new Hono()
     const now = new Date();
 
     try {
-      if (body.role === "teacher") {
-        // Teachers always self-approve for now (single-tenant).
-        await db.transaction(async (tx) => {
-          await tx.insert(profiles).values({
-            id: userId,
-            role: body.role,
-            full_name: body.full_name,
-            email: body.email,
-            status: "approved",
-            approved_at: now,
-          });
-          await tx.insert(teachers).values({ id: userId });
-        });
-      } else if (invite) {
+      if (invite) {
         // Student WITH invite — existing trusted path.
         await db.transaction(async (tx) => {
           await tx.insert(profiles).values({
@@ -287,7 +287,7 @@ export const authRoutes = new Hono()
       return c.json({ error: "Invalid credentials" }, 401);
     }
 
-    // Pull status from profiles. Rejected users cannot log in.
+    // Pull role and status from profiles. Rejected users cannot log in.
     // Pending users CAN log in (they need a session to reach /auth/pending),
     // but the auth middleware will block them from any protected route.
     const [profile] = await db
@@ -303,9 +303,18 @@ export const authRoutes = new Hono()
       .where(eq(profiles.id, data.user.id))
       .limit(1);
 
+    // No profile row means there is no Studiq account behind this login (an
+    // incomplete registration, or a user created directly in Supabase). The
+    // auth middleware refuses such a user on every route anyway, so refuse
+    // here too instead of handing out a session that cannot do anything.
+    if (!profile) {
+      await supabase.auth.signOut();
+      return c.json({ error: "Account access denied" }, 403);
+    }
+
     // A student back after a long break becomes 'pending' right here, so the
     // cookie below already says so and the login page routes to /auth/pending.
-    const status = profile ? await applyInactivityGate(profile) : undefined;
+    const status = await applyInactivityGate(profile);
 
     if (status === "rejected") {
       // Drop the supabase session so the rejected user has no token.
@@ -316,9 +325,11 @@ export const authRoutes = new Hono()
     const user = {
       id: data.user.id,
       email: data.user.email!,
-      role: data.user.user_metadata?.["role"] as string,
-      full_name: (profile?.full_name ?? data.user.user_metadata?.["full_name"]) as string,
-      status: (status ?? "approved") as "pending" | "approved" | "rejected",
+      // From our own table, never from Supabase's user_metadata, which the
+      // user can edit themselves (see middleware/auth.ts).
+      role: profile.role,
+      full_name: profile.full_name,
+      status,
     };
 
     // Set HttpOnly cookie with access token

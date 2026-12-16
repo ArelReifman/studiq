@@ -8,6 +8,7 @@
  *   inside a Drizzle transaction so a partial state can never be observed.
  * - Race condition: if two teachers approve the same student simultaneously,
  *   the second transaction sees status != 'pending' and aborts with 409.
+ * - Reject, like approve, only acts on a student who is still pending.
  * - Rejected accounts are kept (not deleted) so the same email cannot
  *   re-register cheaply, and so an audit trail exists.
  */
@@ -168,19 +169,33 @@ export const approvalsRoutes = new Hono()
     }
   )
 
-  // POST /approvals/:userId/reject — mark account as rejected
+  // POST /approvals/:userId/reject — turn down a pending student registration.
+  // Same guards as approve: only a student who is still pending. Without
+  // them any teacher could reject any account, including another teacher's
+  // or an approved student's, and lock them out of the app.
   .post("/:userId/reject", zValidator("param", userIdParamSchema), async (c) => {
     const userId = c.req.valid("param").userId;
     const now = new Date();
 
+    const [target] = await db
+      .select({ status: profiles.status, role: profiles.role })
+      .from(profiles)
+      .where(eq(profiles.id, userId))
+      .limit(1);
+
+    if (!target) return c.json({ error: "User not found" }, 404);
+    if (target.role !== "student") return c.json({ error: "User is not a student" }, 400);
+    if (target.status !== "pending") return c.json({ error: "Not pending approval" }, 409);
+
+    // The status predicate keeps this atomic against a concurrent approve.
     const updated = await db
       .update(profiles)
       .set({ status: "rejected", rejected_at: now, updated_at: now })
-      .where(eq(profiles.id, userId))
+      .where(and(eq(profiles.id, userId), eq(profiles.status, "pending")))
       .returning({ id: profiles.id });
 
     if (updated.length === 0) {
-      return c.json({ error: "User not found" }, 404);
+      return c.json({ error: "Status changed concurrently" }, 409);
     }
 
     await audit(c, {

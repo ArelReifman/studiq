@@ -56,12 +56,6 @@ export async function authMiddleware(c: Context, next: Next) {
     return c.json({ error: "Invalid or expired token" }, 401);
   }
 
-  // Role is stored in user metadata set at registration
-  const role = user.user_metadata?.["role"] as "teacher" | "student" | undefined;
-  if (!role) {
-    return c.json({ error: "User role not found" }, 403);
-  }
-
   // Status gate — protects the entire API surface from unapproved accounts.
   // We always read the profile so a freshly-approved user picks up access
   // immediately on their next request, without re-issuing tokens.
@@ -100,8 +94,12 @@ export async function authMiddleware(c: Context, next: Next) {
     return c.json({ error: "Account pending approval", status: "pending" }, 403);
   }
 
+  // The role comes from our own profiles table, which only the server can
+  // write (migration 037 revoked browser writes). Never from Supabase's
+  // user_metadata: any signed-in user can change that with
+  // supabase.auth.updateUser(), which would let a student act as a teacher.
   c.set("userId", user.id);
-  c.set("userRole", role);
+  c.set("userRole", profile.role);
   c.set("userStatus", status);
 
   await next();
