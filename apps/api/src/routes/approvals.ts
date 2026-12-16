@@ -15,12 +15,24 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql, or, isNull, isNotNull } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "../db/client.js";
 import { profiles, students, studentAiProfiles, studentCourses, courses } from "../db/schema.js";
 import { authMiddleware, requireRole } from "../middleware/auth.js";
 import { userIdParamSchema } from "../lib/validators.js";
 import { audit } from "../lib/audit.js";
+import { ensureActiveCourse } from "../services/student-courses.js";
+
+// A student the teacher locked by hand (POST /students/:id/lock) is 'pending'
+// from the moment of the lock, but only belongs on this page once they try to
+// come back, which stamps reapproval_requested_at (lib/inactivity.ts).
+const waitingForTeacher = and(
+  eq(profiles.status, "pending"),
+  or(isNull(profiles.lock_reason), isNotNull(profiles.reapproval_requested_at))
+);
+
+const requestedCourse = alias(courses, "requested_course");
 
 const approveSchema = z.object({
   grade_level: z.string().max(20).optional(),
@@ -49,15 +61,29 @@ export const approvalsRoutes = new Hono()
         // (lib/inactivity.ts). The UI labels those rows "returning".
         reapproval_requested_at: profiles.reapproval_requested_at,
         last_seen_at: profiles.last_seen_at,
+        // Set when the teacher locked the student by hand; the UI labels the
+        // row "locked" with this reason instead of "returning".
+        lock_reason: profiles.lock_reason,
+        locked_at: profiles.locked_at,
+        // The course a locked student asked to join, and whether they had it
+        // before ("repeat a course").
+        requested_course_id: profiles.requested_course_id,
+        requested_course_name: requestedCourse.name,
+        requested_course_repeat: sql<boolean>`exists (
+          select 1 from ${studentCourses}
+          where ${studentCourses.student_id} = ${profiles.id}
+            and ${studentCourses.course_id} = ${profiles.requested_course_id})`,
+        course_requested_at: profiles.course_requested_at,
       })
       .from(profiles)
       .leftJoin(courses, eq(courses.id, profiles.signup_course_id))
-      .where(eq(profiles.status, "pending"))
+      .leftJoin(requestedCourse, eq(requestedCourse.id, profiles.requested_course_id))
+      .where(waitingForTeacher)
       // Newest request first. A returning student signed up long ago, so
       // sorting by created_at alone would bury them at the bottom.
       .orderBy(
         desc(
-          sql`coalesce(${profiles.reapproval_requested_at}, ${profiles.created_at})`
+          sql`coalesce(${profiles.course_requested_at}, ${profiles.reapproval_requested_at}, ${profiles.created_at})`
         )
       );
 
@@ -69,7 +95,7 @@ export const approvalsRoutes = new Hono()
     const rows = await db
       .select({ id: profiles.id })
       .from(profiles)
-      .where(eq(profiles.status, "pending"));
+      .where(waitingForTeacher);
     return c.json({ count: rows.length });
   })
 
@@ -93,6 +119,9 @@ export const approvalsRoutes = new Hono()
           status: profiles.status,
           role: profiles.role,
           signup_course_id: profiles.signup_course_id,
+          // A locked student's course request; approving enrolls them in it.
+          requested_course_id: profiles.requested_course_id,
+          lock_reason: profiles.lock_reason,
         })
         .from(profiles)
         .where(eq(profiles.id, userId))
@@ -119,6 +148,11 @@ export const approvalsRoutes = new Hono()
               // 'pending' on their very next request.
               last_seen_at: now,
               reapproval_requested_at: null,
+              // Approving also ends a manual lock and its course request.
+              lock_reason: null,
+              locked_at: null,
+              requested_course_id: null,
+              course_requested_at: null,
             })
             .where(and(eq(profiles.id, userId), eq(profiles.status, "pending")))
             .returning({ id: profiles.id });
@@ -150,6 +184,17 @@ export const approvalsRoutes = new Hono()
                 .values({ student_id: userId, course_id: target.signup_course_id })
                 .onConflictDoNothing();
             }
+          } else if (target.lock_reason && target.requested_course_id) {
+            // A locked student who asked for a course: enroll them (or bring
+            // the course back from the archive for a repeat) and make it
+            // their primary course, so the map opens on it. Their other
+            // courses stay as they are. A student back after 60 days has no
+            // request and is approved without touching courses, as before.
+            await ensureActiveCourse(tx, userId, target.requested_course_id);
+            await tx
+              .update(students)
+              .set({ primary_course_id: target.requested_course_id })
+              .where(eq(students.id, userId));
           }
         });
       } catch (err) {

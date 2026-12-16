@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatPercent } from "@/lib/utils";
 import type { LessonSession, DifficultyReport, StudentAiProfile, StudentReport } from "@studiq/types";
-import { ArrowLeft, AlertTriangle, Sparkles, Trash2, MessageSquare, Map, ClipboardCheck, RotateCw, ArrowUp, CheckCircle2, ExternalLink, Check, FileBarChart2, BookPlus, Archive } from "lucide-react";
+import { ArrowLeft, AlertTriangle, Sparkles, Trash2, MessageSquare, Map, ClipboardCheck, RotateCw, ArrowUp, CheckCircle2, ExternalLink, Check, FileBarChart2, BookPlus, Archive, Lock, LockOpen } from "lucide-react";
 import { useAuthStore } from "@/store/auth";
 import { useT } from "@/i18n";
 import { CreateLessonModal } from "@/components/teacher/create-lesson-modal";
@@ -19,6 +19,7 @@ import { LessonReviewModal } from "@/components/teacher/lesson-review-modal";
 import { StudentContextCard } from "@/components/teacher/student-context-card";
 import { StudentBriefingCard } from "@/components/teacher/student-briefing-card";
 import { DeleteStudentDialog } from "@/components/teacher/delete-student-dialog";
+import { LockStudentDialog } from "@/components/teacher/lock-student-dialog";
 import { useTeacherStudentCourse } from "@/hooks/use-teacher-student-course";
 
 interface StudentDetail {
@@ -29,6 +30,11 @@ interface StudentDetail {
   background_note: string | null;
   next_session_briefing: string | null;
   primary_course_id: string | null;
+  // Access state. lock_reason is set when the teacher locked the student by
+  // hand (they wait on the pending page until approved again).
+  status: "pending" | "approved" | "rejected";
+  lock_reason: string | null;
+  locked_at: string | null;
   // Active courses returned by the API (already filtered server-side to
   // is_active = true). Drives the active-courses card + archive flow.
   courses: { id: string; name: string }[];
@@ -62,6 +68,7 @@ export default function StudentDetailPage() {
 
   const router = useRouter();
   const [showDeleteStudent, setShowDeleteStudent] = useState(false);
+  const [showLockStudent, setShowLockStudent] = useState(false);
 
   const { data: student } = useQuery<StudentDetail>({
     queryKey: ["students", id],
@@ -302,6 +309,27 @@ export default function StudentDetailPage() {
       qc.invalidateQueries({ refetchType: "none" });
       router.replace("/teacher/students");
     },
+  });
+
+  // Lock / unlock access. Both change who waits on the approvals page, so
+  // its list and the sidebar badge are refreshed too.
+  const refreshAfterLockChange = () => {
+    qc.invalidateQueries({ queryKey: ["students", id] });
+    qc.invalidateQueries({ queryKey: ["approvals-registrations"] });
+    qc.invalidateQueries({ queryKey: ["approvals-count"] });
+  };
+  const lockStudent = useMutation({
+    meta: { notify: "teacher" },
+    mutationFn: (reason: string) => api.post(`/students/${id}/lock`, { reason }),
+    onSuccess: () => {
+      setShowLockStudent(false);
+      refreshAfterLockChange();
+    },
+  });
+  const unlockStudent = useMutation({
+    meta: { notify: "teacher" },
+    mutationFn: () => api.post(`/students/${id}/unlock`, {}),
+    onSuccess: refreshAfterLockChange,
   });
 
   return (
@@ -744,6 +772,66 @@ export default function StudentDetailPage() {
           </Tile>
         </div>
       </div>
+
+      {/* Lock access: same mechanism as the 60-day re-approval, with the
+          teacher's own message. Unlocking is available any time. */}
+      {student?.lock_reason ? (
+        <Tile className="mt-3 md:mt-6 bg-amber-50">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0">
+              <h2 className="flex items-center gap-2 text-lg font-semibold text-status-amber-ink">
+                <Lock size={18} className="flex-shrink-0" />
+                {t("lock.lockedSince", { date: student.locked_at ? formatDate(student.locked_at) : "" })}
+              </h2>
+              <p className="mt-1 whitespace-pre-line break-words text-[15px] text-ink">{student.lock_reason}</p>
+              {unlockStudent.isError && (
+                <p className="mt-1 text-[15px] font-medium text-status-red-ink">{t("lock.failed")}</p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => unlockStudent.mutate()}
+              disabled={unlockStudent.isPending}
+              className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-hair-strong bg-white px-5 text-[15px] font-medium text-ink transition-colors hover:bg-fill disabled:opacity-50"
+            >
+              <LockOpen size={17} />
+              {unlockStudent.isPending ? t("lock.unlocking") : t("lock.unlock")}
+            </button>
+          </div>
+        </Tile>
+      ) : (
+        student?.status === "approved" && (
+          <Tile className="mt-3 md:mt-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0">
+                <h2 className="text-lg font-semibold text-ink">{t("lock.sectionTitle")}</h2>
+                <p className="mt-0.5 text-[15px] text-ink-2">{t("lock.sectionHint")}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  lockStudent.reset();
+                  setShowLockStudent(true);
+                }}
+                className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-hair-strong bg-white px-5 text-[15px] font-medium text-ink transition-colors hover:bg-fill"
+              >
+                <Lock size={17} />
+                {t("lock.button")}
+              </button>
+            </div>
+          </Tile>
+        )
+      )}
+
+      {showLockStudent && student && (
+        <LockStudentDialog
+          studentName={student.full_name}
+          pending={lockStudent.isPending}
+          error={lockStudent.isError}
+          onConfirm={(reason) => lockStudent.mutate(reason)}
+          onClose={() => setShowLockStudent(false)}
+        />
+      )}
 
       {/* Delete student: kept apart at the very bottom, away from the
           everyday actions, so it's never hit by accident. */}

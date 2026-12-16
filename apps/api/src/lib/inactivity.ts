@@ -15,8 +15,13 @@
  *
  * Only students are checked. Teachers, and students who are already pending
  * or rejected, are returned unchanged.
+ *
+ * The same "coming back" moment covers a manual lock (POST /students/:id/lock):
+ * a locked student is already 'pending', and their first request afterwards
+ * stamps reapproval_requested_at and tells the teacher once. That is what
+ * makes them appear on the approvals page.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { profiles } from "../db/schema.js";
 import { escapeTelegramHtml, notifyTelegramAsync } from "./notify.js";
@@ -39,6 +44,10 @@ export interface InactivityProfile {
   last_seen_at: Date | null;
   full_name: string;
   email: string;
+  /** Set when the teacher locked the student by hand (with this reason). */
+  lock_reason: string | null;
+  /** When the student came back after a long break or a lock; null before. */
+  reapproval_requested_at: Date | null;
 }
 
 /**
@@ -50,9 +59,35 @@ export async function applyInactivityGate(
   profile: InactivityProfile,
   now: Date = new Date()
 ): Promise<ProfileStatus> {
-  if (profile.role !== "student" || profile.status !== "approved") {
-    return profile.status;
+  if (profile.role !== "student") return profile.status;
+
+  if (profile.status === "pending") {
+    // A student locked by hand, trying to come back for the first time since
+    // the lock: record it so they show up on the approvals page, and tell the
+    // teacher once. Atomic like the 60-day flip below, so two requests at the
+    // same moment still send a single message.
+    if (profile.lock_reason && !profile.reapproval_requested_at) {
+      const stamped = await db
+        .update(profiles)
+        .set({ reapproval_requested_at: now })
+        .where(
+          and(
+            eq(profiles.id, profile.id),
+            eq(profiles.status, "pending"),
+            isNotNull(profiles.lock_reason),
+            isNull(profiles.reapproval_requested_at)
+          )
+        )
+        .returning({ id: profiles.id });
+      if (stamped.length > 0) {
+        console.info(`[LOCK] locked student ${profile.id} tried to come back`);
+        notifyTelegramAsync(lockedReturnMessage(profile, profile.lock_reason));
+      }
+    }
+    return "pending";
   }
+
+  if (profile.status !== "approved") return profile.status;
 
   const lastSeen = profile.last_seen_at;
 
@@ -103,6 +138,16 @@ async function touchLastSeen(userId: string, now: Date): Promise<void> {
       `[INACTIVITY] last_seen_at update failed for ${userId}: ${(err as Error).message}`
     );
   }
+}
+
+function lockedReturnMessage(profile: InactivityProfile, reason: string): string {
+  return (
+    `🔒 <b>תלמיד נעול ניסה להיכנס</b>\n\n` +
+    `👤 <b>שם:</b> ${escapeTelegramHtml(profile.full_name)}\n` +
+    `📧 <b>אימייל:</b> ${escapeTelegramHtml(profile.email)}\n` +
+    `📝 <b>סיבת הנעילה:</b> ${escapeTelegramHtml(reason)}\n\n` +
+    `👉 כנס ל-Studiq לאשר או להשאיר נעול`
+  );
 }
 
 function reapprovalMessage(

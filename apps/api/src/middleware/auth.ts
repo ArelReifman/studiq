@@ -18,11 +18,15 @@ declare module "hono" {
 /**
  * Routes that an authenticated user is allowed to hit even when their
  * profile is in 'pending' state. Keeps the surface area small: the user
- * can ONLY check their own status and log out — nothing else.
+ * can ONLY check their own status, log out, and (when locked by the teacher)
+ * ask to join a course — nothing else.
  */
 const PENDING_ALLOWED_PATHS = new Set<string>([
   "/auth/me",
   "/auth/logout",
+  // A student locked by hand may ask to join a course from the pending page.
+  // The route itself checks that the account really is locked.
+  "/auth/course-request",
 ]);
 
 export async function authMiddleware(c: Context, next: Next) {
@@ -67,6 +71,8 @@ export async function authMiddleware(c: Context, next: Next) {
       last_seen_at: profiles.last_seen_at,
       full_name: profiles.full_name,
       email: profiles.email,
+      lock_reason: profiles.lock_reason,
+      reapproval_requested_at: profiles.reapproval_requested_at,
     })
     .from(profiles)
     .where(eq(profiles.id, user.id))
