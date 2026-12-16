@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, X, Mail, Clock, MessageSquare, CalendarClock, UserPlus, AlertTriangle, BookOpen } from "lucide-react";
+import { Check, X, Mail, Clock, MessageSquare, CalendarClock, UserPlus, AlertTriangle, BookOpen, RotateCcw } from "lucide-react";
 import { api } from "@/lib/api";
 import { useT } from "@/i18n";
 import { Tile } from "@/components/ui/tile";
@@ -16,6 +16,11 @@ interface PendingProfile {
   signup_course_id: string | null;
   signup_course_name: string | null;
   created_at: string;
+  /** Set when an existing student was sent back to pending after a long
+   *  break (apps/api/src/lib/inactivity.ts), rather than a new signup. */
+  reapproval_requested_at?: string | null;
+  /** When that student last used the app. */
+  last_seen_at?: string | null;
 }
 
 interface PendingBooking {
@@ -536,6 +541,7 @@ export default function ApprovalsPage() {
           <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 lg:gap-6">
           {pendingRegs.map((u) => {
             const busy = actionState[u.id];
+            const returning = !!u.reapproval_requested_at;
             return (
               <Tile key={u.id}>
                 <div className="flex items-start justify-between gap-4 mb-3">
@@ -546,9 +552,27 @@ export default function ApprovalsPage() {
                     </div>
                   </div>
                   <span className="whitespace-nowrap text-[13px] tabular-nums text-ink-3">
-                    {new Date(u.created_at).toLocaleDateString()}
+                    {new Date(u.reapproval_requested_at ?? u.created_at).toLocaleDateString()}
                   </span>
                 </div>
+
+                {returning && (
+                  <div className="mb-3 rounded-tile-sm bg-amber-50 p-4 text-[15px] text-ink">
+                    <div className="mb-1 flex items-center gap-1.5 font-semibold text-status-amber-ink">
+                      <RotateCcw size={14} className="flex-shrink-0" />
+                      <span>{t("approvals.returningLabel")}</span>
+                    </div>
+                    {u.last_seen_at && (
+                      <div className="mb-1 text-status-amber-ink">
+                        {t("approvals.lastSeen")}:{" "}
+                        <span className="tabular-nums">
+                          {new Date(u.last_seen_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                    )}
+                    {t("approvals.returningHint")}
+                  </div>
+                )}
 
                 {u.signup_course_name && (
                   <div className="mb-3 inline-flex items-center gap-1.5 self-start rounded-full bg-brand-50 px-3 py-1 text-[13px] text-brand-700">
@@ -569,6 +593,7 @@ export default function ApprovalsPage() {
                   </div>
                 )}
 
+                {!returning && (
                 <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <input
                     type="text"
@@ -585,6 +610,7 @@ export default function ApprovalsPage() {
                     className="min-h-11 w-full rounded-field border-0 bg-fill px-4 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
                   />
                 </div>
+                )}
 
                 <div className="mt-auto flex gap-2">
                   <button

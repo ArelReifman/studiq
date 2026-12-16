@@ -17,6 +17,7 @@ import { authMiddleware } from "../middleware/auth.js";
 import { notifyTelegram, escapeTelegramHtml } from "../lib/notify.js";
 import { audit } from "../lib/audit.js";
 import { logActivity } from "../lib/activity-log.js";
+import { applyInactivityGate } from "../lib/inactivity.js";
 import type { Context } from "hono";
 
 /** Set HttpOnly auth cookie + non-HttpOnly user-info cookie */
@@ -290,12 +291,23 @@ export const authRoutes = new Hono()
     // Pending users CAN log in (they need a session to reach /auth/pending),
     // but the auth middleware will block them from any protected route.
     const [profile] = await db
-      .select({ status: profiles.status, full_name: profiles.full_name })
+      .select({
+        id: profiles.id,
+        role: profiles.role,
+        status: profiles.status,
+        last_seen_at: profiles.last_seen_at,
+        full_name: profiles.full_name,
+        email: profiles.email,
+      })
       .from(profiles)
       .where(eq(profiles.id, data.user.id))
       .limit(1);
 
-    if (profile?.status === "rejected") {
+    // A student back after a long break becomes 'pending' right here, so the
+    // cookie below already says so and the login page routes to /auth/pending.
+    const status = profile ? await applyInactivityGate(profile) : undefined;
+
+    if (status === "rejected") {
       // Drop the supabase session so the rejected user has no token.
       await supabase.auth.signOut();
       return c.json({ error: "Account access denied" }, 403);
@@ -306,7 +318,7 @@ export const authRoutes = new Hono()
       email: data.user.email!,
       role: data.user.user_metadata?.["role"] as string,
       full_name: (profile?.full_name ?? data.user.user_metadata?.["full_name"]) as string,
-      status: (profile?.status ?? "approved") as "pending" | "approved" | "rejected",
+      status: (status ?? "approved") as "pending" | "approved" | "rejected",
     };
 
     // Set HttpOnly cookie with access token

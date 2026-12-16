@@ -134,6 +134,15 @@ export const profiles = pgTable("profiles", {
   // on the approvals page, and copied to students.primary_course_id on
   // approve so the learning map populates right away.
   signup_course_id: uuid("signup_course_id"),
+  // Inactivity re-approval (see lib/inactivity.ts). last_seen_at is when the
+  // student last used the app, written at most every few hours. When it is
+  // older than the limit, the student goes back to 'pending' and
+  // reapproval_requested_at records when that happened, so the teacher can
+  // tell a returning student apart from a brand-new signup.
+  last_seen_at: timestamp("last_seen_at", { withTimezone: true }),
+  reapproval_requested_at: timestamp("reapproval_requested_at", {
+    withTimezone: true,
+  }),
   created_at: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
