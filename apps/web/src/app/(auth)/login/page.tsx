@@ -266,14 +266,6 @@ export default function LoginPage() {
             {t("login.forgotPassword")}
           </Link>
         </p>
-        {mode === "teacher" && (
-          <p className="text-[15px] text-ink-2">
-            {t("login.newTeacher")}{" "}
-            <Link href="/register" className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline">
-              {t("login.createAccount")}
-            </Link>
-          </p>
-        )}
         {mode === "student" && (
           <p className="text-[15px] text-ink-2">
             <Link

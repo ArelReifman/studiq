@@ -25,14 +25,14 @@ export default function RegisterPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const inviteToken = searchParams.get("token");
-  const roleParam = searchParams.get("role");
-  // Three flavors of this page:
-  //   ?token=...      → student joining via teacher's invite link (auto-approved)
-  //   ?role=student   → student self-registration (lands as pending)
-  //   (no params)     → teacher signup
+  // Two flavors of this page:
+  //   ?token=...   → student joining via teacher's invite link (auto-approved)
+  //   otherwise    → student self-registration (lands as pending); old
+  //                  links with ?role=student keep working
+  // There is no teacher signup: the API refuses role "teacher", since
+  // Studiq has a single teacher (see POST /auth/register).
   const hasInvite = !!inviteToken;
-  const isStudentSelfSignup = !inviteToken && roleParam === "student";
-  const isStudent = hasInvite || isStudentSelfSignup;
+  const isStudentSelfSignup = !inviteToken;
   const setAuth = useAuthStore((s) => s.setAuth);
   const t = useT();
 
@@ -52,7 +52,7 @@ export default function RegisterPage() {
   // Self-signup students see a course picker so the teacher knows what
   // they're studying for and the learning map can populate immediately
   // after approval. Skipped for invited students (the teacher already
-  // knows what they're enrolling them in) and for teacher signup.
+  // knows what they're enrolling them in).
   useEffect(() => {
     if (!isStudentSelfSignup) return;
     api
@@ -88,7 +88,7 @@ export default function RegisterPage() {
         full_name: form.full_name,
         email: form.email,
         password: form.password,
-        role: isStudent ? "student" : "teacher",
+        role: "student",
         teacher_invite_token: inviteToken ?? undefined,
         signup_note: isStudentSelfSignup && form.signup_note ? form.signup_note : undefined,
         signup_course_id:
@@ -167,7 +167,7 @@ export default function RegisterPage() {
         <Logo size={44} className="mb-3" />
         <h1 className="text-[34px] font-bold leading-tight text-ink">{t("register.title")}</h1>
         <p className="mt-1 text-base text-ink-2">
-          {isStudent ? t("register.studentSetup") : t("register.teacherSetup")}
+          {t("register.studentSetup")}
         </p>
       </div>
 
@@ -286,14 +286,6 @@ export default function RegisterPage() {
         </button>
       </form>
 
-      {!isStudent && (
-        <p className="mt-6 text-center text-[15px] text-ink-2">
-          {t("register.alreadyHave")}{" "}
-          <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline">
-            {t("register.signIn")}
-          </Link>
-        </p>
-      )}
     </div>
   );
 }
