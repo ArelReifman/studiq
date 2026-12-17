@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -8,6 +8,7 @@ import { useAuthStore } from "@/store/auth";
 import { useT } from "@/i18n";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 import { Logo } from "@/components/brand/logo";
+import { AlreadySignedIn, useSignedInUser } from "@/components/auth/already-signed-in";
 import { ChevronDown } from "lucide-react";
 
 interface InviteInfo {
@@ -34,6 +35,10 @@ export default function RegisterPage() {
   const hasInvite = !!inviteToken;
   const isStudentSelfSignup = !inviteToken;
   const setAuth = useAuthStore((s) => s.setAuth);
+  // Registering signs the new account in, which would switch every open tab
+  // of someone already signed in here. Same choice as on the login page.
+  const signedIn = useSignedInUser();
+  const signingIn = useRef(false);
   const t = useT();
 
   const [invite, setInvite] = useState<InviteInfo | null>(null);
@@ -108,6 +113,7 @@ export default function RegisterPage() {
         };
       }>("/auth/login", { email: form.email, password: form.password });
 
+      signingIn.current = true;
       setAuth(loginData.user, loginData.access_token);
 
       // Self-registered student → waiting room. Otherwise → dashboard.
@@ -126,6 +132,10 @@ export default function RegisterPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (signedIn && !signingIn.current) {
+    return <AlreadySignedIn name={signedIn.full_name} />;
   }
 
   if (hasInvite && inviteError) {

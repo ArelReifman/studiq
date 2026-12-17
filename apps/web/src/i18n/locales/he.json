@@ -407,6 +407,12 @@
   "day.saturday": "שבת",
 
   "login.forgotPassword": "שכחת סיסמה?",
+  "login.alreadyTitle": "את/ה כבר מחובר/ת כ-{name}",
+  "login.alreadyHint": "בדפדפן אחד אפשר להיות מחוברים למשתמש אחד בכל פעם, בכל הטאבים. כדי להיכנס כמשתמש אחר, התנתק/י קודם, או השתמש/י בחלון גלישה בסתר.",
+  "login.continueAs": "המשך כ-{name}",
+  "login.switchUser": "התנתקות והתחברות כמשתמש אחר",
+  "session.switchedNotice": "התחברת כ-{name} בטאב אחר, אז גם הטאב הזה עבר אליו.",
+  "session.signedOutNotice": "התנתקת בטאב אחר, אז גם הטאב הזה התנתק.",
 
   "forgot.title": "איפוס סיסמה",
   "forgot.subtitle": "הזן/י את האימייל שלך ונשלח לך קישור לאיפוס הסיסמה.",

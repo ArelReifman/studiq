@@ -11,6 +11,13 @@ import { supabase } from "@/lib/supabase";
 import { api } from "@/lib/api";
 import { notifyChange } from "@/lib/change-signal";
 import { useAuthStore } from "@/store/auth";
+import { useT } from "@/i18n";
+import {
+  AUTH_STORAGE_KEY,
+  followSessionChange,
+  isStale,
+  takeSessionNotice,
+} from "@/lib/session-sync";
 
 function TokenRefreshWatcher() {
   const setAuth = useAuthStore((s) => s.setAuth);
@@ -20,6 +27,19 @@ function TokenRefreshWatcher() {
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
+        // A refresh or sign-in for ANOTHER user reached this tab (all tabs
+        // share one Supabase session). Never store that token under this
+        // tab's user: that would write a mixed user/token pair every tab
+        // shares. Follow the change instead.
+        if (
+          (event === "TOKEN_REFRESHED" || event === "SIGNED_IN") &&
+          session &&
+          user &&
+          session.user.id !== user.id
+        ) {
+          followSessionChange();
+          return;
+        }
         if (event === "TOKEN_REFRESHED" && session && user) {
           // Supabase silently refreshed the JWT — update our api client
           api.setToken(session.access_token);
@@ -38,6 +58,75 @@ function TokenRefreshWatcher() {
   }, [setAuth, user, queryClient]);
 
   return null;
+}
+
+/**
+ * Keeps this tab on the user who is signed in now. All tabs share one login,
+ * so a sign-in as someone else, or a sign-out, in another tab must reach
+ * this one too (lib/session-sync.ts). Checked when the shared auth storage
+ * changes, and again when the tab comes back into view, in case an event
+ * was missed while it was in the background.
+ */
+function SessionSync() {
+  useEffect(() => {
+    const check = () => {
+      if (isStale()) followSessionChange();
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === AUTH_STORAGE_KEY) check();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+  return null;
+}
+
+/** After following a change from another tab, say why the page changed. */
+function SessionNotice() {
+  const t = useT();
+  const [notice, setNotice] = useState<ReturnType<typeof takeSessionNotice>>(null);
+
+  useEffect(() => {
+    const n = takeSessionNotice();
+    if (!n) return;
+    setNotice(n);
+    const timer = setTimeout(() => setNotice(null), 8000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (!notice) return null;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex justify-center px-4">
+      <div
+        role="status"
+        data-session-notice
+        className="pointer-events-auto flex max-w-md items-center gap-3 rounded-tile-sm bg-ink px-4 py-3 text-[15px] text-white shadow-lift"
+      >
+        <span className="min-w-0 break-words">
+          {notice.kind === "switched"
+            ? t("session.switchedNotice", { name: notice.name })
+            : t("session.signedOutNotice")}
+        </span>
+        <button
+          type="button"
+          onClick={() => setNotice(null)}
+          aria-label={t("common.close")}
+          className="-me-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-white/80 hover:bg-white/10 hover:text-white"
+        >
+          ×
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -89,6 +178,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <TokenRefreshWatcher />
+      <SessionSync />
+      <SessionNotice />
       {children}
     </QueryClientProvider>
   );
