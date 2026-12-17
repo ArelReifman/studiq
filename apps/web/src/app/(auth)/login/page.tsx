@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -9,6 +9,7 @@ import { useAuthStore } from "@/store/auth";
 import { useT } from "@/i18n";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 import { Logo } from "@/components/brand/logo";
+import { AlreadySignedIn, useSignedInUser } from "@/components/auth/already-signed-in";
 import { GraduationCap, BookOpen, AlertCircle } from "lucide-react";
 
 type Mode = "pick" | "student" | "teacher";
@@ -18,6 +19,11 @@ export default function LoginPage() {
   const searchParams = useSearchParams();
   const justRegistered = searchParams.get("registered") === "1";
   const setAuth = useAuthStore((s) => s.setAuth);
+  // Someone is already signed in in this browser (any tab): offer to carry
+  // on or sign out first, instead of silently switching every tab. The ref
+  // keeps that screen from flashing after a sign-in made on this page.
+  const signedIn = useSignedInUser();
+  const signingIn = useRef(false);
   const t = useT();
 
   const [mode, setMode] = useState<Mode>(
@@ -78,6 +84,7 @@ export default function LoginPage() {
         refresh_token: data.refresh_token,
       });
 
+      signingIn.current = true;
       setAuth(data.user, data.access_token);
 
       // Pending users go to the waiting room. Status defaults to 'approved'
@@ -150,6 +157,10 @@ export default function LoginPage() {
   ) : null;
 
   // ── Role picker screen ──
+  if (signedIn && !signingIn.current) {
+    return <AlreadySignedIn name={signedIn.full_name} />;
+  }
+
   if (mode === "pick") {
     return (
       <>

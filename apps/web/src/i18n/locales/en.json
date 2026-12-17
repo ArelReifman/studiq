@@ -407,6 +407,12 @@
   "day.saturday": "Saturday",
 
   "login.forgotPassword": "Forgot your password?",
+  "login.alreadyTitle": "You're already signed in as {name}",
+  "login.alreadyHint": "One browser can be signed in to one account at a time, across all its tabs. To use another account, sign out first, or use a private window.",
+  "login.continueAs": "Continue as {name}",
+  "login.switchUser": "Sign out and use another account",
+  "session.switchedNotice": "You signed in as {name} in another tab, so this tab switched too.",
+  "session.signedOutNotice": "You signed out in another tab, so this tab signed out too.",
 
   "forgot.title": "Reset Password",
   "forgot.subtitle": "Enter your email and we'll send you a link to reset your password.",

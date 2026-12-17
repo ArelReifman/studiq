@@ -63,6 +63,29 @@ class ApiClient {
     return this.token;
   }
 
+  /**
+   * Refuse to act for anyone other than the user this tab shows. Every tab
+   * shares one login: when another tab signs in as someone else, or signs
+   * out, this tab's screen still shows the previous user while the shared
+   * session (and so the token) is no longer theirs. Instead of sending, the
+   * tab follows the change and reloads (lib/session-sync.ts). Loaded lazily,
+   * like the store below, to keep api.ts ↔ store/auth.ts free of an
+   * import-time cycle.
+   */
+  private async assertSameUser(token: string | null, path: string): Promise<void> {
+    if (typeof window === "undefined" || path === "/auth/logout") return;
+    const [{ useAuthStore }, sync] = await Promise.all([
+      import("@/store/auth"),
+      import("@/lib/session-sync"),
+    ]);
+    const me = useAuthStore.getState().user?.id ?? null;
+    const sub = sync.tokenUserId(token);
+    if (sync.isStale() || (me && sub && sub !== me)) {
+      sync.followSessionChange();
+      throw new Error("The signed-in user changed in another tab");
+    }
+  }
+
   /** Force a session refresh. Returns the new JWT, or null if the session is gone. */
   private async refreshToken(): Promise<string | null> {
     if (!this.token) return null;
@@ -104,14 +127,19 @@ class ApiClient {
     const isCredentialEndpoint =
       path.startsWith("/auth/") && !path.startsWith("/auth/google");
 
-    let res = await send(await this.currentToken());
+    const token = await this.currentToken();
+    await this.assertSameUser(token, path);
+    let res = await send(token);
 
     // The JWT persisted in localStorage may have expired while the device was
     // idle (phone/iPad reopened hours later). Refresh once and retry before
     // concluding the session is dead.
     if (res.status === 401 && !isCredentialEndpoint && typeof window !== "undefined") {
       const fresh = await this.refreshToken();
-      if (fresh) res = await send(fresh);
+      if (fresh) {
+        await this.assertSameUser(fresh, path);
+        res = await send(fresh);
+      }
     }
 
     if (!res.ok) {
