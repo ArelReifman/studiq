@@ -7,6 +7,16 @@ import { difficultyReports, students, profiles } from "../db/schema.js";
 import { authMiddleware } from "../middleware/auth.js";
 import { studentIdQuerySchema, uuidParamSchema } from "../lib/validators.js";
 
+/**
+ * The teacher's note on a difficulty report is theirs alone: no student screen
+ * shows it, so a student's response never carries it (a student can read the
+ * raw response in the browser's dev tools). Teachers still get the full row.
+ */
+function withoutTeacherNote<T extends { teacher_note?: unknown }>(row: T): Omit<T, "teacher_note"> {
+  const { teacher_note: _note, ...rest } = row;
+  return rest;
+}
+
 export const difficultyRoutes = new Hono()
   .use(authMiddleware)
 
@@ -51,7 +61,7 @@ export const difficultyRoutes = new Hono()
         .orderBy(desc(difficultyReports.created_at));
     }
 
-    return c.json(rows);
+    return c.json(role === "student" ? rows.map(withoutTeacherNote) : rows);
   })
 
   // GET /difficulties/:id
@@ -75,7 +85,7 @@ export const difficultyRoutes = new Hono()
       return c.json({ error: "Forbidden" }, 403);
     }
 
-    return c.json(report);
+    return c.json(role === "student" ? withoutTeacherNote(report) : report);
   })
 
   // PATCH /difficulties/:id — teacher adds note, marks reviewed
