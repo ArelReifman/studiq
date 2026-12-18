@@ -10,7 +10,7 @@ import { FileTypeIcon, fileKind } from "@/components/ui/file-type-icon";
 import { TaskItem } from "@/components/student/task-item";
 import { LessonSolutionUpload } from "@/components/student/lesson-solution-upload";
 import { formatDate } from "@/lib/utils";
-import { withDownloadName } from "@/lib/download-url";
+import { FileLink } from "@/components/ui/file-link";
 import type { LessonWithItems } from "@studiq/types";
 import Link from "next/link";
 import { ArrowLeft, MessageSquare, Check, Map, Pencil, CheckCircle2 } from "lucide-react";
@@ -123,14 +123,12 @@ export default function LessonDetailPage() {
               <p className="mb-0.5 text-[13px] font-semibold text-ink-2">
                 {t("student.lessonMaterial")}
               </p>
-              <a
-                href={withDownloadName(lesson.material_url!, lesson.material_name)}
-                target="_blank"
-                rel="noopener noreferrer"
+              <FileLink
+                path={`/files/lesson/${id}/material`}
                 className="block truncate text-base font-semibold text-brand-700 hover:underline"
               >
                 {lesson.material_name || t("createLesson.material")}
-              </a>
+              </FileLink>
             </div>
           </div>
         </Tile>

@@ -739,6 +739,7 @@
   "resources.cancel": "Cancel",
   "resources.delete": "Delete",
   "resources.deleteConfirm": "Delete this file?",
+  "files.openFailed": "Could not open the file. Try again.",
   "resources.open": "Open",
   "resources.empty": "No resources yet.",
   "resources.emptyStudent": "Your teacher hasn't attached any resources to this topic yet.",

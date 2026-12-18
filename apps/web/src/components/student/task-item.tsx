@@ -6,7 +6,7 @@ import { CheckCircle2, XCircle, Paperclip, X, Upload, Undo2 } from "lucide-react
 import { FileTypeIcon, fileKind } from "@/components/ui/file-type-icon";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { withDownloadName } from "@/lib/download-url";
+import { FileLink } from "@/components/ui/file-link";
 import { useT } from "@/i18n";
 import type { HomeworkItem, TodoItem } from "@studiq/types";
 
@@ -124,14 +124,12 @@ export function TaskItem({ item, type, lessonId }: TaskItemProps) {
         {isHomework && hasFile && (
           <div className="mt-2 flex w-fit max-w-full items-center gap-2 rounded-full bg-fill py-0.5 pe-0.5 ps-3">
             <FileTypeIcon kind={fileKind(null, hwItem!.file_name)} size={18} className="flex-shrink-0" />
-            <a
-              href={withDownloadName(hwItem!.file_url!, hwItem!.file_name)}
-              target="_blank"
-              rel="noopener noreferrer"
+            <FileLink
+              path={`/files/homework/${hwItem!.id}`}
               className="max-w-[200px] truncate text-[15px] font-medium text-brand-700 hover:underline"
             >
               {hwItem!.file_name}
-            </a>
+            </FileLink>
             <button
               onClick={() => removeMutation.mutate()}
               disabled={removeMutation.isPending}

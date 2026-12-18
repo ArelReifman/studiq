@@ -23,6 +23,7 @@ import { profileRoutes } from "./routes/profile.js";
 import { googleAuthRoutes } from "./routes/google-auth.js";
 import { cronRoutes } from "./routes/cron.js";
 import { adminAnalyticsRoutes } from "./routes/admin-analytics.js";
+import { fileRoutes } from "./routes/files.js";
 import { rateLimit } from "./middleware/rate-limit.js";
 
 export function createApp(basePath = "") {
@@ -99,6 +100,7 @@ export function createApp(basePath = "") {
   app.route("/auth/google", googleAuthRoutes);
   app.route("/cron", cronRoutes);
   app.route("/admin-analytics", adminAnalyticsRoutes);
+  app.route("/files", fileRoutes);
 
   app.get("/health", (c) => c.json({ status: "ok", version: "1.0.1", timestamp: new Date().toISOString() }));
   app.notFound((c) => c.json({ error: "Not found" }, 404));

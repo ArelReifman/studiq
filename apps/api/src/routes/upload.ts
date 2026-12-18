@@ -10,6 +10,12 @@ import { uuidParamSchema } from "../lib/validators.js";
 import { notifyTelegram, sendTelegramDocument, escapeTelegramHtml } from "../lib/notify.js";
 import { waitUntil } from "@vercel/functions";
 import { logActivity } from "../lib/activity-log.js";
+import { signedFromStoredUrl } from "../lib/file-links.js";
+
+// Telegram fetches a document itself, right away, so a short link is enough.
+// A link sitting in a text message is clicked later, so it lasts a week.
+const TELEGRAM_FETCH_SECONDS = 10 * 60;
+const TELEGRAM_TEXT_LINK_SECONDS = 7 * 24 * 60 * 60;
 
 // Fire-and-forget Telegram ping when a student attaches a homework file.
 // contentType is optional — when not passed (e.g. the signed-URL confirm flow),
@@ -61,8 +67,9 @@ async function notifyHomeworkSubmission(
   ];
   if (lessonTitle) lines.push(`📚 ${escapeTelegramHtml(lessonTitle)}`);
   if (courseName) lines.push(`🎓 ${escapeTelegramHtml(courseName)}`);
+  const linkUrl = await signedFromStoredUrl(fileUrl, TELEGRAM_TEXT_LINK_SECONDS);
   lines.push(
-    `${isPdf ? "📄 PDF" : "📎 File"}: <a href="${fileUrl}">${escapeTelegramHtml(fileName)}</a>`
+    `${isPdf ? "📄 PDF" : "📎 File"}: <a href="${linkUrl}">${escapeTelegramHtml(fileName)}</a>`
   );
   lines.push(`🕐 ${submittedAt}`);
 
@@ -119,10 +126,13 @@ async function notifyLessonSolutionSubmission(
   captionLines.push(`🕐 ${submittedAt}`);
 
   // Document-first: attach the actual file so the teacher gets it inline.
-  // Telegram fetches the public `fileUrl` itself; on any failure (file too
+  // Telegram fetches the file from a short-lived signed link itself; on any failure (file too
   // large, unreachable URL, missing env) it returns false and we fall back to
   // the original text/link message below — never sending both.
-  const documentSent = await sendTelegramDocument(fileUrl, captionLines.join("\n"));
+  const documentSent = await sendTelegramDocument(
+    await signedFromStoredUrl(fileUrl, TELEGRAM_FETCH_SECONDS),
+    captionLines.join("\n")
+  );
 
   if (!documentSent) {
     const lines = [
@@ -131,8 +141,9 @@ async function notifyLessonSolutionSubmission(
       `📚 ${escapeTelegramHtml(lessonTitle)}`,
     ];
     if (courseName) lines.push(`🎓 ${escapeTelegramHtml(courseName)}`);
+    const linkUrl = await signedFromStoredUrl(fileUrl, TELEGRAM_TEXT_LINK_SECONDS);
     lines.push(
-      `${isPdf ? "📄 PDF" : "📎 File"}: <a href="${fileUrl}">${escapeTelegramHtml(fileName)}</a>`
+      `${isPdf ? "📄 PDF" : "📎 File"}: <a href="${linkUrl}">${escapeTelegramHtml(fileName)}</a>`
     );
     lines.push(`🕐 ${submittedAt}`);
 

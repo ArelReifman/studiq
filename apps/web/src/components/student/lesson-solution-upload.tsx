@@ -16,7 +16,7 @@ import { api } from "@/lib/api";
 import { Tile } from "@/components/ui/tile";
 import { FileTypeIcon, fileKind } from "@/components/ui/file-type-icon";
 import { useT } from "@/i18n";
-import { withDownloadName } from "@/lib/download-url";
+import { FileLink } from "@/components/ui/file-link";
 
 interface Props {
   lessonId: string;
@@ -138,14 +138,12 @@ export function LessonSolutionUpload({
       {hasSolution ? (
         <div className="flex items-center gap-3 rounded-tile-sm bg-fill py-1 pe-1 ps-3">
           <FileTypeIcon kind={fileKind(null, effectiveName)} size={24} className="flex-shrink-0" />
-          <a
-            href={withDownloadName(effectiveUrl, effectiveName)}
-            target="_blank"
-            rel="noopener noreferrer"
+          <FileLink
+            path={`/files/lesson/${lessonId}/solution`}
             className="flex-1 truncate text-base font-semibold text-brand-700 hover:underline"
           >
             {effectiveName || t("student.yourSolution")}
-          </a>
+          </FileLink>
           <button
             onClick={() => {
               if (isRemoving.current) return;

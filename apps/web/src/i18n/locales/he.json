@@ -739,6 +739,7 @@
   "resources.cancel": "ביטול",
   "resources.delete": "מחק",
   "resources.deleteConfirm": "למחוק את הקובץ?",
+  "files.openFailed": "לא הצלחנו לפתוח את הקובץ. נסו שוב.",
   "resources.open": "פתח",
   "resources.empty": "אין עדיין חומרי עזר.",
   "resources.emptyStudent": "המורה עוד לא צירף/ה חומרי עזר לנושא הזה.",
