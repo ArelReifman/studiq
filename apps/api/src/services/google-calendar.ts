@@ -1,6 +1,14 @@
 import { db } from "../db/client.js";
 import { teacherGoogleTokens, profiles } from "../db/schema.js";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import {
+  decryptToken,
+  encryptToken,
+  hasTokenKey,
+  isEncryptedToken,
+  TokenDecryptError,
+  TokenKeyMissingError,
+} from "../lib/token-crypto.js";
 
 async function refreshAccessToken(teacherId: string, refreshToken: string): Promise<string> {
   const res = await fetch("https://oauth2.googleapis.com/token", {
@@ -34,7 +42,7 @@ async function refreshAccessToken(teacherId: string, refreshToken: string): Prom
 
   await db
     .update(teacherGoogleTokens)
-    .set({ access_token: data.access_token, expires_at: expiresAt, updated_at: new Date() })
+    .set({ access_token: encryptToken(data.access_token), expires_at: expiresAt, updated_at: new Date() })
     .where(eq(teacherGoogleTokens.teacher_id, teacherId));
 
   return data.access_token;
@@ -59,10 +67,65 @@ async function getAccessToken(
 
   if (!tokens) return null;
 
-  if (forceRefresh || new Date(tokens.expires_at).getTime() - EXPIRY_SKEW_MS <= Date.now()) {
-    return refreshAccessToken(teacherId, tokens.refresh_token);
+  let accessToken: string;
+  let refreshToken: string;
+  try {
+    accessToken = decryptToken(tokens.access_token);
+    refreshToken = decryptToken(tokens.refresh_token);
+  } catch (err) {
+    if (err instanceof TokenKeyMissingError) {
+      // A setup problem, and a recoverable one: keep the connection so it
+      // works again as soon as the key is back. Until then, skip Google.
+      console.error(`[GoogleCalendar] ${err.message} (teacher_id=${teacherId})`);
+      return null;
+    }
+    if (err instanceof TokenDecryptError) {
+      // These tokens can never be read with this key. Same as Google revoking
+      // access: clear the row so the teacher is asked to reconnect.
+      await db.delete(teacherGoogleTokens).where(eq(teacherGoogleTokens.teacher_id, teacherId));
+      console.error(`[GoogleCalendar] ${err.message}; cleared the connection (teacher_id=${teacherId})`);
+      return null;
+    }
+    throw err;
   }
-  return tokens.access_token;
+
+  await encryptLegacyRow(teacherId, tokens, accessToken, refreshToken);
+
+  if (forceRefresh || new Date(tokens.expires_at).getTime() - EXPIRY_SKEW_MS <= Date.now()) {
+    return refreshAccessToken(teacherId, refreshToken);
+  }
+  return accessToken;
+}
+
+/**
+ * A connection saved before encryption existed is re-saved encrypted on first
+ * use, so nobody has to reconnect. Only if the row still holds the exact
+ * values just read: a refresh that wrote a newer token meanwhile wins, and
+ * the next read upgrades what is left. Best effort: a failure here must never
+ * stop the calendar call, it just tries again next time.
+ */
+async function encryptLegacyRow(
+  teacherId: string,
+  stored: { access_token: string; refresh_token: string },
+  accessToken: string,
+  refreshToken: string
+): Promise<void> {
+  if (!hasTokenKey()) return;
+  if (isEncryptedToken(stored.access_token) && isEncryptedToken(stored.refresh_token)) return;
+  try {
+    await db
+      .update(teacherGoogleTokens)
+      .set({ access_token: encryptToken(accessToken), refresh_token: encryptToken(refreshToken) })
+      .where(
+        and(
+          eq(teacherGoogleTokens.teacher_id, teacherId),
+          eq(teacherGoogleTokens.access_token, stored.access_token),
+          eq(teacherGoogleTokens.refresh_token, stored.refresh_token)
+        )
+      );
+  } catch (err) {
+    console.error(`[GoogleCalendar] Could not encrypt a stored token yet (teacher_id=${teacherId}):`, err);
+  }
 }
 
 /**

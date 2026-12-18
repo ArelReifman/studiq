@@ -68,6 +68,7 @@ Optional:
 | Name | Purpose |
 |---|---|
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Connect a teacher's Google Calendar |
+| `GOOGLE_TOKEN_ENCRYPTION_KEY` | 32 random bytes in base64 (`openssl rand -base64 32`). Encrypts the stored Google Calendar tokens. If unset, they are stored unencrypted. Changing it disconnects the calendar until the teacher reconnects |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Messages to the teacher. If either is missing, those messages are skipped |
 | `CRON_SECRET` | Bearer token for `GET /api/cron/sync-calendar`. Vercel cron calls it daily |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Rate limits shared across instances. If unset, each instance keeps its own in-memory limits |
