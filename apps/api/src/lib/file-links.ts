@@ -35,12 +35,18 @@ export async function signUploadsPath(
   try {
     const { data, error } = await createAdminSupabase()
       .storage.from(BUCKET)
-      .createSignedUrl(path, expiresInSec, download ? { download } : undefined);
+      .createSignedUrl(path, expiresInSec);
     if (error || !data?.signedUrl) {
       console.warn(`[file-links] could not sign ${path}: ${error?.message ?? "no url"}`);
       return null;
     }
-    return data.signedUrl;
+    // The download name is added here, encoded once. The library's own
+    // `download` option encodes it and the storage server decodes it again, so
+    // a Hebrew name arrived as "%D7%97%D7%A7...". The token only covers the
+    // path, so the name can be added afterwards.
+    if (!download) return data.signedUrl;
+    const name = typeof download === "string" ? encodeURIComponent(download) : "";
+    return `${data.signedUrl}${data.signedUrl.includes("?") ? "&" : "?"}download=${name}`;
   } catch (err) {
     console.warn(`[file-links] could not sign ${path}: ${(err as Error).message}`);
     return null;
