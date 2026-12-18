@@ -23,6 +23,20 @@ import { lessonsQuerySchema, uuidParamSchema } from "../lib/validators.js";
 import { logActivity } from "../lib/activity-log.js";
 import { deleteLessons } from "../services/delete-lessons.js";
 
+/**
+ * The teacher's private notes on a lesson row: what they wrote about the
+ * student's solution, and the AI's internal read of the student. No student
+ * screen shows either, so a student's response never carries them (a student
+ * can read the raw response in the browser's dev tools). Same idea as the
+ * stripping in routes/reports.ts. Teachers still get the full row.
+ */
+function withoutTeacherNotes<
+  T extends { teacher_review_note?: unknown; ai_generation_context?: unknown }
+>(row: T): Omit<T, "teacher_review_note" | "ai_generation_context"> {
+  const { teacher_review_note: _note, ai_generation_context: _context, ...rest } = row;
+  return rest;
+}
+
 export const lessonRoutes = new Hono()
   .use(authMiddleware)
 
@@ -132,7 +146,7 @@ export const lessonRoutes = new Hono()
       }
     }
 
-    return c.json(rows);
+    return c.json(role === "student" ? rows.map(withoutTeacherNotes) : rows);
   })
 
   // GET /lessons/:id — lesson detail with homework + todos
@@ -179,7 +193,8 @@ export const lessonRoutes = new Hono()
         .orderBy(todoItems.order_index),
     ]);
 
-    return c.json({ ...lesson, homework_items: hw, todo_items: todos });
+    const visibleLesson = role === "student" ? withoutTeacherNotes(lesson) : lesson;
+    return c.json({ ...visibleLesson, homework_items: hw, todo_items: todos });
   })
 
   // POST /lessons/create — teacher manually creates a lesson with homework + todo items
