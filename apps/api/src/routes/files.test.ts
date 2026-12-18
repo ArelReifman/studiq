@@ -142,8 +142,8 @@ describe("lesson material and solution", () => {
     const r = await get(S1, "student", `/lesson/${lessonId}/material`);
     expect(r.status).toBe(200);
     expect(r.headers.get("cache-control")).toBe("no-store");
-    expect(await ok(r)).toBe(`https://signed.test/lessons/${T1}/${lessonId}.pdf?token=T`);
-    expect(ctx.signed).toEqual([{ path: `lessons/${T1}/${lessonId}.pdf`, expiresIn: 120, options: { download: "Chapter 1.pdf" } }]);
+    expect(await ok(r)).toBe(`https://signed.test/lessons/${T1}/${lessonId}.pdf?token=T&download=Chapter%201.pdf`);
+    expect(ctx.signed).toEqual([{ path: `lessons/${T1}/${lessonId}.pdf`, expiresIn: 120, options: undefined }]);
   });
 
   it("the lesson's teacher can open both files", async () => {
@@ -181,7 +181,8 @@ describe("homework file", () => {
   it("its student and its teacher can open it", async () => {
     expect((await get(S1, "student", `/homework/${hwId}`)).status).toBe(200);
     expect((await get(T1, "teacher", `/homework/${hwId}`)).status).toBe(200);
-    expect(ctx.signed[0]).toMatchObject({ path: `homework/${S1}/${hwId}.png`, options: { download: "photo.png" } });
+    expect(ctx.signed[0]).toMatchObject({ path: `homework/${S1}/${hwId}.png` });
+    expect(await ok(await get(S1, "student", `/homework/${hwId}`))).toBe(`https://signed.test/homework/${S1}/${hwId}.png?token=T&download=photo.png`);
   });
 
   it("anyone else is refused", async () => {
@@ -213,6 +214,37 @@ describe("learning resource", () => {
 
   it("a student of a different teacher is refused", async () => {
     expect((await get(S3, "student", `/resource/${res.shared}`)).status).toBe(403);
+  });
+});
+
+describe("the saved file name", () => {
+  async function nameFor(fileName: string) {
+    const id = randomUUID();
+    await testDb.insert(lessonSessions).values({
+      id, student_id: S1, teacher_id: T1, title: "N",
+      material_url: `${PUB}lessons/${T1}/${id}.pdf`, material_name: fileName,
+    });
+    const url = await ok(await get(S1, "student", `/lesson/${id}/material`));
+    return new URL(url).searchParams.get("download");
+  }
+
+  it("is encoded exactly once, so the browser reads back the original name", async () => {
+    // One encoding: decoding the query gives the stored name back. A second
+    // encoding (the old bug) would give "%D7%97..." instead.
+    for (const name of ["__חקירה  2_.pdf", "OWASP API Top 10 - סיכום.pdf", "Erdd (1).pdf", "a&b #1 +2 100%.pdf"]) {
+      expect(await nameFor(name), name).toBe(name);
+    }
+  });
+
+  it("stays in the link's query, after the token", async () => {
+    const id = randomUUID();
+    await testDb.insert(lessonSessions).values({
+      id, student_id: S1, teacher_id: T1, title: "N",
+      material_url: `${PUB}lessons/${T1}/${id}.pdf`, material_name: "סיכום.pdf",
+    });
+    const url = new URL(await ok(await get(S1, "student", `/lesson/${id}/material`)));
+    expect(url.searchParams.get("token")).toBe("T");
+    expect(url.search).toBe("?token=T&download=%D7%A1%D7%99%D7%9B%D7%95%D7%9D.pdf");
   });
 });
 
