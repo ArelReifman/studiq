@@ -10,6 +10,14 @@ GRANT/RLS behavior for the Data API.
 > browser needs to reach (Realtime or direct Data API) must get **explicit RLS +
 > GRANTs**. Server-only tables need nothing beyond RLS.
 
+> **Update (migration 039, 2026-12-18).** Supabase's default privileges used to hand
+> every new `public` table to `anon` and `authenticated` in full, so the browser could
+> write to the database directly, skipping the API. Migration 039 removed that:
+> `anon` has nothing, `authenticated` has `SELECT` only (Realtime needs it), and new
+> tables no longer receive grants automatically. The browser never writes to a table;
+> all writes go through the API. Every grant a new table needs must be written out
+> below, and a browser role should never get `INSERT`/`UPDATE`/`DELETE`.
+
 ---
 
 ## 1. Current project status
@@ -98,8 +106,10 @@ CREATE TABLE IF NOT EXISTS public.example_table (
 ALTER TABLE public.example_table ENABLE ROW LEVEL SECURITY;
 
 -- 2. Explicit GRANTs — grant ONLY what this role needs.
---    Use `authenticated` for logged-in users. Add `anon` ONLY if truly public.
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.example_table TO authenticated;
+--    Use `authenticated` for logged-in users, and only SELECT: the browser
+--    reads (Realtime) but all writes go through the API. Add `anon` ONLY if
+--    truly public.
+GRANT SELECT ON public.example_table TO authenticated;
 -- GRANT SELECT ON public.example_table TO anon;  -- uncomment only if needed
 
 -- 3. RLS policies — scope rows to the right user. Example: owner-only access.
