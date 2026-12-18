@@ -4,7 +4,7 @@ import { Trash2, ArrowUpRight } from "lucide-react";
 import { FileTypeIcon, fileKind } from "@/components/ui/file-type-icon";
 import type { LearningResource } from "@studiq/types";
 import { useT } from "@/i18n";
-import { withDownloadName } from "@/lib/download-url";
+import { FileLink } from "@/components/ui/file-link";
 
 interface Props {
   resource: LearningResource;
@@ -51,15 +51,13 @@ export function ResourceItem({
         )}
       </div>
 
-      <a
-        href={withDownloadName(resource.file_url, resource.file_name)}
-        target="_blank"
-        rel="noopener noreferrer"
+      <FileLink
+        path={`/files/resource/${resource.id}`}
         className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-fill hover:text-brand-700"
         title={t("resources.open")}
       >
         <ArrowUpRight size={18} />
-      </a>
+      </FileLink>
 
       {canManage && onDelete && (
         <button

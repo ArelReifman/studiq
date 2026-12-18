@@ -11,7 +11,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { useParams } from "next/navigation";
-import { withDownloadName } from "@/lib/download-url";
+import { FileLink } from "@/components/ui/file-link";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -102,14 +102,12 @@ export default function TeacherLessonDetailPage() {
               <p className="mb-0.5 text-[13px] font-semibold text-ink-2">
                 {t("student.lessonMaterial")}
               </p>
-              <a
-                href={withDownloadName(lesson.material_url!, lesson.material_name)}
-                target="_blank"
-                rel="noopener noreferrer"
+              <FileLink
+                path={`/files/lesson/${lessonId}/material`}
                 className="block truncate text-base font-semibold text-brand-700 hover:underline"
               >
                 {lesson.material_name || t("createLesson.material")}
-              </a>
+              </FileLink>
             </div>
           </div>
         </Tile>
@@ -137,14 +135,12 @@ export default function TeacherLessonDetailPage() {
               {t("student.yourSolution")}
             </p>
             {lesson.student_solution_url ? (
-              <a
-                href={withDownloadName(lesson.student_solution_url, lesson.student_solution_name)}
-                target="_blank"
-                rel="noopener noreferrer"
+              <FileLink
+                path={`/files/lesson/${lessonId}/solution`}
                 className="block truncate text-base font-semibold text-status-green-ink hover:underline"
               >
                 {lesson.student_solution_name || t("student.yourSolution")}
-              </a>
+              </FileLink>
             ) : (
               <p className="text-base text-ink-3">
                 {t("studentDetail.solutionEmpty")}
