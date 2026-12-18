@@ -4,6 +4,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { db } from "../db/client.js";
 import { teacherGoogleTokens } from "../db/schema.js";
 import { authMiddleware, requireRole } from "../middleware/auth.js";
+import { encryptToken } from "../lib/token-crypto.js";
 
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -120,20 +121,24 @@ export const googleAuthRoutes = new Hono()
     }
 
     const expiresAt = new Date(Date.now() + tokens.expires_in * 1000);
+    // Stored encrypted (lib/token-crypto.ts): a copy of the database must not
+    // open the teacher's calendar.
+    const accessToken = encryptToken(tokens.access_token);
+    const refreshToken = encryptToken(tokens.refresh_token);
 
     await db
       .insert(teacherGoogleTokens)
       .values({
         teacher_id: teacherId,
-        access_token: tokens.access_token,
-        refresh_token: tokens.refresh_token,
+        access_token: accessToken,
+        refresh_token: refreshToken,
         expires_at: expiresAt,
       })
       .onConflictDoUpdate({
         target: teacherGoogleTokens.teacher_id,
         set: {
-          access_token: tokens.access_token,
-          refresh_token: tokens.refresh_token,
+          access_token: accessToken,
+          refresh_token: refreshToken,
           expires_at: expiresAt,
           updated_at: new Date(),
         },
