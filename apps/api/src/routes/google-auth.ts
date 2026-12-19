@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 import { eq } from "drizzle-orm";
-import { createHmac, randomBytes } from "node:crypto";
 import { db } from "../db/client.js";
 import { teacherGoogleTokens } from "../db/schema.js";
 import { authMiddleware, requireRole } from "../middleware/auth.js";
 import { encryptToken } from "../lib/token-crypto.js";
+import { signState, verifyState } from "../lib/google-oauth-state.js";
 
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -17,34 +17,6 @@ function getRedirectUri(): string {
 
 function getAppUrl(): string {
   return process.env["NEXT_PUBLIC_APP_URL"] ?? "http://localhost:3000";
-}
-
-// HMAC-sign the teacher_id into the OAuth state so the callback can identify
-// the teacher without an auth cookie. Browser navigation from Google strips
-// nothing, but the studiq-token cookie's embedded JWT may be expired (Supabase
-// access tokens live 1h while the cookie wrapper lasts 7d), so we cannot rely
-// on authMiddleware in the callback.
-function getHmacSecret(): string {
-  return process.env["SUPABASE_SERVICE_ROLE_KEY"] ?? "dev-only-fallback-secret";
-}
-
-function signState(teacherId: string): string {
-  const nonce = randomBytes(16).toString("hex");
-  const payload = `${teacherId}.${nonce}`;
-  const sig = createHmac("sha256", getHmacSecret()).update(payload).digest("hex");
-  return `${payload}.${sig}`;
-}
-
-function verifyState(state: string): string | null {
-  const parts = state.split(".");
-  if (parts.length !== 3) return null;
-  const [teacherId, nonce, sig] = parts;
-  if (!teacherId || !nonce || !sig) return null;
-  const expected = createHmac("sha256", getHmacSecret())
-    .update(`${teacherId}.${nonce}`)
-    .digest("hex");
-  if (sig !== expected) return null;
-  return teacherId;
 }
 
 export const googleAuthRoutes = new Hono()
