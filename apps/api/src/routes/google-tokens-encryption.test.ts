@@ -9,7 +9,7 @@
  * to Google with a wrong token.
  */
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
-import { createHmac, randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 
 vi.mock("../db/client.js", async () => {
@@ -22,6 +22,7 @@ import { createApp } from "../app.js";
 import { profiles, teachers, teacherGoogleTokens } from "../db/schema.js";
 import { createCalendarEvent } from "../services/google-calendar.js";
 import { TOKEN_KEY_ENV, decryptToken, encryptToken, isEncryptedToken } from "../lib/token-crypto.js";
+import { signState } from "../lib/google-oauth-state.js";
 
 const app = createApp("/api");
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -41,11 +42,7 @@ const bearerOf = (call: unknown[]) =>
 const formOf = (call: unknown[]) => new URLSearchParams(String((call[1] as RequestInit).body));
 
 /** The same signed state /auth/google/start hands to Google. */
-function stateFor(teacherId: string) {
-  const secret = process.env["SUPABASE_SERVICE_ROLE_KEY"] ?? "dev-only-fallback-secret";
-  const payload = `${teacherId}.${randomBytes(8).toString("hex")}`;
-  return `${payload}.${createHmac("sha256", secret).update(payload).digest("hex")}`;
-}
+const stateFor = (teacherId: string) => signState(teacherId);
 
 async function seedTeacher() {
   const id = randomUUID();
@@ -83,6 +80,37 @@ afterEach(() => {
   if (savedKey === undefined) delete process.env[TOKEN_KEY_ENV];
   else process.env[TOKEN_KEY_ENV] = savedKey;
   vi.unstubAllGlobals();
+});
+
+describe("the state in the callback", () => {
+  const callback = (state: string) =>
+    app.request(`/api/auth/google/callback?code=c&state=${encodeURIComponent(state)}`);
+
+  it("an expired state is refused before anything is sent to Google", async () => {
+    const t = await seedTeacher();
+    const res = await callback(signState(t, Date.now() - 11 * 60 * 1000));
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toContain("reason=state_mismatch");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await rowOf(t)).toBeUndefined();
+  });
+
+  it("a state in the old format, with no time, is refused", async () => {
+    const t = await seedTeacher();
+    const res = await callback(`${t}.abcdef.${"0".repeat(64)}`);
+    expect(res.headers.get("location")).toContain("reason=state_mismatch");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("a tampered state is refused", async () => {
+    const t = await seedTeacher();
+    const other = await seedTeacher();
+    const parts = signState(t).split(".");
+    parts[0] = other; // swapping the teacher must not connect the other account
+    const res = await callback(parts.join("."));
+    expect(res.headers.get("location")).toContain("reason=state_mismatch");
+    expect(await rowOf(other)).toBeUndefined();
+  });
 });
 
 describe("connecting the calendar", () => {
