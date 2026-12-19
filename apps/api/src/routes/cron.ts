@@ -13,6 +13,7 @@
 
 import { Hono } from "hono";
 import { runCalendarSyncBatch } from "../services/calendar-sync-worker.js";
+import { safeEqual } from "../lib/safe-equal.js";
 
 export const cronRoutes = new Hono()
   // Shared-secret gate. Applied to every route in this file.
@@ -25,7 +26,7 @@ export const cronRoutes = new Hono()
       return c.json({ error: "Cron not configured" }, 503);
     }
     const auth = c.req.header("authorization") ?? "";
-    if (auth !== `Bearer ${expected}`) {
+    if (!safeEqual(auth, `Bearer ${expected}`)) {
       return c.json({ error: "Unauthorized" }, 401);
     }
     await next();
