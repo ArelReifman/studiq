@@ -84,6 +84,16 @@ function checkMemory(
   };
 }
 
+// One line per minute is enough to notice an outage; one per request would
+// bury the logs while Redis is down.
+let lastRedisFailureLog = 0;
+function logRedisFailure(err: unknown) {
+  const now = Date.now();
+  if (now - lastRedisFailureLog < 60_000) return;
+  lastRedisFailureLog = now;
+  console.error("[RATE-LIMIT] Redis check failed, counting in memory for now:", err);
+}
+
 export function rateLimit(maxRequests: number, windowMs: number) {
   return async (c: Context, next: Next) => {
     const userId = c.get("userId") as string | undefined;
@@ -98,10 +108,13 @@ export function rateLimit(maxRequests: number, windowMs: number) {
         ? await checkRedis(key, maxRequests, windowMs)
         : checkMemory(key, maxRequests, windowMs);
     } catch (err) {
-      // Redis flake must NEVER lock users out. Fail open and log.
-      console.error("[RATE-LIMIT] Redis check failed, allowing request:", err);
-      await next();
-      return;
+      // Redis flake must never lock users out, and must not switch the limits
+      // off either: that would let anyone flood the API (and the AI routes, which
+      // cost money) just by waiting for an outage. Count in this instance's
+      // memory instead. It is weaker, since each server instance counts alone,
+      // but the limits keep working and normal use is not affected.
+      logRedisFailure(err);
+      result = checkMemory(key, maxRequests, windowMs);
     }
 
     if (!result.allowed) {
