@@ -25,6 +25,8 @@ import {
 } from "../services/inbox/inbox.js";
 import { confirmBody, signBody } from "./inbox.js";
 
+const shareSignBody = signBody.extend({ size: signBody.shape.size.optional() });
+
 const MIN_KEY_LENGTH = 32;
 
 type Env = { Variables: { shareTeacherId: string } };
@@ -48,7 +50,20 @@ export const inboxShareRoutes = new Hono<Env>()
 
   .get("/students", async (c) => c.json(await listTeacherStudents(c.get("shareTeacherId"))))
 
-  .post("/sign", zValidator("json", signBody), async (c) => {
+  // The same list as { "name": "id" }: the iOS Shortcut shows a dictionary's
+  // keys as a menu with no extra steps. Duplicate names get a short suffix.
+  .get("/students-menu", async (c) => {
+    const menu: Record<string, string> = {};
+    for (const s of await listTeacherStudents(c.get("shareTeacherId"))) {
+      const key = menu[s.name] ? `${s.name} (${s.id.slice(0, 4)})` : s.name;
+      menu[key] = s.id;
+    }
+    return c.json(menu);
+  })
+
+  // The Shortcut can't send a plain byte size, so size is optional here; the
+  // bucket still enforces its own limit on the upload itself.
+  .post("/sign", zValidator("json", shareSignBody), async (c) => {
     const r = await signInboxUpload(c.get("shareTeacherId"), c.req.valid("json").student_id);
     return r.ok ? c.json({ signedUrl: r.signedUrl, token: r.token, path: r.path }) : c.json({ error: r.error }, r.status);
   })
