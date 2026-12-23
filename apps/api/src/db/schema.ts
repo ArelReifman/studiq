@@ -1122,3 +1122,59 @@ export const lessonBookingsRelations = relations(
     }),
   })
 );
+
+// ─── Lesson inbox (migration 042) ─────────────────────────────────────────────
+// "שיעור מהאייפד": a lesson PDF shared from the teacher's iPad waits here until
+// the teacher approves it; approving turns it into a normal lesson. Students
+// never see this table. Server-only (RLS on, no policies, no grants).
+export const lessonInbox = pgTable(
+  "lesson_inbox",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    teacher_id: uuid("teacher_id")
+      .notNull()
+      .references(() => teachers.id, { onDelete: "cascade" }),
+    student_id: uuid("student_id")
+      .notNull()
+      .references(() => students.id, { onDelete: "cascade" }),
+    file_path: text("file_path").notNull(),
+    file_name: text("file_name").notNull(),
+    course_id: uuid("course_id").references(() => courses.id, { onDelete: "set null" }),
+    topic_id: uuid("topic_id").references(() => courseTopics.id, { onDelete: "set null" }),
+    new_topic_name: text("new_topic_name"),
+    new_topic_parent_id: uuid("new_topic_parent_id").references(() => courseTopics.id, {
+      onDelete: "set null",
+    }),
+    match_status: text("match_status")
+      .$type<"matched" | "new_part" | "no_match" | "ambiguous">()
+      .notNull(),
+    read_status: text("read_status")
+      .$type<"pending" | "done" | "failed" | "off">()
+      .notNull()
+      .default("pending"),
+    todos: jsonb("todos")
+      .$type<Array<{ title: string; description: string | null }>>()
+      .notNull()
+      .default([]),
+    ai_draft: jsonb("ai_draft"),
+    status: text("status")
+      .$type<"pending" | "approved" | "discarded">()
+      .notNull()
+      .default("pending"),
+    lesson_id: uuid("lesson_id").references(() => lessonSessions.id, { onDelete: "set null" }),
+    created_at: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("idx_lesson_inbox_teacher_status").on(t.teacher_id, t.status),
+    index("idx_lesson_inbox_student_id").on(t.student_id),
+  ]
+);
+
+export const inboxSettings = pgTable("inbox_settings", {
+  teacher_id: uuid("teacher_id")
+    .primaryKey()
+    .references(() => teachers.id, { onDelete: "cascade" }),
+  read_pages: boolean("read_pages").notNull().default(true),
+  updated_at: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

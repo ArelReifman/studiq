@@ -165,10 +165,14 @@ export function CreateLessonModal({
   const createMutation = useMutation({
     meta: { notify: { studentId } },
     mutationFn: async () => {
-      const lesson = await api.post<{ id: string }>(
+      const lesson = await api.post<{ id: string; already_existed?: boolean }>(
         "/lessons/create",
         buildPayload()
       );
+
+      // The server returned an existing active lesson on this topic and wrote
+      // nothing new. Never upload onto it or delete it on a failed upload.
+      if (lesson.already_existed) throw new Error(t("createLesson.activeExists"));
 
       // Upload material PDF if provided — direct to Supabase, bypassing Vercel's body limit.
       if (file && lesson.id) {
@@ -221,7 +225,11 @@ export function CreateLessonModal({
     onClose();
     void (async () => {
       try {
-        await api.post("/lessons/create", payload);
+        const created = await api.post<{ already_existed?: boolean }>("/lessons/create", payload);
+        if (created.already_existed) {
+          window.alert(t("createLesson.activeExists"));
+          return;
+        }
         invalidateAfterCreate();
         // Direct api call, not a useMutation — signal the student explicitly.
         notifyChange({ studentId });
