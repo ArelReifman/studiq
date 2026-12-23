@@ -10,7 +10,7 @@ import { logout } from "@/lib/logout";
 import { useT } from "@/i18n";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, CalendarClock, LogOut, BookOpen, UserCheck, Users, BarChart2 } from "lucide-react";
+import { LayoutDashboard, CalendarClock, LogOut, BookOpen, UserCheck, Users, BarChart2, Inbox } from "lucide-react";
 import { useRealtimeSync } from "@/hooks/use-realtime-sync";
 import { Logo } from "@/components/brand/logo";
 import { AppShell } from "@/components/shell/app-shell";
@@ -74,6 +74,14 @@ export default function TeacherLayout({
   });
   const pendingCount = approvalsCount?.total ?? 0;
 
+  // Lessons shared from the iPad that wait for approval (the inbox page).
+  const { data: inboxItems } = useQuery<unknown[]>({
+    queryKey: ["inbox"],
+    queryFn: () => api.get<unknown[]>("/inbox"),
+    refetchOnWindowFocus: true,
+  });
+  const inboxCount = inboxItems?.length ?? 0;
+
   const nav = [
     {
       href: "/teacher/dashboard",
@@ -83,6 +91,7 @@ export default function TeacherLayout({
       badgeTone: "danger" as const,
     },
     { href: "/teacher/approvals", label: t("approvals.navLabel"), icon: UserCheck, badge: pendingCount },
+    { href: "/teacher/inbox", label: t("inbox.navLabel"), icon: Inbox, badge: inboxCount },
     { href: "/teacher/students", label: t("teacher.students"), icon: Users },
     { href: "/teacher/courses", label: t("teacher.courses"), icon: BookOpen },
     { href: "/teacher/schedule", label: t("teacher.schedule"), icon: CalendarClock },

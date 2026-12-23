@@ -47,6 +47,7 @@ vi.mock("../lib/supabase.js", () => ({
           return { data: [], error: null };
         },
         getPublicUrl: (path: string) => ({ data: { publicUrl: `https://s/storage/v1/object/public/uploads/${path}` } }),
+        createSignedUrl: async (path: string) => ({ data: { signedUrl: `https://signed/${path}` }, error: null }),
       }),
     },
   }),
@@ -304,6 +305,19 @@ describe("inbox: share from the iPad, approve into a lesson", () => {
     expect(ctx.files.has(path)).toBe(false);
     const r = await inboxRoutes.request(`/${body.id}/approve`, json("POST"));
     expect(r.status).toBe(409);
+  });
+
+  it("gives a short link to a pending file, only to its teacher", async () => {
+    const w = await seedWorld();
+    const { body, path } = await share(w.studentId, "טורי חזקות.pdf");
+    const r = await inboxRoutes.request(`/${body.id}/file`, { method: "GET" });
+    expect(r.status).toBe(200);
+    expect(((await r.json()) as { url: string }).url).toContain(path);
+    const [other] = await testDb.insert(lessonInbox).values({
+      teacher_id: ctx.OTHER_TEACHER, student_id: (await seedWorld(ctx.OTHER_TEACHER)).studentId,
+      file_path: "inbox/x/z.pdf", file_name: "z.pdf", match_status: "no_match",
+    }).returning();
+    expect((await inboxRoutes.request(`/${other!.id}/file`, { method: "GET" })).status).toBe(404);
   });
 
   it("lists only this teacher's pending items", async () => {
