@@ -112,6 +112,24 @@ describe("iPad share key", () => {
     expect(Object.values(menu)).not.toContain(theirs);
   });
 
+  it("accepts the student's menu name instead of the id, for own students only", async () => {
+    const s = await req("/sign", { method: "POST", body: { student_name: "נועה", content_type: "application/pdf" } });
+    expect(s.status).toBe(200);
+    const { path } = (await s.json()) as { path: string };
+    const c = await req("/confirm", { method: "POST", body: { student_name: "נועה", path, file_name: "x.pdf" } });
+    expect(c.status).toBe(201);
+    await Promise.all(ctx.pending.splice(0));
+    const { id } = (await c.json()) as { id: string };
+    const [item] = await testDb.select().from(lessonInbox).where(eq(lessonInbox.id, id));
+    expect(item!.student_id).toBe(mine);
+    for (const student_name of ["זר", "נוע", "unknown"]) {
+      const r = await req("/sign", { method: "POST", body: { student_name, content_type: "application/pdf" } });
+      expect(r.status).toBe(404);
+    }
+    const none = await req("/sign", { method: "POST", body: { content_type: "application/pdf" } });
+    expect(none.status).toBe(400);
+  });
+
   it("signs without a size (the Shortcut can't send one)", async () => {
     const s = await req("/sign", { method: "POST", body: { student_id: mine, content_type: "application/pdf" } });
     expect(s.status).toBe(200);

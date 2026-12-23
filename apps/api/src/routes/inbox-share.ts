@@ -23,13 +23,45 @@ import {
   processInboxItem,
   signInboxUpload,
 } from "../services/inbox/inbox.js";
+import { z } from "zod";
 import { confirmBody, signBody } from "./inbox.js";
-
-const shareSignBody = signBody.extend({ size: signBody.shape.size.optional() });
 
 const MIN_KEY_LENGTH = 32;
 
 type Env = { Variables: { shareTeacherId: string } };
+
+/** { "shown name": id }, the menu the iOS Shortcut shows. Duplicate names get a short suffix. */
+async function studentMenu(teacherId: string): Promise<Record<string, string>> {
+  const menu: Record<string, string> = {};
+  for (const s of await listTeacherStudents(teacherId)) {
+    const key = menu[s.name] ? `${s.name} (${s.id.slice(0, 4)})` : s.name;
+    menu[key] = s.id;
+  }
+  return menu;
+}
+
+/**
+ * The Shortcut may send the name it showed instead of the id (a dictionary
+ * lookup in Shortcuts is fragile). Only an exact menu name of this teacher's
+ * students resolves; anything else is "not found".
+ */
+async function resolveStudent(teacherId: string, body: { student_id?: string | undefined; student_name?: string | undefined }): Promise<string | null> {
+  if (body.student_id) return body.student_id;
+  const name = body.student_name?.trim();
+  if (!name) return null;
+  return (await studentMenu(teacherId))[name] ?? null;
+}
+
+const byStudent = {
+  student_id: z.string().uuid().optional(),
+  student_name: z.string().trim().min(1).max(200).optional(),
+};
+const shareSignBody = z
+  .object({ ...byStudent, content_type: z.literal("application/pdf"), size: signBody.shape.size.optional() })
+  .refine((b) => b.student_id || b.student_name, { message: "student_id or student_name is required" });
+const shareConfirmBody = z
+  .object({ ...byStudent, path: confirmBody.shape.path, file_name: confirmBody.shape.file_name })
+  .refine((b) => b.student_id || b.student_name, { message: "student_id or student_name is required" });
 
 export const inboxShareRoutes = new Hono<Env>()
   .use("*", async (c, next) => {
@@ -50,27 +82,25 @@ export const inboxShareRoutes = new Hono<Env>()
 
   .get("/students", async (c) => c.json(await listTeacherStudents(c.get("shareTeacherId"))))
 
-  // The same list as { "name": "id" }: the iOS Shortcut shows a dictionary's
-  // keys as a menu with no extra steps. Duplicate names get a short suffix.
-  .get("/students-menu", async (c) => {
-    const menu: Record<string, string> = {};
-    for (const s of await listTeacherStudents(c.get("shareTeacherId"))) {
-      const key = menu[s.name] ? `${s.name} (${s.id.slice(0, 4)})` : s.name;
-      menu[key] = s.id;
-    }
-    return c.json(menu);
-  })
+  // The menu as { "name": "id" }: Shortcuts shows a dictionary's keys as a list.
+  .get("/students-menu", async (c) => c.json(await studentMenu(c.get("shareTeacherId"))))
 
   // The Shortcut can't send a plain byte size, so size is optional here; the
   // bucket still enforces its own limit on the upload itself.
   .post("/sign", zValidator("json", shareSignBody), async (c) => {
-    const r = await signInboxUpload(c.get("shareTeacherId"), c.req.valid("json").student_id);
+    const teacherId = c.get("shareTeacherId");
+    const studentId = await resolveStudent(teacherId, c.req.valid("json"));
+    if (!studentId) return c.json({ error: "Student not found" }, 404);
+    const r = await signInboxUpload(teacherId, studentId);
     return r.ok ? c.json({ signedUrl: r.signedUrl, token: r.token, path: r.path }) : c.json({ error: r.error }, r.status);
   })
 
-  .post("/confirm", zValidator("json", confirmBody), async (c) => {
-    const { student_id, path, file_name } = c.req.valid("json");
-    const r = await confirmInboxUpload(c.get("shareTeacherId"), student_id, path, file_name);
+  .post("/confirm", zValidator("json", shareConfirmBody), async (c) => {
+    const body = c.req.valid("json");
+    const teacherId = c.get("shareTeacherId");
+    const studentId = await resolveStudent(teacherId, body);
+    if (!studentId) return c.json({ error: "Student not found" }, 404);
+    const r = await confirmInboxUpload(teacherId, studentId, body.path, body.file_name);
     if (!r.ok) return c.json({ error: r.error }, r.status);
     waitUntil(processInboxItem(r.id));
     return c.json({ id: r.id, match_status: r.match_status }, 201);
