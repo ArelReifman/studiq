@@ -318,6 +318,16 @@ export interface CallClaudeToolOptions {
     description: string;
     inputSchema: ToolInputSchema;
   };
+  /**
+   * Optional PDF documents sent BEFORE the prompt text. Without it the user
+   * content stays the plain prompt string, byte-for-byte as before. No
+   * document title is ever set, so a file name can never reach the model.
+   */
+  documents?: Array<{ mediaType: "application/pdf"; base64: string }>;
+  /** Per-request transport overrides; the 2nd create() argument is passed only when set. */
+  request?: { timeoutMs?: number; maxRetries?: number };
+  /** Receives token usage after a successful API call (metadata only). */
+  onUsage?: (usage: { input_tokens: number; output_tokens: number }) => void;
 }
 
 /**
@@ -352,6 +362,7 @@ export async function callClaudeTool<T>(
         max_tokens: maxTokens,
         prompt_chars: prompt.length,
         response_mode: "tool_use",
+        ...(options.documents?.length ? { document_count: options.documents.length } : {}),
         ...fields,
       })
     );
@@ -361,10 +372,21 @@ export async function callClaudeTool<T>(
   let message;
   try {
     const calledAt = Date.now();
-    message = await client.messages.create({
+    const content: Anthropic.MessageParam["content"] = options.documents?.length
+      ? [
+          ...options.documents.map(
+            (d): Anthropic.DocumentBlockParam => ({
+              type: "document",
+              source: { type: "base64", media_type: d.mediaType, data: d.base64 },
+            })
+          ),
+          { type: "text", text: prompt },
+        ]
+      : prompt;
+    const body: Anthropic.MessageCreateParamsNonStreaming = {
       model,
       max_tokens: maxTokens,
-      messages: [{ role: "user", content: prompt }],
+      messages: [{ role: "user", content }],
       tools: [
         {
           name: tool.name,
@@ -377,8 +399,21 @@ export async function callClaudeTool<T>(
         name: tool.name,
         disable_parallel_tool_use: true,
       },
-    });
+    };
+    const req = options.request;
+    message = req
+      ? await client.messages.create(body, {
+          ...(req.timeoutMs !== undefined ? { timeout: req.timeoutMs } : {}),
+          ...(req.maxRetries !== undefined ? { maxRetries: req.maxRetries } : {}),
+        })
+      : await client.messages.create(body);
     claudeMs += Date.now() - calledAt;
+    if (options.onUsage && message.usage) {
+      options.onUsage({
+        input_tokens: message.usage.input_tokens,
+        output_tokens: message.usage.output_tokens,
+      });
+    }
   } catch (err) {
     emit({ success: false, error_type: "api_error", call_ms: Date.now() - callStartedAt });
     throw wrapClaudeError(err);

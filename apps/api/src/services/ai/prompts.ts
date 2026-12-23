@@ -250,7 +250,7 @@ const DECISION_LABEL: Record<string, string> = {
 // summary, report) so the model's writing style is consistent no matter
 // which piece of AI-generated text the teacher is reading. Based on the
 // ben-adam humanization ruleset.
-const HEBREW_WRITING_RULES = `## איך לכתוב, כדי שזה יישמע כמו מורה כתב את זה ולא AI
+export const HEBREW_WRITING_RULES = `## איך לכתוב, כדי שזה יישמע כמו מורה כתב את זה ולא AI
 - אסור בהחלט להשתמש בתו מקף ארוך (—) או במקף כפול (--) בשום מקום בטקסט. במקום זאת השתמש בפסיק, בנקודה, או פצל למשפט חדש.
 - אסור להשתמש בכוכביות או בכל תחביר Markdown אחר (**מודגש**, כותרות עם #). כתוב טקסט רגיל בלבד, אין עיצוב.
 - אל תשתמש באוגד מנופח: מהווה, הינו/הינה, מתאפיין, נמנה עם. כתוב פשוט "הוא" / "זה".

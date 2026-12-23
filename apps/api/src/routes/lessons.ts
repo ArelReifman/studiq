@@ -300,8 +300,10 @@ export const lessonRoutes = new Hono()
               .where(eq(todoItems.lesson_id, existing.id))
               .orderBy(todoItems.order_index),
           ]);
+          // already_existed tells the caller nothing new was written, so it
+          // must not upload a file onto (or delete) this existing lesson.
           return c.json(
-            { ...existing, homework_items: hw, todo_items: tds },
+            { ...existing, homework_items: hw, todo_items: tds, already_existed: true },
             200
           );
         }

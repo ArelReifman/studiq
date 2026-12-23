@@ -100,7 +100,9 @@ describe("POST /lessons/create — duplicate active lesson guard", () => {
 
     const first = await postCreate(sid, cid, tid);
     expect(first.status).toBe(201);
-    const firstBody = (await first.json()) as { id: string };
+    const firstBody = (await first.json()) as { id: string; already_existed?: boolean };
+    // A newly created lesson never carries the flag.
+    expect(firstBody.already_existed).toBeUndefined();
 
     const second = await postCreate(sid, cid, tid);
     expect(second.status).toBe(200);
@@ -108,7 +110,10 @@ describe("POST /lessons/create — duplicate active lesson guard", () => {
       id: string;
       homework_items: unknown[];
       todo_items: unknown[];
+      already_existed?: boolean;
     };
+    // The caller is told nothing new was written, so it won't upload onto it.
+    expect(secondBody.already_existed).toBe(true);
 
     expect(secondBody.id).toBe(firstBody.id);
     expect(secondBody).toHaveProperty("homework_items");

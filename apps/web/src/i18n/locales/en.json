@@ -579,6 +579,7 @@
   "studentDetail.reflectionEmpty": "The student hasn't written any feedback yet.",
   "studentDetail.openLesson": "Open lesson",
   "createLesson.jumpToNext": "Next in sequence",
+  "createLesson.activeExists": "There is already an active lesson on this topic. It was left unchanged. Finish it or pick another topic to create a new one.",
   "student.yourSolution": "My solution",
   "student.solutionHint": "Upload a PDF or image with your solution. Your teacher will be able to see it.",
   "student.uploadSolution": "Upload solution",
