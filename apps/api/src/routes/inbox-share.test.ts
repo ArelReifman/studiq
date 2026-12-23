@@ -104,6 +104,19 @@ describe("iPad share key", () => {
     expect(list.map((s) => s.id)).not.toContain(theirs);
   });
 
+  it("gives the student menu as name to id, for this teacher only", async () => {
+    const r = await req("/students-menu");
+    expect(r.status).toBe(200);
+    const menu = (await r.json()) as Record<string, string>;
+    expect(menu["נועה"]).toBe(mine);
+    expect(Object.values(menu)).not.toContain(theirs);
+  });
+
+  it("signs without a size (the Shortcut can't send one)", async () => {
+    const s = await req("/sign", { method: "POST", body: { student_id: mine, content_type: "application/pdf" } });
+    expect(s.status).toBe(200);
+  });
+
   it("uploads end to end into a pending item, never a lesson", async () => {
     const s = await req("/sign", { method: "POST", body: { student_id: mine, content_type: "application/pdf", size: 1000 } });
     expect(s.status).toBe(200);
