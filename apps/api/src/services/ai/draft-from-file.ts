@@ -196,9 +196,10 @@ ${ctx.topicName ? `נושא השיעור: ${truncate(ctx.topicName, 200)}\n` : "
    - solved_in_lesson: ליד השאלה יש פתרון בכתב יד, כלומר פתרו אותה בשיעור. התלמיד צריך לשחזר אותה.
    - new: השאלה כתובה בלי פתרון. התלמיד צריך לפתור אותה לבד.
    - unclear: אי אפשר לדעת.
-4. כתוב משימות קצרות מאוד, בסגנון של המורה (דוגמאות למטה). בדרך כלל משימה אחת "לשחזר" ומשימה אחת "לפתור", למשל "לשחזר את שאלות 1 ו־2" ו"לפתור את שאלות 3 ו־4", או "לשחזר 2 תרגילים" ו"לפתור 2 תרגילים חדשים". בלי נוסחאות ובלי הסברים בכותרת. משימת "לפתור" רק כשיש בקובץ שאלות חדשות (new). אסור להמציא תרגילים שלא כתובים בקובץ, גם לא "תרגילים נוספים מאותו סוג".
+4. כתוב משימות קצרות מאוד, בסגנון של המורה (דוגמאות למטה). בדרך כלל משימה אחת "לשחזר" ומשימה אחת "לפתור", למשל "לשחזר את שאלות 1 ו2" ו"לפתור את שאלות 3 ו4", או "לשחזר 2 תרגילים" ו"לפתור 2 תרגילים חדשים". בלי נוסחאות ובלי הסברים בכותרת. משימת "לפתור" רק כשיש בקובץ שאלות חדשות (new). אסור להמציא תרגילים שלא כתובים בקובץ, גם לא "תרגילים נוספים מאותו סוג".
 5. הערות: רוב המשימות בלי הערה. הערה רק כשיש לה בסיס אמיתי במה שידוע על התלמיד למטה, או סימון מפורש של המורה בקובץ. לכל היותר הערה אחת לכל השיעור, משפט קצר אחד עד 12 מילים. אל תסביר את הפתרון. אם אין בסיס, השאר ריק וסמן note_basis "none".
-6. כתוב תמיד בלשון ניטרלית, בשם פועל: "לשחזר", "לפתור", "לשים לב". לעולם אל תפנה לתלמיד בלשון זכר או נקבה ("שים", "שימי", "תפתור").
+6. בלי מקף מכל סוג, גם לא מקף עברי (־). כתוב "שאלות 1 ו2" או "שאלות 1 עד 3".
+7. כתוב תמיד בלשון ניטרלית, בשם פועל: "לשחזר", "לפתור", "לשים לב". לעולם אל תפנה לתלמיד בלשון זכר או נקבה ("שים", "שימי", "תפתור").
 
 ## איך המורה כותב משימות לתלמיד הזה (שיעורים אחרונים)
 ${style}
@@ -254,7 +255,7 @@ const TOOL = {
           type: "object",
           properties: {
             kind: { type: "string", enum: ["reproduce", "solve_new", "reference", "other"] },
-            title: { type: "string", description: "Short Hebrew to-do, e.g. לשחזר את שאלות 1 ו־2" },
+            title: { type: "string", description: "Short Hebrew to-do, e.g. לשחזר את שאלות 1 ו2" },
             note: { type: "string", description: "Short Hebrew note, empty when there is no real basis" },
             note_basis: { type: "string", enum: ["file", "student_history", "none"] },
           },
@@ -273,6 +274,24 @@ export interface LessonDraft {
   newCount: number;
 }
 
+/**
+ * The teacher wants no dash of any kind in the to-dos. Deterministic, so it
+ * holds even when the model ignores the prompt:
+ *   - Hebrew maqaf joins the words ("ו־ב׳" → "וב׳", "ו־2" → "ו2")
+ *   - a dash between numbers is a range ("1-3" → "1 עד 3")
+ *   - any other dash becomes a comma or a space.
+ */
+export function removeDashes(text: string): string {
+  return text
+    .replace(/\u05BE/g, "")
+    .replace(/(\d)\s*[-‐‑‒–—]\s*(\d)/g, "$1 עד $2")
+    .replace(/\s+[-‐‑‒–—]+\s+/g, ", ")
+    .replace(/[-‐‑‒–—]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+,/g, ",")
+    .trim();
+}
+
 /** Pure clean-up of the model output. */
 export function normalizeDraft(raw: LessonDraftToolInput): LessonDraft {
   const newCount = raw.questions.filter((q) => q.status === "new").length;
@@ -280,8 +299,8 @@ export function normalizeDraft(raw: LessonDraftToolInput): LessonDraft {
   // would be invented homework (seen in the pilot), so it is dropped.
   const kept = raw.todos.filter((t) => !(t.kind === "solve_new" && newCount === 0));
   const todos = kept.slice(0, MAX_TODOS).map((t) => {
-    const title = truncate(sanitizeHebrewText(t.title), 200);
-    const note = t.note_basis === "none" ? "" : truncate(sanitizeHebrewText(t.note ?? ""), 160);
+    const title = truncate(removeDashes(sanitizeHebrewText(t.title)), 200);
+    const note = t.note_basis === "none" ? "" : truncate(removeDashes(sanitizeHebrewText(t.note ?? "")), 160);
     return { title, description: note ? note : null };
   });
   return {
