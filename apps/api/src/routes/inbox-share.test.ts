@@ -23,6 +23,7 @@ vi.mock("../lib/supabase.js", () => ({
     storage: {
       from: () => ({
         createSignedUploadUrl: async (path: string) => ({ data: { signedUrl: `https://x/${path}`, token: "tok", path }, error: null }),
+        upload: async (path: string, bytes: Uint8Array<ArrayBuffer>) => { ctx.files.set(path, bytes); return { data: { path }, error: null }; },
         download: async () => ({ data: null, error: { message: "not needed" } }),
         remove: async () => ({ data: [], error: null }),
       }),
@@ -154,6 +155,40 @@ describe("iPad share key", () => {
     expect(s.status).toBe(404);
     const c = await req("/confirm", { method: "POST", body: { student_id: theirs, path: `inbox/${ctx.TEACHER_ID}/${randomUUID()}.pdf`, file_name: "x.pdf" } });
     expect(c.status).toBe(404);
+  });
+
+  const form = (student: string, bytes: Uint8Array<ArrayBuffer>, name = "טורי חזקות.pdf") => {
+    const f = new FormData();
+    f.set("student", student);
+    f.set("file", new File([bytes], name, { type: "application/pdf" }));
+    return f;
+  };
+  const pdf = (n = 100) => { const b = new Uint8Array(n); b.set(new TextEncoder().encode("%PDF-1.4")); return b; };
+  const upload = (body: FormData, key: string | null = KEY) =>
+    inboxShareRoutes.request("/upload", { method: "POST", body, headers: key ? { Authorization: `Bearer ${key}` } : {} });
+
+  it("one request: stores the PDF and creates a pending item, answering in Hebrew", async () => {
+    const r = await upload(form("נועה", pdf()));
+    expect(r.status).toBe(201);
+    expect(await r.text()).toContain("נשלח לסטודיק");
+    await Promise.all(ctx.pending.splice(0));
+    const items = await testDb.select().from(lessonInbox).where(eq(lessonInbox.student_id, mine));
+    const item = items.find((i) => i.file_name === "טורי חזקות.pdf")!;
+    expect(item).toMatchObject({ teacher_id: ctx.TEACHER_ID, status: "pending" });
+    expect(ctx.files.has(item.file_path)).toBe(true);
+    expect(await testDb.select().from(lessonSessions).where(eq(lessonSessions.student_id, mine))).toHaveLength(0);
+  });
+
+  it("one request: needs the key, a known student of this teacher, and a real PDF under the size limit", async () => {
+    expect((await upload(form("נועה", pdf()), null)).status).toBe(401);
+    expect((await upload(form("נועה", pdf()), KEY + "x")).status).toBe(401);
+    expect((await upload(form("זר", pdf()))).status).toBe(404);
+    expect((await upload(form(theirs, pdf()))).status).toBe(404);
+    const notPdf = new Uint8Array(new TextEncoder().encode("hello world"));
+    expect((await upload(form("נועה", notPdf))).status).toBe(400);
+    expect((await upload(form("נועה", pdf(4_400_000)))).status).toBe(413);
+    const noFile = new FormData(); noFile.set("student", "נועה");
+    expect((await upload(noFile)).status).toBe(400);
   });
 
   it("has no way to approve, list, edit or discard pending lessons", async () => {

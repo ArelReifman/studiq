@@ -436,3 +436,31 @@ export async function confirmInboxUpload(
   const { match } = await createInboxItem({ teacherId, studentId, itemId, fileName });
   return { ok: true, id: itemId, match_status: match.kind };
 }
+
+/** Bigger bodies never reach the function on Vercel (4.5 MB request limit). */
+export const ONE_STEP_MAX_BYTES = 4_300_000;
+
+/**
+ * The one-request path for the iPad: the server stores the bytes itself, then
+ * creates the pending item exactly like /confirm. Only real PDFs are accepted.
+ */
+export async function receiveSharedPdf(
+  teacherId: string,
+  studentId: string,
+  fileName: string,
+  bytes: Uint8Array
+): Promise<ConfirmResult | { ok: false; status: 400 | 413 | 500; error: string }> {
+  if (bytes.byteLength > ONE_STEP_MAX_BYTES) return { ok: false, status: 413, error: "too_large" };
+  const head = new TextDecoder().decode(bytes.subarray(0, 5));
+  if (head !== "%PDF-") return { ok: false, status: 400, error: "not_pdf" };
+  if (!(await ownsStudent(teacherId, studentId))) return { ok: false, status: 404, error: "Student not found" };
+  const path = inboxPathFor(teacherId, randomUUID());
+  const { error } = await createAdminSupabase()
+    .storage.from(BUCKET)
+    .upload(path, bytes, { contentType: "application/pdf", upsert: false });
+  if (error) {
+    console.error("[inbox] storage upload failed:", error.message);
+    return { ok: false, status: 500, error: "upload_failed" };
+  }
+  return confirmInboxUpload(teacherId, studentId, path, fileName);
+}
