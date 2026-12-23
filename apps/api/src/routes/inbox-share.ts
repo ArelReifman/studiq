@@ -18,6 +18,8 @@ import { db } from "../db/client.js";
 import { teachers } from "../db/schema.js";
 import { safeEqual } from "../lib/safe-equal.js";
 import {
+  ONE_STEP_MAX_BYTES,
+  receiveSharedPdf,
   confirmInboxUpload,
   listTeacherStudents,
   processInboxItem,
@@ -104,4 +106,45 @@ export const inboxShareRoutes = new Hono<Env>()
     if (!r.ok) return c.json({ error: r.error }, r.status);
     waitUntil(processInboxItem(r.id));
     return c.json({ id: r.id, match_status: r.match_status }, 201);
+  })
+
+  // ── One request from the iPad (the simple Shortcut) ──
+  // Form fields: "student" (the menu name, or student_id) and "file" (the PDF).
+  // Answers in plain Hebrew so the Shortcut can show it as a notification.
+  .post("/upload", async (c) => {
+    const teacherId = c.get("shareTeacherId");
+    const len = Number(c.req.header("content-length") ?? 0);
+    if (len > ONE_STEP_MAX_BYTES + 64_000) return c.text("הקובץ גדול מדי לשיתוף. אפשר להעלות אותו מהאתר.", 413);
+    let form: FormData;
+    try {
+      form = await c.req.formData();
+    } catch {
+      return c.text("לא התקבל קובץ.", 400);
+    }
+    const file = form.get("file");
+    const student = String(form.get("student") ?? "").trim();
+    if (!(file instanceof File)) return c.text("לא התקבל קובץ.", 400);
+    const studentId = await resolveStudent(
+      teacherId,
+      /^[0-9a-f-]{36}$/i.test(student) ? { student_id: student } : { student_name: student }
+    );
+    if (!studentId) return c.text("התלמיד לא נמצא.", 404);
+
+    const r = await receiveSharedPdf(teacherId, studentId, file.name || "שיעור.pdf", new Uint8Array(await file.arrayBuffer()));
+    if (!r.ok) {
+      const msg: Record<string, string> = {
+        too_large: "הקובץ גדול מדי לשיתוף. אפשר להעלות אותו מהאתר.",
+        not_pdf: "אפשר לשתף רק קובץ PDF.",
+        upload_failed: "השמירה נכשלה. נסה שוב.",
+      };
+      return c.text(msg[r.error] ?? "לא הצלחתי לקבל את הקובץ.", r.status);
+    }
+    waitUntil(processInboxItem(r.id));
+    const where: Record<string, string> = {
+      matched: "הנושא נמצא.",
+      new_part: "יתווסף חלק חדש לתלמיד.",
+      no_match: "צריך לבחור נושא באתר.",
+      ambiguous: "צריך לבחור נושא באתר.",
+    };
+    return c.text(`נשלח לסטודיק. ${where[r.match_status]} הודעה תגיע בטלגרם.`, 201);
   });
