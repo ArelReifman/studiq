@@ -45,8 +45,31 @@ describe("matchTopic", () => {
     expect(matchTopic("טורי טיילור ומקלורן חלק שני.pdf", map)).toMatchObject({ kind: "new_part", parentId: "p-series" });
   });
 
-  it("matches the one topic whose name is inside the file name", () => {
+  it("matches a similar name: extra words", () => {
     expect(matchTopic("תרגול נוסף לופיטל.pdf", map)).toEqual({ kind: "matched", topicId: "t-lop", courseId: C });
+  });
+
+  it("matches similar names from real file names: typos, word order, singular/plural", () => {
+    const m: MatchCandidate[] = [
+      { id: "euler", name: "פונקציה של אוילר", parentId: null, courseId: C },
+      { id: "walks", name: "טיולים מעגלים ומסלולים", parentId: null, courseId: C },
+      { id: "improper", name: "אינטגרל לא אמיתי", parentId: null, courseId: C },
+      { id: "incl", name: "הכלה והדחה", parentId: null, courseId: C },
+      { id: "seq", name: "סדרות", parentId: null, courseId: C },
+    ];
+    expect(matchTopic("פונקציית אוילרר.pdf", m)).toMatchObject({ topicId: "euler" });
+    expect(matchTopic("טיולים ומסלולים ומעגלים.pdf", m)).toMatchObject({ topicId: "walks" });
+    expect(matchTopic("אינטגרלים לא אמיתיים.pdf", m)).toMatchObject({ topicId: "improper" });
+    expect(matchTopic("הכלה והדחהה.pdf", m)).toMatchObject({ topicId: "incl" });
+    expect(matchTopic("סדרותת.pdf", m)).toMatchObject({ topicId: "seq" });
+  });
+
+  it("does not guess between two names that are equally close", () => {
+    const m: MatchCandidate[] = [
+      { id: "a", name: "גבולות של סדרות", parentId: null, courseId: C },
+      { id: "b", name: "גבולות של טורים", parentId: null, courseId: C },
+    ];
+    expect(matchTopic("גבולות.pdf", m).kind).not.toBe("matched");
   });
 
   it("never guesses: an unrelated name waits for the teacher", () => {
