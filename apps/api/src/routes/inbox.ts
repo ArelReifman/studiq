@@ -22,6 +22,7 @@ import { lessonInbox } from "../db/schema.js";
 import { authMiddleware, requireRole } from "../middleware/auth.js";
 import { uuidParamSchema } from "../lib/validators.js";
 import { findVisibleTopic } from "../lib/topic-visibility.js";
+import { signUploadsPath } from "../lib/file-links.js";
 import {
   approveInboxItem,
   confirmInboxUpload,
@@ -104,6 +105,24 @@ export const inboxRoutes = new Hono()
       .limit(1);
     if (!item) return c.json({ error: "Not found" }, 404);
     return c.json(await loadCandidates(teacherId, item.student_id));
+  })
+
+  // A two-minute link to the waiting file, so the teacher can compare it with the to-dos.
+  .get("/:id/file", zValidator("param", uuidParamSchema), async (c) => {
+    const [item] = await db
+      .select({ file_path: lessonInbox.file_path, file_name: lessonInbox.file_name })
+      .from(lessonInbox)
+      .where(
+        and(
+          eq(lessonInbox.id, c.req.valid("param").id),
+          eq(lessonInbox.teacher_id, c.get("userId")),
+          eq(lessonInbox.status, "pending")
+        )
+      )
+      .limit(1);
+    if (!item) return c.json({ error: "Not found" }, 404);
+    const url = await signUploadsPath(item.file_path, 120, item.file_name);
+    return url ? c.json({ url }) : c.json({ error: "File unavailable" }, 404);
   })
 
   .patch(
