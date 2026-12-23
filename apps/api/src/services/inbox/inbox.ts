@@ -390,3 +390,49 @@ export async function listPending(teacherId: string) {
     }))
   );
 }
+
+// ─── The three upload actions (website and iPad share key use the same code) ──
+
+export async function listTeacherStudents(teacherId: string) {
+  return db
+    .select({ id: students.id, name: profiles.full_name })
+    .from(students)
+    .innerJoin(profiles, eq(profiles.id, students.id))
+    .where(eq(students.teacher_id, teacherId))
+    .orderBy(profiles.full_name);
+}
+
+export type SignResult =
+  | { ok: true; signedUrl: string; token: string; path: string }
+  | { ok: false; status: 404 | 500; error: string };
+
+export async function signInboxUpload(teacherId: string, studentId: string): Promise<SignResult> {
+  if (!(await ownsStudent(teacherId, studentId))) return { ok: false, status: 404, error: "Student not found" };
+  const path = inboxPathFor(teacherId, randomUUID());
+  const { data, error } = await createAdminSupabase().storage.from(BUCKET).createSignedUploadUrl(path);
+  if (error || !data) {
+    console.error("[inbox] signed URL error:", error?.message);
+    return { ok: false, status: 500, error: "Failed to create upload URL" };
+  }
+  return { ok: true, signedUrl: data.signedUrl, token: data.token, path: data.path };
+}
+
+export type ConfirmResult =
+  | { ok: true; id: string; match_status: MatchResult["kind"] }
+  | { ok: false; status: 400 | 404 | 409; error: string };
+
+/** Creates the pending item for an uploaded file; the caller runs processInboxItem after responding. */
+export async function confirmInboxUpload(
+  teacherId: string,
+  studentId: string,
+  path: string,
+  fileName: string
+): Promise<ConfirmResult> {
+  if (!(await ownsStudent(teacherId, studentId))) return { ok: false, status: 404, error: "Student not found" };
+  const itemId = isInboxPathOf(path, teacherId);
+  if (!itemId) return { ok: false, status: 400, error: "Invalid storage path" };
+  const [already] = await db.select({ id: lessonInbox.id }).from(lessonInbox).where(eq(lessonInbox.id, itemId)).limit(1);
+  if (already) return { ok: false, status: 409, error: "Already received" };
+  const { match } = await createInboxItem({ teacherId, studentId, itemId, fileName });
+  return { ok: true, id: itemId, match_status: match.kind };
+}

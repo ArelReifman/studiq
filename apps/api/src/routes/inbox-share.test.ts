@@ -1,0 +1,137 @@
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
+import { eq } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+
+const ctx = vi.hoisted(() => ({
+  TEACHER_ID: "abababab-abab-abab-abab-abababababab",
+  OTHER_TEACHER: "cdcdcdcd-cdcd-cdcd-cdcd-cdcdcdcdcdcd",
+  files: new Map<string, Uint8Array<ArrayBuffer>>(),
+  pending: [] as Promise<unknown>[],
+}));
+
+vi.mock("../db/client.js", async () => {
+  const mod = await import("../test/pglite-db.js");
+  return { db: mod.testDb };
+});
+// The teacher's normal login must never be consulted by the share routes.
+vi.mock("../middleware/auth.js", () => ({
+  authMiddleware: async () => { throw new Error("normal login used"); },
+  requireRole: () => async () => { throw new Error("normal login used"); },
+}));
+vi.mock("../lib/supabase.js", () => ({
+  createAdminSupabase: () => ({
+    storage: {
+      from: () => ({
+        createSignedUploadUrl: async (path: string) => ({ data: { signedUrl: `https://x/${path}`, token: "tok", path }, error: null }),
+        download: async () => ({ data: null, error: { message: "not needed" } }),
+        remove: async () => ({ data: [], error: null }),
+      }),
+    },
+  }),
+}));
+vi.mock("@vercel/functions", () => ({ waitUntil: (p: Promise<unknown>) => { ctx.pending.push(p); } }));
+vi.mock("../lib/notify.js", () => ({ escapeTelegramHtml: (s: string) => s, notifyTelegram: async () => undefined }));
+vi.mock("../services/ai/claude.js", () => ({ callClaude: vi.fn(), callClaudeTool: vi.fn() }));
+
+import { initTestDb, testDb } from "../test/pglite-db.js";
+import { inboxShareRoutes } from "./inbox-share.js";
+import { profiles, teachers, students, lessonInbox, lessonSessions } from "../db/schema.js";
+
+const KEY = "k".repeat(20) + randomUUID().replace(/-/g, "");
+const req = (path: string, opts: { method?: string; body?: unknown; key?: string | null } = {}) =>
+  inboxShareRoutes.request(path, {
+    method: opts.method ?? "GET",
+    headers: {
+      "Content-Type": "application/json",
+      ...(opts.key === null ? {} : { Authorization: `Bearer ${opts.key ?? KEY}` }),
+    },
+    ...(opts.body ? { body: JSON.stringify(opts.body) } : {}),
+  });
+
+async function seedTeacher(id: string) {
+  await testDb.insert(profiles).values({ id, role: "teacher", full_name: "T", email: `${id}@t.dev` });
+  await testDb.insert(teachers).values({ id });
+}
+async function seedStudent(teacherId: string, name: string) {
+  const id = randomUUID();
+  await testDb.insert(profiles).values({ id, role: "student", full_name: name, email: `${id}@s.dev` });
+  await testDb.insert(students).values({ id, teacher_id: teacherId });
+  return id;
+}
+
+describe("iPad share key", () => {
+  let mine: string, theirs: string;
+  beforeAll(async () => {
+    await initTestDb();
+    await seedTeacher(ctx.TEACHER_ID);
+    await seedTeacher(ctx.OTHER_TEACHER);
+    mine = await seedStudent(ctx.TEACHER_ID, "נועה");
+    theirs = await seedStudent(ctx.OTHER_TEACHER, "זר");
+  });
+  beforeEach(() => {
+    process.env["INBOX_SHARE_KEY"] = KEY;
+    process.env["INBOX_SHARE_TEACHER_ID"] = ctx.TEACHER_ID;
+  });
+  afterEach(() => {
+    delete process.env["INBOX_SHARE_KEY"];
+    delete process.env["INBOX_SHARE_TEACHER_ID"];
+  });
+
+  it("is closed when the key or teacher is not set, or the key is too short", async () => {
+    delete process.env["INBOX_SHARE_KEY"];
+    expect((await req("/students")).status).toBe(503);
+    process.env["INBOX_SHARE_KEY"] = "short";
+    expect((await req("/students", { key: "short" })).status).toBe(503);
+    process.env["INBOX_SHARE_KEY"] = KEY;
+    delete process.env["INBOX_SHARE_TEACHER_ID"];
+    expect((await req("/students")).status).toBe(503);
+    process.env["INBOX_SHARE_TEACHER_ID"] = randomUUID(); // not a teacher
+    expect((await req("/students")).status).toBe(503);
+  });
+
+  it("refuses no key, a wrong key, and a key without 'Bearer'", async () => {
+    expect((await req("/students", { key: null })).status).toBe(401);
+    expect((await req("/students", { key: KEY + "x" })).status).toBe(401);
+    const raw = await inboxShareRoutes.request("/students", { headers: { Authorization: KEY } });
+    expect(raw.status).toBe(401);
+  });
+
+  it("lists only this teacher's students", async () => {
+    const r = await req("/students");
+    expect(r.status).toBe(200);
+    const list = (await r.json()) as Array<{ id: string }>;
+    expect(list.map((s) => s.id)).toContain(mine);
+    expect(list.map((s) => s.id)).not.toContain(theirs);
+  });
+
+  it("uploads end to end into a pending item, never a lesson", async () => {
+    const s = await req("/sign", { method: "POST", body: { student_id: mine, content_type: "application/pdf", size: 1000 } });
+    expect(s.status).toBe(200);
+    const { path } = (await s.json()) as { path: string };
+    expect(path.startsWith(`inbox/${ctx.TEACHER_ID}/`)).toBe(true);
+    const c = await req("/confirm", { method: "POST", body: { student_id: mine, path, file_name: "גבולות.pdf" } });
+    expect(c.status).toBe(201);
+    await Promise.all(ctx.pending.splice(0));
+    const { id } = (await c.json()) as { id: string };
+    const [item] = await testDb.select().from(lessonInbox).where(eq(lessonInbox.id, id));
+    expect(item).toMatchObject({ teacher_id: ctx.TEACHER_ID, student_id: mine, status: "pending" });
+    expect(await testDb.select().from(lessonSessions).where(eq(lessonSessions.student_id, mine))).toHaveLength(0);
+  });
+
+  it("cannot reach another teacher's student", async () => {
+    const s = await req("/sign", { method: "POST", body: { student_id: theirs, content_type: "application/pdf", size: 10 } });
+    expect(s.status).toBe(404);
+    const c = await req("/confirm", { method: "POST", body: { student_id: theirs, path: `inbox/${ctx.TEACHER_ID}/${randomUUID()}.pdf`, file_name: "x.pdf" } });
+    expect(c.status).toBe(404);
+  });
+
+  it("has no way to approve, list, edit or discard pending lessons", async () => {
+    const id = randomUUID();
+    for (const [method, path] of [
+      ["GET", "/"], ["POST", `/${id}/approve`], ["PATCH", `/${id}`], ["DELETE", `/${id}`], ["GET", "/settings"], ["PUT", "/settings"],
+    ] as const) {
+      const r = await req(path, { method, body: method === "GET" ? undefined : {} });
+      expect(r.status).toBe(404);
+    }
+  });
+});
