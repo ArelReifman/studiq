@@ -12,33 +12,41 @@
  * is a normal lesson. The iPad share key (a later stage) will reach only
  * /students, /sign and /confirm.
  */
-import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { z } from "zod";
-import { and, asc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { waitUntil } from "@vercel/functions";
 import { db } from "../db/client.js";
-import { lessonInbox, profiles, students } from "../db/schema.js";
+import { lessonInbox } from "../db/schema.js";
 import { authMiddleware, requireRole } from "../middleware/auth.js";
 import { uuidParamSchema } from "../lib/validators.js";
-import { createAdminSupabase } from "../lib/supabase.js";
 import { findVisibleTopic } from "../lib/topic-visibility.js";
 import {
   approveInboxItem,
-  createInboxItem,
+  confirmInboxUpload,
   discardInboxItem,
   getReadPages,
-  inboxPathFor,
   InboxError,
   INBOX_MAX_BYTES,
-  isInboxPathOf,
   listPending,
+  listTeacherStudents,
   loadCandidates,
-  ownsStudent,
   processInboxItem,
   setReadPages,
+  signInboxUpload,
 } from "../services/inbox/inbox.js";
+
+export const signBody = z.object({
+  student_id: z.string().uuid(),
+  content_type: z.literal("application/pdf"),
+  size: z.number().int().positive().max(INBOX_MAX_BYTES),
+});
+export const confirmBody = z.object({
+  student_id: z.string().uuid(),
+  path: z.string().min(1).max(200),
+  file_name: z.string().trim().min(1).max(255),
+});
 
 const todoSchema = z.object({
   title: z.string().trim().min(1).max(200),
@@ -68,69 +76,21 @@ export const inboxRoutes = new Hono()
     return c.json({ read_pages });
   })
 
-  // ── The student list the iPad shows ──
-  .get("/students", async (c) => {
-    const rows = await db
-      .select({ id: students.id, name: profiles.full_name })
-      .from(students)
-      .innerJoin(profiles, eq(profiles.id, students.id))
-      .where(eq(students.teacher_id, c.get("userId")))
-      .orderBy(asc(profiles.full_name));
-    return c.json(rows);
+  // ── The three upload actions (the iPad uses the same ones via routes/inbox-share.ts) ──
+  .get("/students", async (c) => c.json(await listTeacherStudents(c.get("userId"))))
+
+  .post("/sign", zValidator("json", signBody), async (c) => {
+    const r = await signInboxUpload(c.get("userId"), c.req.valid("json").student_id);
+    return r.ok ? c.json({ signedUrl: r.signedUrl, token: r.token, path: r.path }) : c.json({ error: r.error }, r.status);
   })
 
-  // ── Step 1: a one-time upload link ──
-  .post(
-    "/sign",
-    zValidator(
-      "json",
-      z.object({
-        student_id: z.string().uuid(),
-        content_type: z.literal("application/pdf"),
-        size: z.number().int().positive().max(INBOX_MAX_BYTES),
-      })
-    ),
-    async (c) => {
-      const teacherId = c.get("userId");
-      const { student_id } = c.req.valid("json");
-      if (!(await ownsStudent(teacherId, student_id))) return c.json({ error: "Student not found" }, 404);
-
-      const path = inboxPathFor(teacherId, randomUUID());
-      const { data, error } = await createAdminSupabase().storage.from("uploads").createSignedUploadUrl(path);
-      if (error || !data) {
-        console.error("[inbox] signed URL error:", error?.message);
-        return c.json({ error: "Failed to create upload URL" }, 500);
-      }
-      return c.json({ signedUrl: data.signedUrl, token: data.token, path: data.path });
-    }
-  )
-
-  // ── Step 2: the file is up, create the pending item ──
-  .post(
-    "/confirm",
-    zValidator(
-      "json",
-      z.object({
-        student_id: z.string().uuid(),
-        path: z.string().min(1).max(200),
-        file_name: z.string().trim().min(1).max(255),
-      })
-    ),
-    async (c) => {
-      const teacherId = c.get("userId");
-      const { student_id, path, file_name } = c.req.valid("json");
-      if (!(await ownsStudent(teacherId, student_id))) return c.json({ error: "Student not found" }, 404);
-      const itemId = isInboxPathOf(path, teacherId);
-      if (!itemId) return c.json({ error: "Invalid storage path" }, 400);
-
-      const [already] = await db.select({ id: lessonInbox.id }).from(lessonInbox).where(eq(lessonInbox.id, itemId)).limit(1);
-      if (already) return c.json({ error: "Already received" }, 409);
-
-      const { match } = await createInboxItem({ teacherId, studentId: student_id, itemId, fileName: file_name });
-      waitUntil(processInboxItem(itemId));
-      return c.json({ id: itemId, match_status: match.kind }, 201);
-    }
-  )
+  .post("/confirm", zValidator("json", confirmBody), async (c) => {
+    const { student_id, path, file_name } = c.req.valid("json");
+    const r = await confirmInboxUpload(c.get("userId"), student_id, path, file_name);
+    if (!r.ok) return c.json({ error: r.error }, r.status);
+    waitUntil(processInboxItem(r.id));
+    return c.json({ id: r.id, match_status: r.match_status }, 201);
+  })
 
   // ── Review ──
   .get("/", async (c) => c.json(await listPending(c.get("userId"))))

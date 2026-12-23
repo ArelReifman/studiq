@@ -26,6 +26,7 @@ import { adminAnalyticsRoutes } from "./routes/admin-analytics.js";
 import { fileRoutes } from "./routes/files.js";
 import { rateLimit } from "./middleware/rate-limit.js";
 import { inboxRoutes } from "./routes/inbox.js";
+import { inboxShareRoutes } from "./routes/inbox-share.js";
 
 export function createApp(basePath = "") {
   const app = new Hono().basePath(basePath);
@@ -81,6 +82,7 @@ export function createApp(basePath = "") {
   app.use("/bookings/*", rateLimit(60, 60 * 1000));
   app.use("/admin-analytics/*", rateLimit(30, 60 * 1000));
   app.use("/inbox/*", rateLimit(30, 60 * 1000));
+  app.use("/inbox-share/*", rateLimit(20, 60 * 1000));
 
   app.route("/auth", authRoutes);
   app.route("/onboarding", onboardingRoutes);
@@ -104,6 +106,7 @@ export function createApp(basePath = "") {
   app.route("/admin-analytics", adminAnalyticsRoutes);
   app.route("/files", fileRoutes);
   app.route("/inbox", inboxRoutes);
+  app.route("/inbox-share", inboxShareRoutes);
 
   app.get("/health", (c) => c.json({ status: "ok", version: "1.0.1", timestamp: new Date().toISOString() }));
   app.notFound((c) => c.json({ error: "Not found" }, 404));
