@@ -22,6 +22,7 @@ import {
   profiles,
   studentCourses,
   students,
+  studentTopicLocks,
   todoItems,
 } from "../../db/schema.js";
 import { createAdminSupabase } from "../../lib/supabase.js";
@@ -29,6 +30,8 @@ import { escapeTelegramHtml, notifyTelegram } from "../../lib/notify.js";
 import { findVisibleTopic, getTopicNameOverrides, topicsVisibleTo } from "../../lib/topic-visibility.js";
 import { buildDraftContext, draftTodosFromPdf, DRAFT_MODEL } from "../ai/draft-from-file.js";
 import { matchTopic, type MatchCandidate, type MatchResult } from "./match-topic.js";
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const BUCKET = "uploads";
 export const INBOX_MAX_BYTES = 20 * 1024 * 1024;
@@ -219,6 +222,43 @@ export class InboxError extends Error {
 }
 
 /**
+ * Opens the lesson's topic, and any parent above it, on THIS student's map.
+ * Uses the same per-student switch as the lock button on the teacher's map
+ * (student_topic_locks), and only writes where the topic is locked for this
+ * student now. Other students and the syllabus are untouched. A topic waiting
+ * on an unmastered prerequisite stays locked: that rule is the map's own.
+ */
+async function openOnMap(tx: Tx, studentId: string, topicId: string): Promise<void> {
+  let id: string | null = topicId;
+  for (let depth = 0; id && depth < 10; depth++) {
+    const [row] = await tx
+      .select({
+        parent: courseTopics.parent_topic_id,
+        base: courseTopics.is_locked,
+        override: studentTopicLocks.is_locked,
+      })
+      .from(courseTopics)
+      .leftJoin(
+        studentTopicLocks,
+        and(eq(studentTopicLocks.topic_id, courseTopics.id), eq(studentTopicLocks.student_id, studentId))
+      )
+      .where(eq(courseTopics.id, id))
+      .limit(1);
+    if (!row) return;
+    if ((row.override ?? row.base) === true) {
+      await tx
+        .insert(studentTopicLocks)
+        .values({ student_id: studentId, topic_id: id, is_locked: false })
+        .onConflictDoUpdate({
+          target: [studentTopicLocks.student_id, studentTopicLocks.topic_id],
+          set: { is_locked: false, updated_at: new Date() },
+        });
+    }
+    id = row.parent;
+  }
+}
+
+/**
  * Turns a pending item into a normal lesson. Order matters so a failure leaves
  * nothing half-made: the file is copied to the lesson's path first (invisible
  * without a lesson row), then one transaction adds the personal subtopic if
@@ -307,6 +347,8 @@ export async function approveInboxItem(teacherId: string, itemId: string): Promi
           .returning({ id: courseTopics.id });
         topicId = topic!.id;
       }
+
+      await openOnMap(tx, studentId, topicId);
 
       // Same row the manual create route writes.
       await tx.insert(lessonSessions).values({

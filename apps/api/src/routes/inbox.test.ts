@@ -87,7 +87,7 @@ import { pickStudentByFileName } from "../services/inbox/inbox.js";
 import { getLearningMap } from "../services/learning-map.js";
 import {
   profiles, teachers, students, courses, courseTopics, studentCourses,
-  lessonSessions, todoItems, lessonInbox, inboxSettings,
+  lessonSessions, todoItems, lessonInbox, inboxSettings, studentTopicLocks,
 } from "../db/schema.js";
 
 const json = (method: string, body?: unknown) => ({
@@ -177,7 +177,7 @@ describe("inbox: share from the iPad, approve into a lesson", () => {
     const item = await itemOf(body.id);
     expect(item.topic_id).toBe(w.power);
     expect(item.read_status).toBe("done");
-    expect(item.todos.map((t) => t.title)).toEqual(["לשחזר את שאלה 1", "לפתור את שאלה 2"]);
+    expect(item.todos.map((t) => t.title)).toEqual(["לשחזר שאלה אחת", "לפתור שאלה אחת"]);
     // The AI got the PDF, and neither the student's name nor the file name.
     expect(ctx.claudeCalls).toHaveLength(1);
     expect(ctx.claudeCalls[0]!.documents).toHaveLength(1);
@@ -235,7 +235,7 @@ describe("inbox: share from the iPad, approve into a lesson", () => {
     expect(ctx.files.has(`lessons/${ctx.TEACHER_ID}/${lesson_id}.pdf`)).toBe(true);
     expect(ctx.files.has(path)).toBe(false);
     const todos = await testDb.select().from(todoItems).where(eq(todoItems.lesson_id, lesson_id)).orderBy(todoItems.order_index);
-    expect(todos.map((t) => t.title)).toEqual(["לשחזר את שאלה 1", "לפתור את שאלה 2"]);
+    expect(todos.map((t) => t.title)).toEqual(["לשחזר שאלה אחת", "לפתור שאלה אחת"]);
     expect((await itemOf(body.id)).status).toBe("approved");
     // Approving twice does nothing more.
     const again = await inboxRoutes.request(`/${body.id}/approve`, json("POST"));
@@ -253,6 +253,38 @@ describe("inbox: share from the iPad, approve into a lesson", () => {
     const [topic] = await testDb.select().from(courseTopics).where(eq(courseTopics.id, lesson!.topic_id!));
     expect(topic).toMatchObject({ name: "חקירה חלק שלישי", student_id: w.studentId, parent_topic_id: w.parent, is_locked: false, course_id: w.courseId });
     expect(lesson!.title).toBe("חקירה חלק שלישי");
+  });
+
+  it("approving opens a locked topic, and its parent, on this student's map only", async () => {
+    const w = await seedWorld();
+    const other = await seedWorld();
+    await testDb.update(courseTopics).set({ is_locked: true }).where(eq(courseTopics.id, w.part2));
+    await testDb.update(courseTopics).set({ is_locked: true }).where(eq(courseTopics.id, w.parent));
+    // Locked for this student by the teacher's own switch, too.
+    await testDb.insert(studentTopicLocks).values({ student_id: w.studentId, topic_id: w.parent, is_locked: true });
+    // Another student in the same course, sharing the syllabus topic id.
+    await testDb.insert(studentCourses).values({ student_id: other.studentId, course_id: w.courseId, is_active: true });
+
+    const { body } = await share(w.studentId, "חקירה חלק שני.pdf");
+    expect((await inboxRoutes.request(`/${body.id}/approve`, json("POST"))).status).toBe(201);
+
+    const locks = await testDb.select().from(studentTopicLocks).where(eq(studentTopicLocks.student_id, w.studentId));
+    expect(Object.fromEntries(locks.map((l) => [l.topic_id, l.is_locked]))).toEqual({ [w.parent]: false, [w.part2]: false });
+    const map = (await getLearningMap(w.courseId, w.studentId))!;
+    const parentNode = map.topics.find((t) => t.id === w.parent)!;
+    expect(parentNode.locked).toBe(false);
+    expect(parentNode.children.find((c) => c.id === w.part2)!.locked).toBe(false);
+    // The syllabus and the other student are untouched.
+    const [syllabus] = await testDb.select().from(courseTopics).where(eq(courseTopics.id, w.part2));
+    expect(syllabus!.is_locked).toBe(true);
+    expect(await testDb.select().from(studentTopicLocks).where(eq(studentTopicLocks.student_id, other.studentId))).toEqual([]);
+  });
+
+  it("approving writes nothing to the map switches when the topic is already open", async () => {
+    const w = await seedWorld();
+    const { body } = await share(w.studentId, "טורי חזקות.pdf");
+    expect((await inboxRoutes.request(`/${body.id}/approve`, json("POST"))).status).toBe(201);
+    expect(await testDb.select().from(studentTopicLocks).where(eq(studentTopicLocks.student_id, w.studentId))).toEqual([]);
   });
 
   it("never overwrites an active lesson on the same topic", async () => {
