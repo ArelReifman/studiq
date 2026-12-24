@@ -36,7 +36,7 @@ vi.mock("../services/ai/claude.js", () => ({ callClaude: vi.fn(), callClaudeTool
 
 import { initTestDb, testDb } from "../test/pglite-db.js";
 import { inboxShareRoutes } from "./inbox-share.js";
-import { profiles, teachers, students, lessonInbox, lessonSessions, lessonBookings } from "../db/schema.js";
+import { profiles, teachers, students, lessonInbox, lessonSessions, lessonBookings, courses, courseTopics, studentCourses } from "../db/schema.js";
 import { israelNow } from "../services/inbox/calendar-student.js";
 
 const KEY = "k".repeat(20) + randomUUID().replace(/-/g, "");
@@ -236,6 +236,31 @@ describe("iPad share key", () => {
     await Promise.all(ctx.pending.splice(0));
     const [item] = await testDb.select().from(lessonInbox).where(eq(lessonInbox.file_name, "לא של אף אחד.pdf"));
     expect(item!.student_id).toBeNull();
+  });
+
+  it("back-to-back lessons through the iPad route: the file name decides when it fits only one student", async () => {
+    await testDb.delete(lessonBookings);
+    const yuval = await seedStudent(ctx.TEACHER_ID, "יובל");
+    const courseId = randomUUID();
+    await testDb.insert(courses).values({ id: courseId, teacher_id: ctx.TEACHER_ID, name: "חדו״א" });
+    await testDb.insert(studentCourses).values({ student_id: mine, course_id: courseId, is_active: true });
+    await testDb.insert(courseTopics).values({ course_id: courseId, student_id: mine, name: "חקירה חלק שלישי", is_locked: false });
+    // Noa's lesson ended 5 minutes ago, Yuval's started 5 minutes ago.
+    const { date, minutes } = israelNow(new Date());
+    if (minutes < 70 || minutes > 23 * 60) return; // too close to midnight for this scenario
+    await testDb.insert(lessonBookings).values([
+      { student_id: mine, teacher_id: ctx.TEACHER_ID, date, start_time: hhmm(minutes - 65), end_time: hhmm(minutes - 5), status: "approved" },
+      { student_id: yuval, teacher_id: ctx.TEACHER_ID, date, start_time: hhmm(minutes - 5), end_time: hhmm(minutes + 55), status: "approved" },
+    ]);
+    const fits = await upload(noStudentForm(pdf(), "חקירה חלק שלישי.pdf"));
+    expect(fits.status).toBe(201);
+    const nofit = await upload(noStudentForm(pdf(), "פתק בהפסקה.pdf"));
+    expect(nofit.status).toBe(201);
+    await Promise.all(ctx.pending.splice(0));
+    const [a] = await testDb.select().from(lessonInbox).where(eq(lessonInbox.file_name, "חקירה חלק שלישי.pdf"));
+    const [b] = await testDb.select().from(lessonInbox).where(eq(lessonInbox.file_name, "פתק בהפסקה.pdf"));
+    expect(a!.student_id).toBe(mine);
+    expect(b!.student_id).toBeNull();
   });
 
   it("has no way to approve, list, edit or discard pending lessons", async () => {

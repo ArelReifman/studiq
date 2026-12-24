@@ -39,7 +39,8 @@ describe("pickFromBlocks", () => {
   });
   it("does not guess when one lesson just ended and the next already started", () => {
     const backToBack = rows(["roy", "17:00", "18:00"], ["noa", "18:00", "19:00"]);
-    expect(pickFromBlocks(backToBack, m("18:05"))).toEqual({ kind: "ambiguous" });
+    expect(pickFromBlocks(backToBack, m("18:05"))).toEqual({ kind: "ambiguous", studentIds: ["noa", "roy"] });
+    expect(pickFromBlocks(backToBack, m("17:55"))).toMatchObject({ kind: "ambiguous" });
     // Later in the second lesson, the first is long over: it's the second.
     expect(pickFromBlocks(backToBack, m("18:40"))).toMatchObject({ studentId: "noa" });
   });

@@ -30,7 +30,8 @@ export interface Block {
 
 export type CalendarPick =
   | { kind: "found"; studentId: string; courseId: string | null }
-  | { kind: "ambiguous" }
+  /** The students the calendar couldn't choose between (e.g. back-to-back lessons). */
+  | { kind: "ambiguous"; studentIds: string[] }
   | { kind: "none" };
 
 const toMin = (hhmm: string) => {
@@ -65,17 +66,17 @@ export function pickFromBlocks(blocks: Block[], nowMin: number): CalendarPick {
     .sort((a, b) => b.end - a.end);
   const students = (bs: Block[]) => new Set(bs.map((b) => b.studentId));
 
-  if (students(running).size > 1) return { kind: "ambiguous" };
+  if (students(running).size > 1) return { kind: "ambiguous", studentIds: [...students(running)] };
   if (running.length) {
     const cur = running[0]!;
     const justEnded = ended.find((b) => b.studentId !== cur.studentId && nowMin - b.end <= HANDOVER_MIN);
-    if (justEnded) return { kind: "ambiguous" };
+    if (justEnded) return { kind: "ambiguous", studentIds: [cur.studentId, justEnded.studentId] };
     return { kind: "found", studentId: cur.studentId, courseId: cur.courseId };
   }
   const last = ended[0];
   if (!last) return { kind: "none" };
   const tie = ended.find((b) => b.studentId !== last.studentId && b.end === last.end);
-  if (tie) return { kind: "ambiguous" };
+  if (tie) return { kind: "ambiguous", studentIds: [last.studentId, tie.studentId] };
   return { kind: "found", studentId: last.studentId, courseId: last.courseId };
 }
 
