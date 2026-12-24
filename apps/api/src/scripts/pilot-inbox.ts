@@ -123,7 +123,7 @@ async function main() {
       lines.push(`\n**מה המערכת כתבה** (${secs.toFixed(0)} שניות · בקובץ: ${draft.solvedCount} נפתרו בשיעור, ${draft.newCount} חדשות):`);
       draft.todos.forEach((t) => lines.push(`- ${t.title}${t.description ? ` _(${t.description})_` : ""}`));
       lines.push(`\n<details><summary>השאלות שזוהו</summary>\n`);
-      draft.questions.forEach((q) => lines.push(`- עמ' ${q.page}, ${q.label}: ${q.status === "solved_in_lesson" ? "נפתרה בשיעור" : q.status === "new" ? "חדשה" : "לא ברור"}`));
+      draft.questions.forEach((q) => lines.push(`- עמ' ${q.page}, ${q.label}: ${q.status === "solved_in_lesson" ? "נפתרה בשיעור" : q.status === "partly_solved" ? "נפתרה בחלקה" : q.status === "new" ? "חדשה" : "לא ברור"}`));
       lines.push(`</details>`);
       console.log(`${lAlias} ok (${secs.toFixed(0)}s)`);
     } catch (e) {

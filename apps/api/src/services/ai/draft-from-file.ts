@@ -191,12 +191,16 @@ ${ctx.topicName ? `נושא השיעור: ${truncate(ctx.topicName, 200)}\n` : "
 1. קודם כול החלט איזה סוג דף זה:
    - דף תרגול: יש בו שאלות שהתלמיד צריך לשחזר או לפתור.
    - דף עזר: סיכום, דף נוסחאות, הסבר, דוגמה פתורה להיעזר בה, או המשך עבודה על משהו שכבר התחיל. אם זה דף עזר, כתוב משימה אחת בלבד, למשל "לעבור על הדף" או "להיעזר בדף", ואל תפרק אותו לשאלות.
-2. בדף תרגול, עבור על כל השאלות. לכל שאלה רשום עמוד ומספור כמו שכתוב בקובץ. אם אין מספור, תאר את המקום ("השאלה הראשונה בעמוד 2"). אל תמציא שאלות.
+2. בדף תרגול, עבור על כל השאלות. אל תסתמך על המספור שכתוב בדף כדי להחליט מה שאלה אחת: המורה לוקח שאלות ממבחנים שונים, ולכן ייתכנו שני "סעיף ב" בלי שום קשר ביניהם. החלט לפי מה שרואים בדף:
+   - שאלה עם המשך (פתיח אחד וכמה סעיפים שנשענים עליו) היא שאלה אחת.
+   - סעיפים שרק כתובים זה אחרי זה, בלי קשר ביניהם, הם שאלות נפרדות.
+   לכל שאלה רשום עמוד ומספור כמו שכתוב בקובץ. אם אין מספור, תאר את המקום ("השאלה הראשונה בעמוד 2"). אל תמציא שאלות.
 3. סווג כל שאלה:
-   - solved_in_lesson: ליד השאלה יש פתרון בכתב יד, כלומר פתרו אותה בשיעור. התלמיד צריך לשחזר אותה.
+   - solved_in_lesson: בכל הסעיפים שלה יש פתרון בכתב יד, כלומר פתרו אותה בשיעור. התלמיד צריך לשחזר אותה.
+   - partly_solved: שאלה עם המשך שבחלק מהסעיפים שלה יש פתרון ובחלק אין.
    - new: השאלה כתובה בלי פתרון. התלמיד צריך לפתור אותה לבד.
    - unclear: אי אפשר לדעת.
-4. כתוב משימות קצרות מאוד, בסגנון של המורה (דוגמאות למטה). בדרך כלל משימה אחת "לשחזר" ומשימה אחת "לפתור", למשל "לשחזר את שאלות 1 ו2" ו"לפתור את שאלות 3 ו4", או "לשחזר 2 תרגילים" ו"לפתור 2 תרגילים חדשים". בלי נוסחאות ובלי הסברים בכותרת. משימת "לפתור" רק כשיש בקובץ שאלות חדשות (new). אסור להמציא תרגילים שלא כתובים בקובץ, גם לא "תרגילים נוספים מאותו סוג".
+4. כתוב משימות קצרות מאוד. בדף תרגול כתוב לפי כמות השאלות, בלי מספרי שאלות ובלי מספרי סעיפים, למשל "לשחזר 4 שאלות" ו"לפתור 2 שאלות". בלי נוסחאות ובלי הסברים בכותרת. משימת "לפתור" רק כשיש בקובץ שאלות שלא נפתרו. אסור להמציא תרגילים שלא כתובים בקובץ, גם לא "תרגילים נוספים מאותו סוג".
 5. הערות: רוב המשימות בלי הערה. הערה רק כשיש לה בסיס אמיתי במה שידוע על התלמיד למטה, או סימון מפורש של המורה בקובץ. לכל היותר הערה אחת לכל השיעור, משפט קצר אחד עד 12 מילים. אל תסביר את הפתרון. אם אין בסיס, השאר ריק וסמן note_basis "none".
 6. בלי מקף מכל סוג, גם לא מקף עברי (־). כתוב "שאלות 1 ו2" או "שאלות 1 עד 3".
 7. כתוב תמיד בלשון ניטרלית, בשם פועל: "לשחזר", "לפתור", "לשים לב". לעולם אל תפנה לתלמיד בלשון זכר או נקבה ("שים", "שימי", "תפתור").
@@ -217,7 +221,7 @@ ${HEBREW_WRITING_RULES}
 const DraftQuestion = z.object({
   label: z.string().min(1).max(80),
   page: z.number().int().min(1).max(1000),
-  status: z.enum(["solved_in_lesson", "new", "unclear"]),
+  status: z.enum(["solved_in_lesson", "partly_solved", "new", "unclear"]),
 });
 const DraftTodo = z.object({
   kind: z.enum(["reproduce", "solve_new", "reference", "other"]),
@@ -242,9 +246,9 @@ const TOOL = {
         items: {
           type: "object",
           properties: {
-            label: { type: "string", description: "Question numbering exactly as written, or its position" },
+            label: { type: "string", description: "One question as seen on the page (a question with continued parts is one): its numbering as written, or its position" },
             page: { type: "integer", minimum: 1 },
-            status: { type: "string", enum: ["solved_in_lesson", "new", "unclear"] },
+            status: { type: "string", enum: ["solved_in_lesson", "partly_solved", "new", "unclear"] },
           },
           required: ["label", "page", "status"],
         },
@@ -255,7 +259,7 @@ const TOOL = {
           type: "object",
           properties: {
             kind: { type: "string", enum: ["reproduce", "solve_new", "reference", "other"] },
-            title: { type: "string", description: "Short Hebrew to-do, e.g. לשחזר את שאלות 1 ו2" },
+            title: { type: "string", description: "Short Hebrew to-do, e.g. לשחזר 4 שאלות" },
             note: { type: "string", description: "Short Hebrew note, empty when there is no real basis" },
             note_basis: { type: "string", enum: ["file", "student_history", "none"] },
           },
@@ -268,7 +272,7 @@ const TOOL = {
 };
 
 export interface LessonDraft {
-  questions: Array<{ label: string; page: number; status: "solved_in_lesson" | "new" | "unclear" }>;
+  questions: Array<{ label: string; page: number; status: "solved_in_lesson" | "partly_solved" | "new" | "unclear" }>;
   todos: Array<{ title: string; description: string | null }>;
   solvedCount: number;
   newCount: number;
@@ -292,23 +296,50 @@ export function removeDashes(text: string): string {
     .trim();
 }
 
-/** Pure clean-up of the model output. */
+/** "לשחזר 4 שאלות", "לפתור שאלה אחת". */
+export function countTitle(verb: "לשחזר" | "לפתור", n: number): string {
+  return n === 1 ? `${verb} שאלה אחת` : `${verb} ${n} שאלות`;
+}
+
+/**
+ * Pure clean-up of the model output.
+ *
+ * On a practice page the to-do titles are written here from the question
+ * count, not by the model: the teacher wants a plain count ("לשחזר 4 שאלות",
+ * "לפתור 2 שאלות") with no question or part numbers. The model only decides
+ * what one question is and whether it was solved. A question with continued
+ * parts that was only partly solved counts in both. A helper page has no
+ * questions, so the model's own to-do ("לעבור על הדף") is kept.
+ */
 export function normalizeDraft(raw: LessonDraftToolInput): LessonDraft {
-  const newCount = raw.questions.filter((q) => q.status === "new").length;
-  // Deterministic guard: a "solve new" to-do with no new question in the file
-  // would be invented homework (seen in the pilot), so it is dropped.
-  const kept = raw.todos.filter((t) => !(t.kind === "solve_new" && newCount === 0));
-  const todos = kept.slice(0, MAX_TODOS).map((t) => {
+  const count = (s: string) => raw.questions.filter((q) => q.status === s).length;
+  const partly = count("partly_solved");
+  const solvedCount = count("solved_in_lesson") + partly;
+  const newCount = count("new") + partly;
+  const clean = (t: (typeof raw.todos)[number]) => {
     const title = truncate(removeDashes(sanitizeHebrewText(t.title)), 200);
     const note = t.note_basis === "none" ? "" : truncate(removeDashes(sanitizeHebrewText(t.note ?? "")), 160);
     return { title, description: note ? note : null };
-  });
-  return {
-    questions: raw.questions,
-    todos: todos.filter((t) => t.title.length > 0),
-    solvedCount: raw.questions.filter((q) => q.status === "solved_in_lesson").length,
-    newCount,
   };
+
+  let todos: LessonDraft["todos"];
+  if (solvedCount + newCount > 0) {
+    // At most one note per lesson (the prompt asks for that); it goes on the first to-do.
+    const note = raw.todos.map(clean).find((t) => t.description)?.description ?? null;
+    todos = [];
+    if (solvedCount > 0) todos.push({ title: countTitle("לשחזר", solvedCount), description: null });
+    if (newCount > 0) todos.push({ title: countTitle("לפתור", newCount), description: null });
+    todos[0]!.description = note;
+  } else {
+    // Deterministic guard: a "solve new" to-do with no new question in the file
+    // would be invented homework (seen in the pilot), so it is dropped.
+    todos = raw.todos
+      .filter((t) => t.kind !== "solve_new")
+      .slice(0, MAX_TODOS)
+      .map(clean)
+      .filter((t) => t.title.length > 0);
+  }
+  return { questions: raw.questions, todos, solvedCount, newCount };
 }
 
 export interface DraftFromPdfOptions {
