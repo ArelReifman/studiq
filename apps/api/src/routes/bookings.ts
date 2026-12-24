@@ -21,19 +21,10 @@ import { syncBookingsByIds } from "../services/calendar-sync-worker.js";
 import { waitUntil } from "@vercel/functions";
 import { getIsraelToday, isSlotInPastIsrael } from "../lib/time.js";
 import { uuidParamSchema } from "../lib/validators.js";
+import { timeToMin, formatDurationMin } from "../lib/booking-time.js";
+import { setGroupStatus } from "../services/booking-status.js";
 
 // ── Time helpers ─────────────────────────────────────────────────────────────
-
-function timeToMin(hhmm: string): number {
-  const [h = 0, m = 0] = hhmm.split(":").map(Number);
-  return h * 60 + m;
-}
-
-function formatDurationMin(min: number): string {
-  if (min < 60) return `${min}m`;
-  if (min % 60 === 0) return `${min / 60}h`;
-  return `${Math.floor(min / 60)}.5h`;
-}
 
 /** Adds `min` minutes to an HH:MM string and returns the result as HH:MM. */
 function addMinutes(hhmm: string, min: number): string {
@@ -724,114 +715,17 @@ export const bookingRoutes = new Hono()
       const teacherId = c.get("userId");
       const { ids, status, note } = c.req.valid("json");
 
-      const bookings = await db
-        .select()
-        .from(lessonBookings)
-        .where(
-          and(
-            inArray(lessonBookings.id, ids),
-            eq(lessonBookings.teacher_id, teacherId)
-          )
-        );
-
-      if (bookings.length !== ids.length) {
+      const result = await setGroupStatus(teacherId, ids, status, note);
+      if (!result.ok && result.reason === "not_found") {
         return c.json({ error: "One or more bookings not found" }, 404);
       }
-
-      const allowedFromStatuses: ("pending" | "approved" | "cancel_requested")[] =
-        status === "cancelled"
-          ? ["pending", "approved", "cancel_requested"]
-          : status === "approved"
-            ? ["pending", "cancel_requested"]
-            : ["pending"];
-
-      const allTransitionable = bookings.every((b) =>
-        (allowedFromStatuses as string[]).includes(b.status)
-      );
-      if (!allTransitionable) {
+      if (!result.ok) {
         return c.json(
           { error: "One or more bookings are not in a transitionable state" },
           409
         );
       }
-
-      const updated = await db
-        .update(lessonBookings)
-        .set({
-          status,
-          teacher_note: note ?? null,
-          updated_at: new Date(),
-          // Only when approving — mark the rows for background GCal sync
-          // so the worker picks them up. For 'rejected' / 'cancelled' the
-          // column keeps its prior value (no spread, no behavior change).
-          ...(status === "approved"
-            ? {
-                calendar_sync_status: "pending" as const,
-                calendar_sync_error: null,
-                calendar_next_retry_at: null,
-              }
-            : {}),
-        })
-        .where(inArray(lessonBookings.id, ids))
-        .returning();
-
-      const sorted = [...updated].sort((a, b) =>
-        a.start_time.localeCompare(b.start_time)
-      );
-
-      if (status === "approved") {
-        // Calendar sync runs in background — the rows above were marked
-        // `calendar_sync_status='pending'` in the same UPDATE, and the
-        // worker opens a transaction, locks the group with SELECT … FOR
-        // UPDATE, calls createCalendarEvent ONCE for the full span, and
-        // writes the same gcal_event_id to every row. The daily Vercel
-        // Cron is only a safety net.
-        try {
-          waitUntil(
-            syncBookingsByIds(ids).catch((err) => {
-              console.error(
-                "[batch-status approve] background calendar sync failed:",
-                err
-              );
-            })
-          );
-        } catch {
-          // Outside Vercel runtime (local dev / tests): the promise above
-          // is already fire-and-forget with .catch(), so it runs to
-          // completion in the Node process without crashing.
-        }
-      }
-
-      if (status === "cancelled") {
-        const gcalId = updated.find((b) => b.gcal_event_id)?.gcal_event_id;
-        if (gcalId) {
-          void deleteCalendarEvent(teacherId, gcalId);
-        }
-
-        void (async () => {
-          try {
-            const studentId = sorted[0]!.student_id;
-            const [studentRow] = await db
-              .select({ name: profiles.full_name })
-              .from(profiles)
-              .where(eq(profiles.id, studentId))
-              .limit(1);
-            const studentName = studentRow?.name ?? "Student";
-            const totalMin =
-              timeToMin(sorted[sorted.length - 1]!.end_time) -
-              timeToMin(sorted[0]!.start_time);
-            const courseName = await resolveCourseName(sorted[0]?.course_id, studentId);
-            const courseTag  = courseName ? ` · ${escapeTelegramHtml(courseName)}` : "";
-            notifyTelegramAsync(
-              `🚫 <b>Lesson cancelled by you</b>\n${escapeTelegramHtml(studentName)} · ${sorted[0]!.date} · ${sorted[0]!.start_time}–${sorted[sorted.length - 1]!.end_time} · ${formatDurationMin(totalMin)}${courseTag}`
-            );
-          } catch (err) {
-            console.error("[batch-status cancel] Telegram notification threw:", (err as Error).message);
-          }
-        })();
-      }
-
-      return c.json(updated);
+      return c.json(result.rows);
     }
   )
 
