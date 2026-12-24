@@ -140,3 +140,54 @@ export async function setGroupStatus(
 
   return { ok: true, rows: updated };
 }
+
+/**
+ * A waiting lesson, found from the id of any one of its rows (the Telegram
+ * button carries only one). Uses the approvals screen's grouping rule
+ * (groupConsecutiveBookings in the web app): same student, same day, same
+ * status, same course, same calendar event, and each row starting where the
+ * previous one ends.
+ * Returns null when that row no longer waits for an answer.
+ */
+export async function findPendingLesson(
+  bookingId: string
+): Promise<{ teacherId: string; ids: string[] } | null> {
+  const [row] = await db
+    .select()
+    .from(lessonBookings)
+    .where(eq(lessonBookings.id, bookingId))
+    .limit(1);
+  if (!row || row.status !== "pending") return null;
+
+  const sameDay = await db
+    .select({
+      id: lessonBookings.id,
+      start_time: lessonBookings.start_time,
+      end_time: lessonBookings.end_time,
+      course_id: lessonBookings.course_id,
+      gcal_event_id: lessonBookings.gcal_event_id,
+    })
+    .from(lessonBookings)
+    .where(
+      and(
+        eq(lessonBookings.teacher_id, row.teacher_id),
+        eq(lessonBookings.student_id, row.student_id),
+        eq(lessonBookings.date, row.date),
+        eq(lessonBookings.status, "pending")
+      )
+    );
+  const sorted = sameDay
+    .filter(
+      (r) =>
+        (r.course_id ?? null) === (row.course_id ?? null) &&
+        (r.gcal_event_id ?? null) === (row.gcal_event_id ?? null)
+    )
+    .sort((a, b) => a.start_time.localeCompare(b.start_time));
+  let lo = sorted.findIndex((r) => r.id === bookingId);
+  if (lo < 0) return null;
+  let hi = lo;
+  while (lo > 0 && sorted[lo - 1]!.end_time === sorted[lo]!.start_time) lo--;
+  while (hi < sorted.length - 1 && sorted[hi]!.end_time === sorted[hi + 1]!.start_time) hi++;
+
+  return { teacherId: row.teacher_id, ids: sorted.slice(lo, hi + 1).map((r) => r.id) };
+}

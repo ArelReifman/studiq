@@ -23,6 +23,7 @@ import { getIsraelToday, isSlotInPastIsrael } from "../lib/time.js";
 import { uuidParamSchema } from "../lib/validators.js";
 import { timeToMin, formatDurationMin } from "../lib/booking-time.js";
 import { setGroupStatus } from "../services/booking-status.js";
+import { lessonRequestButtons } from "../lib/telegram-actions.js";
 
 // ── Time helpers ─────────────────────────────────────────────────────────────
 
@@ -424,7 +425,8 @@ export const bookingRoutes = new Hono()
           const durationLabel = hours > 1 ? ` · ${hours}h` : "";
           const courseTag = courseName ? ` · ${escapeTelegramHtml(courseName)}` : "";
           notifyTelegramAsync(
-            `📅 <b>New lesson request</b>\n${escapeTelegramHtml(studentName)} · ${slot.date} · ${groupStart}–${groupEnd}${durationLabel}${courseTag}${noteLine}`
+            `📅 <b>New lesson request</b>\n${escapeTelegramHtml(studentName)} · ${slot.date} · ${groupStart}–${groupEnd}${durationLabel}${courseTag}${noteLine}`,
+            lessonRequestButtons(recent[lo]!.id)
           );
         } catch (err) {
           console.error("[single] Telegram notification threw:", (err as Error).message);
@@ -692,8 +694,11 @@ export const bookingRoutes = new Hono()
       // Append course name when resolved; empty string from resolveCourseName
       // means "unknown" — treated as absent so no stale tag appears.
       const courseTag = courseName ? ` · ${escapeTelegramHtml(courseName)}` : "";
+      // The button carries the first row's id; the webhook finds the rest.
+      const headId = [...created].sort((a, b) => a.start_time.localeCompare(b.start_time))[0]!.id;
       notifyTelegramAsync(
-        `📅 <b>New lesson request</b>\n${escapeTelegramHtml(studentName)} · ${date} · ${groupStart}–${groupEnd} · ${formatDurationMin(totalMin)}${courseTag}${noteLine}`
+        `📅 <b>New lesson request</b>\n${escapeTelegramHtml(studentName)} · ${date} · ${groupStart}–${groupEnd} · ${formatDurationMin(totalMin)}${courseTag}${noteLine}`,
+        lessonRequestButtons(headId)
       );
     } catch (err) {
       console.error("[batch] Telegram notification threw:", (err as Error).message);
