@@ -23,7 +23,8 @@ interface Todo {
 
 interface InboxItem {
   id: string;
-  student_id: string;
+  /** Null when the calendar couldn't tell who the lesson was with. */
+  student_id: string | null;
   student_name: string | null;
   file_name: string;
   course_id: string | null;
@@ -44,6 +45,7 @@ interface Candidate {
 }
 
 const ERROR_KEYS: Record<string, string> = {
+  no_student: "inbox.errNoStudent",
   active_exists: "inbox.errActiveExists",
   no_topic: "inbox.errNoTopic",
   topic_gone: "inbox.errTopicGone",
@@ -148,12 +150,30 @@ function InboxCard({ item }: { item: InboxItem }) {
     if (!dirty) setTodos(item.todos);
   }, [item.todos, dirty]);
 
-  const needsTopic = !item.topic_id && !item.is_new_part;
+  const needsStudent = !item.student_id;
+  const needsTopic = !needsStudent && !item.topic_id && !item.is_new_part;
+
+  const { data: students = [] } = useQuery<Array<{ id: string; name: string }>>({
+    queryKey: ["inbox-students"],
+    queryFn: () => api.get("/inbox/students"),
+    enabled: needsStudent,
+  });
+
+  const setStudent = useMutation({
+    mutationFn: (student_id: string) => api.patch(`/inbox/${item.id}`, { student_id }),
+    onSuccess: () => {
+      setError(null);
+      setPickTopic(false);
+      void qc.invalidateQueries({ queryKey: ["inbox"] });
+      void qc.invalidateQueries({ queryKey: ["inbox-topics", item.id] });
+    },
+    onError: (e: Error) => setError(e.message),
+  });
 
   const { data: candidates = [] } = useQuery<Candidate[]>({
     queryKey: ["inbox-topics", item.id],
     queryFn: () => api.get(`/inbox/${item.id}/topics`),
-    enabled: pickTopic,
+    enabled: pickTopic && !needsStudent,
   });
 
   const setTopic = useMutation({
@@ -180,7 +200,7 @@ function InboxCard({ item }: { item: InboxItem }) {
       void qc.invalidateQueries({ queryKey: ["lessons"] });
       void qc.invalidateQueries({ queryKey: ["learning-map"] });
       void qc.invalidateQueries({ queryKey: ["students"] });
-      notifyChange({ studentId: item.student_id });
+      if (item.student_id) notifyChange({ studentId: item.student_id });
     },
     onError: (e: Error) => {
       const key = ERROR_KEYS[e.message];
@@ -199,13 +219,35 @@ function InboxCard({ item }: { item: InboxItem }) {
     setTodos((prev) => prev.map((td, idx) => (idx === i ? { ...td, [field]: value } : td)));
   };
 
-  const busy = approve.isPending || discard.isPending || setTopic.isPending;
+  const busy = approve.isPending || discard.isPending || setTopic.isPending || setStudent.isPending;
 
   return (
     <Tile>
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-lg font-semibold text-ink">{item.student_name ?? "—"}</div>
+          {needsStudent ? (
+            <div className="space-y-1">
+              <p className="text-[15px] text-status-amber-ink">{t("inbox.pickStudentHint")}</p>
+              <select
+                id={`inbox-student-${item.id}`}
+                defaultValue=""
+                disabled={busy}
+                onChange={(e) => e.target.value && setStudent.mutate(e.target.value)}
+                className="min-h-11 w-full rounded-field border-0 bg-fill px-3 text-base text-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
+              >
+                <option value="" disabled>
+                  {t("inbox.pickStudent")}
+                </option>
+                {students.map((st) => (
+                  <option key={st.id} value={st.id}>
+                    {st.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div className="text-lg font-semibold text-ink">{item.student_name ?? "—"}</div>
+          )}
           <FileLink
             path={`/inbox/${item.id}/file`}
             className="mt-1 inline-flex items-center gap-1.5 break-all text-[13px] text-brand-700 underline-offset-2 hover:underline"
@@ -218,7 +260,8 @@ function InboxCard({ item }: { item: InboxItem }) {
         </span>
       </div>
 
-      {/* Topic */}
+      {/* Topic (once the student is known) */}
+      {!needsStudent && (
       <div className="mb-3 rounded-tile-sm bg-fill p-4">
         <div className="mb-1 text-[13px] font-semibold text-ink-3">{t("inbox.topic")}</div>
         {!pickTopic && !needsTopic && (
@@ -269,6 +312,7 @@ function InboxCard({ item }: { item: InboxItem }) {
           </div>
         )}
       </div>
+      )}
 
       {/* To-dos */}
       <div className="mb-3">
@@ -328,7 +372,7 @@ function InboxCard({ item }: { item: InboxItem }) {
         <div className="mt-auto flex flex-wrap gap-2">
           <Button
             onClick={() => approve.mutate()}
-            disabled={busy || needsTopic || todos.every((td) => !td.title.trim())}
+            disabled={busy || needsStudent || needsTopic || todos.every((td) => !td.title.trim())}
             className="flex-1 sm:flex-none"
           >
             <Check size={16} /> {approve.isPending ? t("inbox.approving") : t("inbox.approve")}

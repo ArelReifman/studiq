@@ -113,12 +113,14 @@ export async function ownsStudent(teacherId: string, studentId: string): Promise
 /** Creates the inbox row for a file already uploaded to its inbox path. Returns the item id. */
 export async function createInboxItem(input: {
   teacherId: string;
-  studentId: string;
+  /** Null when nobody knows yet (the calendar couldn't tell); the teacher picks later. */
+  studentId: string | null;
   itemId: string;
   fileName: string;
 }): Promise<{ id: string; match: MatchResult }> {
-  const candidates = await loadCandidates(input.teacherId, input.studentId);
-  const match = matchTopic(input.fileName, candidates);
+  const match: MatchResult = input.studentId
+    ? matchTopic(input.fileName, await loadCandidates(input.teacherId, input.studentId))
+    : { kind: "no_match" };
   await db.insert(lessonInbox).values({
     id: input.itemId,
     teacher_id: input.teacherId,
@@ -155,10 +157,9 @@ export async function processInboxItem(itemId: string): Promise<void> {
         if (error || !data) throw new Error("file_missing");
         const pdf = Buffer.from(await data.arrayBuffer());
         const topicName = await topicNameOf(item);
-        const ctx = await buildDraftContext(item.teacher_id, item.student_id, item.course_id, {
-          includeProfile: true,
-          topicName,
-        });
+        const ctx = item.student_id
+          ? await buildDraftContext(item.teacher_id, item.student_id, item.course_id, { includeProfile: true, topicName })
+          : await buildDraftContext(item.teacher_id, "", null, { topicName });
         const draft = await draftTodosFromPdf(pdf, ctx);
         if (draft.todos.length) todos = draft.todos;
         readStatus = "done";
@@ -182,7 +183,7 @@ export async function processInboxItem(itemId: string): Promise<void> {
 
 async function topicNameOf(item: typeof lessonInbox.$inferSelect): Promise<string | null> {
   if (item.new_topic_name) return item.new_topic_name;
-  if (!item.topic_id) return null;
+  if (!item.topic_id || !item.student_id) return null;
   const renamed = await getTopicNameOverrides(item.student_id, [item.topic_id]);
   if (renamed.has(item.topic_id)) return renamed.get(item.topic_id) ?? null;
   const [t] = await db.select({ name: courseTopics.name }).from(courseTopics).where(eq(courseTopics.id, item.topic_id)).limit(1);
@@ -194,13 +195,15 @@ async function telegramText(
   todoCount: number,
   readStatus: string
 ): Promise<string> {
-  const [p] = await db
-    .select({ name: profiles.full_name })
-    .from(students)
-    .innerJoin(profiles, eq(profiles.id, students.id))
-    .where(eq(students.id, item.student_id))
-    .limit(1);
-  const who = escapeTelegramHtml(p?.name ?? "תלמיד");
+  const [p] = item.student_id
+    ? await db
+        .select({ name: profiles.full_name })
+        .from(students)
+        .innerJoin(profiles, eq(profiles.id, students.id))
+        .where(eq(students.id, item.student_id))
+        .limit(1)
+    : [];
+  const who = item.student_id ? escapeTelegramHtml(p?.name ?? "תלמיד") : "צריך לבחור תלמיד";
   const topic = await topicNameOf(item);
   const where = topic ? escapeTelegramHtml(topic) + (item.new_topic_name ? " (חלק חדש)" : "") : "צריך לבחור נושא";
   const tasks = readStatus === "done" ? `${todoCount} משימות` : readStatus === "failed" ? "לא הצלחתי לקרוא את הדף" : "קריאת דפים כבויה";
@@ -210,7 +213,7 @@ async function telegramText(
 // ─── Approving ────────────────────────────────────────────────────────────────
 
 export class InboxError extends Error {
-  constructor(public code: "not_found" | "no_topic" | "topic_gone" | "active_exists" | "file_missing" | "not_pending") {
+  constructor(public code: "not_found" | "no_student" | "no_topic" | "topic_gone" | "active_exists" | "file_missing" | "not_pending") {
     super(code);
   }
 }
@@ -230,20 +233,22 @@ export async function approveInboxItem(teacherId: string, itemId: string): Promi
     .limit(1);
   if (!item) throw new InboxError("not_found");
   if (item.status !== "pending") throw new InboxError("not_pending");
+  if (!item.student_id) throw new InboxError("no_student");
+  const studentId = item.student_id;
   if (!item.course_id || (!item.topic_id && !item.new_topic_name)) throw new InboxError("no_topic");
   const courseId = item.course_id;
 
   // The topic must still be on the student's map.
   let existingTopicId: string | null = null;
   if (item.topic_id) {
-    if (!(await findVisibleTopic(item.topic_id, courseId, item.student_id))) throw new InboxError("topic_gone");
+    if (!(await findVisibleTopic(item.topic_id, courseId, studentId))) throw new InboxError("topic_gone");
     existingTopicId = item.topic_id;
     const [active] = await db
       .select({ id: lessonSessions.id })
       .from(lessonSessions)
       .where(
         and(
-          eq(lessonSessions.student_id, item.student_id),
+          eq(lessonSessions.student_id, studentId),
           eq(lessonSessions.course_id, courseId),
           eq(lessonSessions.topic_id, item.topic_id),
           eq(lessonSessions.status, "active")
@@ -259,7 +264,7 @@ export async function approveInboxItem(teacherId: string, itemId: string): Promi
       .innerJoin(courses, eq(courses.id, studentCourses.course_id))
       .where(
         and(
-          eq(studentCourses.student_id, item.student_id),
+          eq(studentCourses.student_id, studentId),
           eq(studentCourses.course_id, courseId),
           eq(studentCourses.is_active, true),
           eq(courses.teacher_id, teacherId)
@@ -267,7 +272,7 @@ export async function approveInboxItem(teacherId: string, itemId: string): Promi
       )
       .limit(1);
     if (!enrolled) throw new InboxError("topic_gone");
-    if (item.new_topic_parent_id && !(await findVisibleTopic(item.new_topic_parent_id, courseId, item.student_id))) {
+    if (item.new_topic_parent_id && !(await findVisibleTopic(item.new_topic_parent_id, courseId, studentId))) {
       throw new InboxError("topic_gone");
     }
   }
@@ -288,12 +293,12 @@ export async function approveInboxItem(teacherId: string, itemId: string): Promi
         const [orderRow] = await tx
           .select({ maxOrder: sql<number>`coalesce(max(${courseTopics.order_index}), -1)` })
           .from(courseTopics)
-          .where(and(eq(courseTopics.course_id, courseId), topicsVisibleTo(item.student_id)));
+          .where(and(eq(courseTopics.course_id, courseId), topicsVisibleTo(studentId)));
         const [topic] = await tx
           .insert(courseTopics)
           .values({
             course_id: courseId,
-            student_id: item.student_id,
+            student_id: studentId,
             name: item.new_topic_name!,
             parent_topic_id: item.new_topic_parent_id,
             order_index: Number(orderRow?.maxOrder ?? -1) + 1,
@@ -306,7 +311,7 @@ export async function approveInboxItem(teacherId: string, itemId: string): Promi
       // Same row the manual create route writes.
       await tx.insert(lessonSessions).values({
         id: lessonId,
-        student_id: item.student_id,
+        student_id: studentId,
         teacher_id: teacherId,
         title: topicTitle.slice(0, 200),
         description: null,
@@ -322,7 +327,7 @@ export async function approveInboxItem(teacherId: string, itemId: string): Promi
       await tx.insert(todoItems).values(
         todos.map((t, i) => ({
           lesson_id: lessonId,
-          student_id: item.student_id,
+          student_id: studentId,
           title: t.title.slice(0, 200),
           description: t.description ? t.description.slice(0, 1000) : null,
           order_index: i,
@@ -342,6 +347,34 @@ export async function approveInboxItem(teacherId: string, itemId: string): Promi
 
   await storage.remove([item.file_path]).catch(() => undefined);
   return { lessonId };
+}
+
+/**
+ * The teacher picks (or changes) the student of a waiting file. The file-name
+ * rule runs again on that student's map, so the topic is found as usual.
+ */
+export async function assignStudent(teacherId: string, itemId: string, studentId: string): Promise<boolean> {
+  if (!(await ownsStudent(teacherId, studentId))) return false;
+  const [item] = await db
+    .select({ file_name: lessonInbox.file_name })
+    .from(lessonInbox)
+    .where(and(eq(lessonInbox.id, itemId), eq(lessonInbox.teacher_id, teacherId), eq(lessonInbox.status, "pending")))
+    .limit(1);
+  if (!item) return false;
+  const match = matchTopic(item.file_name, await loadCandidates(teacherId, studentId));
+  await db
+    .update(lessonInbox)
+    .set({
+      student_id: studentId,
+      course_id: match.kind === "matched" || match.kind === "new_part" ? match.courseId : null,
+      topic_id: match.kind === "matched" ? match.topicId : null,
+      new_topic_name: match.kind === "new_part" ? match.name.slice(0, 120) : null,
+      new_topic_parent_id: match.kind === "new_part" ? match.parentId : null,
+      match_status: match.kind,
+      updated_at: new Date(),
+    })
+    .where(eq(lessonInbox.id, itemId));
+  return true;
 }
 
 /** Throws the item away and removes its file. */
@@ -364,7 +397,7 @@ export async function listPending(teacherId: string) {
     .from(lessonInbox)
     .where(and(eq(lessonInbox.teacher_id, teacherId), eq(lessonInbox.status, "pending")))
     .orderBy(lessonInbox.created_at);
-  const studentIds = [...new Set(items.map((i) => i.student_id))];
+  const studentIds = [...new Set(items.map((i) => i.student_id).filter((x): x is string => !!x))];
   const names = studentIds.length
     ? await db
         .select({ id: students.id, name: profiles.full_name })
@@ -377,7 +410,7 @@ export async function listPending(teacherId: string) {
     items.map(async (i) => ({
       id: i.id,
       student_id: i.student_id,
-      student_name: nameOf.get(i.student_id) ?? null,
+      student_name: i.student_id ? (nameOf.get(i.student_id) ?? null) : null,
       file_name: i.file_name,
       course_id: i.course_id,
       topic_id: i.topic_id,
@@ -424,11 +457,11 @@ export type ConfirmResult =
 /** Creates the pending item for an uploaded file; the caller runs processInboxItem after responding. */
 export async function confirmInboxUpload(
   teacherId: string,
-  studentId: string,
+  studentId: string | null,
   path: string,
   fileName: string
 ): Promise<ConfirmResult> {
-  if (!(await ownsStudent(teacherId, studentId))) return { ok: false, status: 404, error: "Student not found" };
+  if (studentId && !(await ownsStudent(teacherId, studentId))) return { ok: false, status: 404, error: "Student not found" };
   const itemId = isInboxPathOf(path, teacherId);
   if (!itemId) return { ok: false, status: 400, error: "Invalid storage path" };
   const [already] = await db.select({ id: lessonInbox.id }).from(lessonInbox).where(eq(lessonInbox.id, itemId)).limit(1);
@@ -446,14 +479,14 @@ export const ONE_STEP_MAX_BYTES = 4_300_000;
  */
 export async function receiveSharedPdf(
   teacherId: string,
-  studentId: string,
+  studentId: string | null,
   fileName: string,
   bytes: Uint8Array
 ): Promise<ConfirmResult | { ok: false; status: 400 | 413 | 500; error: string }> {
   if (bytes.byteLength > ONE_STEP_MAX_BYTES) return { ok: false, status: 413, error: "too_large" };
   const head = new TextDecoder().decode(bytes.subarray(0, 5));
   if (head !== "%PDF-") return { ok: false, status: 400, error: "not_pdf" };
-  if (!(await ownsStudent(teacherId, studentId))) return { ok: false, status: 404, error: "Student not found" };
+  if (studentId && !(await ownsStudent(teacherId, studentId))) return { ok: false, status: 404, error: "Student not found" };
   const path = inboxPathFor(teacherId, randomUUID());
   const { error } = await createAdminSupabase()
     .storage.from(BUCKET)
