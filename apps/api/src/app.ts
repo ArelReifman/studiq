@@ -22,6 +22,7 @@ import { approvalsRoutes } from "./routes/approvals.js";
 import { profileRoutes } from "./routes/profile.js";
 import { googleAuthRoutes } from "./routes/google-auth.js";
 import { cronRoutes } from "./routes/cron.js";
+import { telegramRoutes } from "./routes/telegram.js";
 import { adminAnalyticsRoutes } from "./routes/admin-analytics.js";
 import { fileRoutes } from "./routes/files.js";
 import { rateLimit } from "./middleware/rate-limit.js";
@@ -83,6 +84,7 @@ export function createApp(basePath = "") {
   app.use("/admin-analytics/*", rateLimit(30, 60 * 1000));
   app.use("/inbox/*", rateLimit(30, 60 * 1000));
   app.use("/inbox-share/*", rateLimit(20, 60 * 1000));
+  app.use("/telegram/*", rateLimit(60, 60 * 1000));
 
   app.route("/auth", authRoutes);
   app.route("/onboarding", onboardingRoutes);
@@ -103,6 +105,7 @@ export function createApp(basePath = "") {
   app.route("/profile", profileRoutes);
   app.route("/auth/google", googleAuthRoutes);
   app.route("/cron", cronRoutes);
+  app.route("/telegram", telegramRoutes);
   app.route("/admin-analytics", adminAnalyticsRoutes);
   app.route("/files", fileRoutes);
   app.route("/inbox", inboxRoutes);

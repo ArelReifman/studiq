@@ -10,6 +10,7 @@
  */
 
 import { waitUntil } from "@vercel/functions";
+import type { InlineKeyboard } from "./telegram-actions.js";
 
 /**
  * Escape user-supplied text before embedding in a Telegram HTML message.
@@ -23,7 +24,7 @@ export function escapeTelegramHtml(text: string): string {
     .replace(/>/g, "&gt;");
 }
 
-export async function notifyTelegram(message: string): Promise<void> {
+export async function notifyTelegram(message: string, buttons?: InlineKeyboard): Promise<void> {
   const token = process.env["TELEGRAM_BOT_TOKEN"];
   const chatId = process.env["TELEGRAM_CHAT_ID"];
 
@@ -74,7 +75,9 @@ export async function notifyTelegram(message: string): Promise<void> {
   };
 
   // First attempt: HTML mode for rich formatting (<b>, emoji, etc.).
-  const sent = await sendMessage({ text: message, parse_mode: "HTML" });
+  // Buttons (when given) ride on both attempts, so a fallback keeps them.
+  const markup = buttons ? { reply_markup: { inline_keyboard: buttons } } : {};
+  const sent = await sendMessage({ text: message, parse_mode: "HTML", ...markup });
 
   // Fallback: plain text — strips HTML tags and retries without parse_mode.
   // Guards against Telegram's "can't parse entities" 400 error which occurs
@@ -83,7 +86,7 @@ export async function notifyTelegram(message: string): Promise<void> {
   if (!sent) {
     console.warn("[notify] HTML mode failed — retrying as plain text");
     const plain = message.replace(/<[^>]+>/g, "");
-    const fallbackSent = await sendMessage({ text: plain });
+    const fallbackSent = await sendMessage({ text: plain, ...markup });
     if (!fallbackSent) {
       console.warn("[notify] Plain text fallback also failed — no Telegram sent");
     }
@@ -169,8 +172,8 @@ export async function sendTelegramDocument(
  * Failures are logged but never thrown — Telegram is a side-channel
  * notification, never on the critical path of a user-facing response.
  */
-export function notifyTelegramAsync(message: string): void {
-  const promise = notifyTelegram(message).catch((err) => {
+export function notifyTelegramAsync(message: string, buttons?: InlineKeyboard): void {
+  const promise = notifyTelegram(message, buttons).catch((err) => {
     console.warn(
       `[notify] background Telegram failed: ${(err as Error).message}`
     );
@@ -181,5 +184,35 @@ export function notifyTelegramAsync(message: string): void {
     // No Vercel request context (local dev / tests / standalone Node).
     // The promise above is already isolated with .catch(), so it will
     // run to completion in the background without crashing the process.
+  }
+}
+
+/**
+ * Calls any Telegram Bot API method (answerCallbackQuery, editMessageText...).
+ * Never throws: returns false and logs on any failure, like the senders above.
+ */
+export async function callTelegram(
+  method: string,
+  payload: Record<string, unknown>
+): Promise<boolean> {
+  const token = process.env["TELEGRAM_BOT_TOKEN"];
+  if (!token) {
+    console.warn(`[notify] Telegram ${method} skipped — TELEGRAM_BOT_TOKEN not set`);
+    return false;
+  }
+  try {
+    const resp = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!resp.ok) {
+      console.warn(`[notify] Telegram ${method} error: ${resp.status} ${await resp.text()}`);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn(`[notify] Telegram ${method} threw: ${(err as Error).message}`);
+    return false;
   }
 }
