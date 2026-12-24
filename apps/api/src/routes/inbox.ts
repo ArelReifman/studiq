@@ -25,6 +25,7 @@ import { findVisibleTopic } from "../lib/topic-visibility.js";
 import { signUploadsPath } from "../lib/file-links.js";
 import {
   approveInboxItem,
+  assignStudent,
   confirmInboxUpload,
   discardInboxItem,
   getReadPages,
@@ -56,6 +57,7 @@ const todoSchema = z.object({
 
 const ERROR_STATUS: Record<InboxError["code"], 404 | 409 | 422> = {
   not_found: 404,
+  no_student: 422,
   not_pending: 409,
   no_topic: 422,
   topic_gone: 409,
@@ -104,7 +106,7 @@ export const inboxRoutes = new Hono()
       .where(and(eq(lessonInbox.id, c.req.valid("param").id), eq(lessonInbox.teacher_id, teacherId)))
       .limit(1);
     if (!item) return c.json({ error: "Not found" }, 404);
-    return c.json(await loadCandidates(teacherId, item.student_id));
+    return c.json(item.student_id ? await loadCandidates(teacherId, item.student_id) : []);
   })
 
   // A two-minute link to the waiting file, so the teacher can compare it with the to-dos.
@@ -131,6 +133,7 @@ export const inboxRoutes = new Hono()
     zValidator(
       "json",
       z.object({
+        student_id: z.string().uuid().optional(),
         topic_id: z.string().uuid().optional(),
         todos: z.array(todoSchema).min(1).max(12).optional(),
       })
@@ -138,7 +141,12 @@ export const inboxRoutes = new Hono()
     async (c) => {
       const teacherId = c.get("userId");
       const id = c.req.valid("param").id;
-      const { topic_id, todos } = c.req.valid("json");
+      const { student_id, topic_id, todos } = c.req.valid("json");
+      // Picking (or changing) the student runs the file-name rule again on their map.
+      if (student_id) {
+        if (!(await assignStudent(teacherId, id, student_id))) return c.json({ error: "Not found" }, 404);
+        if (!topic_id && !todos) return c.json({ ok: true });
+      }
       const [item] = await db
         .select()
         .from(lessonInbox)
@@ -147,11 +155,13 @@ export const inboxRoutes = new Hono()
       if (!item) return c.json({ error: "Not found" }, 404);
 
       const set: Partial<typeof lessonInbox.$inferInsert> = { updated_at: new Date() };
+      const itemStudent = student_id ?? item.student_id;
       if (topic_id) {
         // Only a leaf topic on this student's map.
-        const candidates = await loadCandidates(teacherId, item.student_id);
+        if (!itemStudent) return c.json({ error: "no_student" }, 422);
+        const candidates = await loadCandidates(teacherId, itemStudent);
         const picked = candidates.find((t) => t.id === topic_id);
-        if (!picked || !(await findVisibleTopic(topic_id, picked.courseId, item.student_id)))
+        if (!picked || !(await findVisibleTopic(topic_id, picked.courseId, itemStudent)))
           return c.json({ error: "Topic not found" }, 404);
         Object.assign(set, {
           topic_id,

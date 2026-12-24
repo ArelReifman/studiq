@@ -1134,9 +1134,8 @@ export const lessonInbox = pgTable(
     teacher_id: uuid("teacher_id")
       .notNull()
       .references(() => teachers.id, { onDelete: "cascade" }),
-    student_id: uuid("student_id")
-      .notNull()
-      .references(() => students.id, { onDelete: "cascade" }),
+    // Null until known: the calendar couldn't tell who the lesson was with (migration 043).
+    student_id: uuid("student_id").references(() => students.id, { onDelete: "cascade" }),
     file_path: text("file_path").notNull(),
     file_name: text("file_name").notNull(),
     course_id: uuid("course_id").references(() => courses.id, { onDelete: "set null" }),

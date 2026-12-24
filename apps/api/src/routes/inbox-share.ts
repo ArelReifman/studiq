@@ -27,6 +27,7 @@ import {
 } from "../services/inbox/inbox.js";
 import { z } from "zod";
 import { confirmBody, signBody } from "./inbox.js";
+import { studentFromCalendar } from "../services/inbox/calendar-student.js";
 
 const MIN_KEY_LENGTH = 32;
 
@@ -124,11 +125,19 @@ export const inboxShareRoutes = new Hono<Env>()
     const file = form.get("file");
     const student = String(form.get("student") ?? "").trim();
     if (!(file instanceof File)) return c.text("לא התקבל קובץ.", 400);
-    const studentId = await resolveStudent(
-      teacherId,
-      /^[0-9a-f-]{36}$/i.test(student) ? { student_id: student } : { student_name: student }
-    );
-    if (!studentId) return c.text("התלמיד לא נמצא.", 404);
+    // With a student (the older Shortcut) it works as before. Without one, the
+    // calendar decides; if it can't tell, the file waits for the teacher to pick.
+    let studentId: string | null = null;
+    if (student) {
+      studentId = await resolveStudent(
+        teacherId,
+        /^[0-9a-f-]{36}$/i.test(student) ? { student_id: student } : { student_name: student }
+      );
+      if (!studentId) return c.text("התלמיד לא נמצא.", 404);
+    } else {
+      const pick = await studentFromCalendar(teacherId);
+      studentId = pick.kind === "found" ? pick.studentId : null;
+    }
 
     const r = await receiveSharedPdf(teacherId, studentId, file.name || "שיעור.pdf", new Uint8Array(await file.arrayBuffer()));
     if (!r.ok) {
@@ -140,11 +149,6 @@ export const inboxShareRoutes = new Hono<Env>()
       return c.text(msg[r.error] ?? "לא הצלחתי לקבל את הקובץ.", r.status);
     }
     waitUntil(processInboxItem(r.id));
-    const where: Record<string, string> = {
-      matched: "הנושא נמצא.",
-      new_part: "יתווסף חלק חדש לתלמיד.",
-      no_match: "צריך לבחור נושא באתר.",
-      ambiguous: "צריך לבחור נושא באתר.",
-    };
-    return c.text(`נשלח לסטודיק. ${where[r.match_status]} הודעה תגיע בטלגרם.`, 201);
+    // Short and without names: the iPad screen may be shared with the student.
+    return c.text("נשלח לסטודיק.", 201);
   });

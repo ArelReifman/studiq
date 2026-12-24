@@ -36,7 +36,8 @@ vi.mock("../services/ai/claude.js", () => ({ callClaude: vi.fn(), callClaudeTool
 
 import { initTestDb, testDb } from "../test/pglite-db.js";
 import { inboxShareRoutes } from "./inbox-share.js";
-import { profiles, teachers, students, lessonInbox, lessonSessions } from "../db/schema.js";
+import { profiles, teachers, students, lessonInbox, lessonSessions, lessonBookings } from "../db/schema.js";
+import { israelNow } from "../services/inbox/calendar-student.js";
 
 const KEY = "k".repeat(20) + randomUUID().replace(/-/g, "");
 const req = (path: string, opts: { method?: string; body?: unknown; key?: string | null } = {}) =>
@@ -189,6 +190,52 @@ describe("iPad share key", () => {
     expect((await upload(form("נועה", pdf(4_400_000)))).status).toBe(413);
     const noFile = new FormData(); noFile.set("student", "נועה");
     expect((await upload(noFile)).status).toBe(400);
+  });
+
+  const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+  const lessonNow = async (studentId: string, status: "approved" | "cancelled" = "approved") => {
+    const { date, minutes } = israelNow(new Date());
+    // A lesson that started 20 minutes ago and ends in 40 (clamped to today).
+    const start = Math.max(0, minutes - 20), end = Math.min(23 * 60 + 59, minutes + 40);
+    await testDb.insert(lessonBookings).values({ student_id: studentId, teacher_id: ctx.TEACHER_ID, date, start_time: hhmm(start), end_time: hhmm(end), status });
+  };
+  const noStudentForm = (bytes: Uint8Array<ArrayBuffer>, name = "גבולות.pdf") => {
+    const f = new FormData();
+    f.set("file", new File([bytes], name, { type: "application/pdf" }));
+    return f;
+  };
+
+  it("without a student: no lesson in the calendar → waits for the teacher to pick, banner has no names", async () => {
+    await testDb.delete(lessonBookings);
+    const r = await upload(noStudentForm(pdf(), "בלי שיעור ביומן.pdf"));
+    expect(r.status).toBe(201);
+    const text = await r.text();
+    expect(text).toBe("נשלח לסטודיק.");
+    await Promise.all(ctx.pending.splice(0));
+    const [item] = await testDb.select().from(lessonInbox).where(eq(lessonInbox.file_name, "בלי שיעור ביומן.pdf"));
+    expect(item).toMatchObject({ student_id: null, status: "pending", match_status: "no_match" });
+  });
+
+  it("without a student: the lesson running now in the calendar decides", async () => {
+    await testDb.delete(lessonBookings);
+    await lessonNow(mine);
+    const r = await upload(noStudentForm(pdf(), "לפי היומן.pdf"));
+    expect(r.status).toBe(201);
+    await Promise.all(ctx.pending.splice(0));
+    const [item] = await testDb.select().from(lessonInbox).where(eq(lessonInbox.file_name, "לפי היומן.pdf"));
+    expect(item!.student_id).toBe(mine);
+  });
+
+  it("without a student: a cancelled booking or another teacher's lesson is ignored", async () => {
+    await testDb.delete(lessonBookings);
+    await lessonNow(mine, "cancelled");
+    const { date, minutes } = israelNow(new Date());
+    await testDb.insert(lessonBookings).values({ student_id: theirs, teacher_id: ctx.OTHER_TEACHER, date, start_time: hhmm(Math.max(0, minutes - 10)), end_time: hhmm(Math.min(1439, minutes + 30)), status: "approved" });
+    const r = await upload(noStudentForm(pdf(), "לא של אף אחד.pdf"));
+    expect(r.status).toBe(201);
+    await Promise.all(ctx.pending.splice(0));
+    const [item] = await testDb.select().from(lessonInbox).where(eq(lessonInbox.file_name, "לא של אף אחד.pdf"));
+    expect(item!.student_id).toBeNull();
   });
 
   it("has no way to approve, list, edit or discard pending lessons", async () => {

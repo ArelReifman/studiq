@@ -320,6 +320,30 @@ describe("inbox: share from the iPad, approve into a lesson", () => {
     expect((await inboxRoutes.request(`/${other!.id}/file`, { method: "GET" })).status).toBe(404);
   });
 
+  it("a file without a student can't be approved until the teacher picks one; then the topic is found", async () => {
+    const w = await seedWorld();
+    const id = randomUUID();
+    const path = `inbox/${ctx.TEACHER_ID}/${id}.pdf`;
+    ctx.files.set(path, new Uint8Array(new TextEncoder().encode("%PDF-1.4")));
+    await testDb.insert(lessonInbox).values({ id, teacher_id: ctx.TEACHER_ID, student_id: null, file_path: path, file_name: "טורי חזקות.pdf", match_status: "no_match", read_status: "done", todos: [{ title: "לשחזר", description: null }] });
+
+    const r1 = await inboxRoutes.request(`/${id}/approve`, json("POST"));
+    expect(r1.status).toBe(422);
+    expect(await r1.json()).toEqual({ error: "no_student" });
+    expect(await (await inboxRoutes.request(`/${id}/topics`, { method: "GET" })).json()).toEqual([]);
+
+    // Another teacher's student can't be picked.
+    const other = await seedWorld(ctx.OTHER_TEACHER);
+    expect((await inboxRoutes.request(`/${id}`, json("PATCH", { student_id: other.studentId }))).status).toBe(404);
+
+    const p = await inboxRoutes.request(`/${id}`, json("PATCH", { student_id: w.studentId }));
+    expect(p.status).toBe(200);
+    expect(await itemOf(id)).toMatchObject({ student_id: w.studentId, topic_id: w.power, match_status: "matched" });
+
+    const r2 = await inboxRoutes.request(`/${id}/approve`, json("POST"));
+    expect(r2.status).toBe(201);
+  });
+
   it("lists only this teacher's pending items", async () => {
     const w = await seedWorld();
     await share(w.studentId, "טורי חזקות.pdf");
