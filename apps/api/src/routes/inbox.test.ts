@@ -83,6 +83,7 @@ vi.mock("../services/ai/claude.js", () => ({
 
 import { initTestDb, testDb } from "../test/pglite-db.js";
 import { inboxRoutes } from "./inbox.js";
+import { pickStudentByFileName } from "../services/inbox/inbox.js";
 import { getLearningMap } from "../services/learning-map.js";
 import {
   profiles, teachers, students, courses, courseTopics, studentCourses,
@@ -342,6 +343,25 @@ describe("inbox: share from the iPad, approve into a lesson", () => {
 
     const r2 = await inboxRoutes.request(`/${id}/approve`, json("POST"));
     expect(r2.status).toBe(201);
+  });
+
+  it("back-to-back lessons: the file name settles the student only when it fits exactly one of them", async () => {
+    const roy = await seedWorld();   // has "חקירה חלק ראשון/שני" and "טורי חזקות"
+    const noa = await seedWorld();   // same course structure, separate course
+    // Give Noa a topic Roy doesn't have.
+    await testDb.insert(courseTopics).values({ course_id: noa.courseId, name: "לופיטל", order_index: 9, is_locked: false });
+    await testDb.delete(courseTopics).where(eq(courseTopics.id, noa.power));
+
+    const both = [roy.studentId, noa.studentId];
+    expect(await pickStudentByFileName(ctx.TEACHER_ID, "טורי חזקות.pdf", both)).toBe(roy.studentId);
+    expect(await pickStudentByFileName(ctx.TEACHER_ID, "לופיטל.pdf", both)).toBe(noa.studentId);
+    // Fits both (both have "חקירה חלק שני"): no guess.
+    expect(await pickStudentByFileName(ctx.TEACHER_ID, "חקירה חלק שני.pdf", both)).toBeNull();
+    // Fits neither: no guess.
+    expect(await pickStudentByFileName(ctx.TEACHER_ID, "פתק 22 בדצמ׳.pdf", both)).toBeNull();
+    // Another teacher's student is never picked.
+    const other = await seedWorld(ctx.OTHER_TEACHER);
+    expect(await pickStudentByFileName(ctx.TEACHER_ID, "טורי חזקות.pdf", [other.studentId, noa.studentId])).toBeNull();
   });
 
   it("lists only this teacher's pending items", async () => {

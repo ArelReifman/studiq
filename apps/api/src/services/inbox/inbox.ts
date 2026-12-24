@@ -377,6 +377,26 @@ export async function assignStudent(teacherId: string, itemId: string, studentId
   return true;
 }
 
+/**
+ * Back-to-back lessons: the calendar can't tell which student a file is for.
+ * The file-name rule runs on each student's map; if the name fits a topic (or a
+ * new part) for exactly one of them, that's the student. Otherwise null, and
+ * the file waits for the teacher. Never a guess.
+ */
+export async function pickStudentByFileName(
+  teacherId: string,
+  fileName: string,
+  studentIds: string[]
+): Promise<string | null> {
+  const fits: string[] = [];
+  for (const id of [...new Set(studentIds)]) {
+    if (!(await ownsStudent(teacherId, id))) continue;
+    const m = matchTopic(fileName, await loadCandidates(teacherId, id));
+    if (m.kind === "matched" || m.kind === "new_part") fits.push(id);
+  }
+  return fits.length === 1 ? fits[0]! : null;
+}
+
 /** Throws the item away and removes its file. */
 export async function discardInboxItem(teacherId: string, itemId: string): Promise<boolean> {
   const rows = await db

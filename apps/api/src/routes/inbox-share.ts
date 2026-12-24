@@ -18,6 +18,7 @@ import { db } from "../db/client.js";
 import { teachers } from "../db/schema.js";
 import { safeEqual } from "../lib/safe-equal.js";
 import {
+  pickStudentByFileName,
   ONE_STEP_MAX_BYTES,
   receiveSharedPdf,
   confirmInboxUpload,
@@ -136,7 +137,9 @@ export const inboxShareRoutes = new Hono<Env>()
       if (!studentId) return c.text("התלמיד לא נמצא.", 404);
     } else {
       const pick = await studentFromCalendar(teacherId);
-      studentId = pick.kind === "found" ? pick.studentId : null;
+      if (pick.kind === "found") studentId = pick.studentId;
+      // Back-to-back lessons: the file name may fit only one of the two students.
+      else if (pick.kind === "ambiguous") studentId = await pickStudentByFileName(teacherId, file.name || "", pick.studentIds);
     }
 
     const r = await receiveSharedPdf(teacherId, studentId, file.name || "שיעור.pdf", new Uint8Array(await file.arrayBuffer()));
